@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using Microsoft.Win32.SafeHandles;
 
 namespace TRIOV2.ResourceSimulator.Core;
 
@@ -24,16 +25,51 @@ public sealed class ProcessWatcherEngine : IDisposable
         public ulong OtherTransferCount;
     }
 
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const uint GW_OWNER = 4;
+
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetProcessIoCounters(IntPtr hProcess, out IO_COUNTERS lpIoCounters);
+    private static extern bool GetProcessIoCounters(SafeProcessHandle hProcess, out IO_COUNTERS lpIoCounters);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern SafeProcessHandle OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessTimes(SafeProcessHandle hProcess, out long lpCreationTime, out long lpExitTime, out long lpKernelTime, out long lpUserTime);
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextLengthW(IntPtr hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextW(IntPtr hWnd, char[] lpString, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsHungAppWindow(IntPtr hWnd);
     #endregion
 
-    private sealed class ProcessHistory
+    private sealed class ProcessHistory : IDisposable
     {
+        public required SafeProcessHandle Handle { get; init; }
         public TimeSpan LastCpuTime { get; set; }
-        public DateTime LastTime { get; set; }
+        public long LastTimestamp { get; set; }
         public ulong LastIoTransferBytes { get; set; }
         public Queue<float> RecentPowerLoads { get; } = new(5);
+
+        public void Dispose() => Handle.Dispose();
     }
 
     private readonly struct ProcessSnapshot
@@ -51,6 +87,20 @@ public sealed class ProcessWatcherEngine : IDisposable
     }
 
     private readonly ConcurrentDictionary<int, ProcessHistory> _history = new();
+    private readonly HashSet<int> _unopenablePids = new();
+    private readonly object _collectLock = new();
+
+    // 每次滴答以單一 EnumWindows 建立 PID -> 主視窗對照 (取代每個 Process 各自列舉所有視窗的 MainWindowTitle/Responding)
+    private readonly Dictionary<int, IntPtr> _mainWindowByPid = new();
+    private readonly EnumWindowsProc _enumWindowsCallback;
+
+    // UI 套用合併：UI 執行緒忙碌時只保留最新一筆快照，不堆積 Dispatcher 佇列
+    private List<ProcessSnapshot>? _pendingUiSnapshots;
+    private int _uiApplyScheduled;
+
+    // 紀錄期間：開始時已勾選的 PID、開始時已存在的 PID (其餘同名新進行程視為自動納管)
+    private readonly HashSet<int> _recordingSelectedPids = new();
+    private readonly HashSet<int> _recordingKnownPids = new();
     private readonly int _currentSessionId;
     private readonly int _processorCount;
 
@@ -76,6 +126,7 @@ public sealed class ProcessWatcherEngine : IDisposable
     {
         _currentSessionId = Process.GetCurrentProcess().SessionId;
         _processorCount = Math.Max(1, Environment.ProcessorCount);
+        _enumWindowsCallback = OnEnumWindow;
     }
 
     /// <summary>
@@ -222,12 +273,19 @@ public sealed class ProcessWatcherEngine : IDisposable
     /// <summary>
     /// 設定紀錄期間持續鎖定追蹤的 Task Name 集合 (確保紀錄中途才啟動或重啟的程序會自動納管採樣)
     /// </summary>
-    public void SetRecordingWatchTargets(IEnumerable<string>? activeTargetNames)
+    /// <param name="selectedPids">開始紀錄時已勾選的真實行程 PID</param>
+    /// <param name="knownPids">開始紀錄時清單中已存在的所有真實行程 PID (未勾選者不納入紀錄)</param>
+    public void SetRecordingWatchTargets(IEnumerable<string>? activeTargetNames, IEnumerable<int>? selectedPids = null, IEnumerable<int>? knownPids = null)
     {
         lock (_watchLock)
         {
             _recordingWatchTargets.Clear();
+            _recordingSelectedPids.Clear();
+            _recordingKnownPids.Clear();
             if (activeTargetNames == null) return;
+
+            if (selectedPids != null) _recordingSelectedPids.UnionWith(selectedPids);
+            if (knownPids != null) _recordingKnownPids.UnionWith(knownPids);
 
             foreach (string name in activeTargetNames)
             {
@@ -261,70 +319,174 @@ public sealed class ProcessWatcherEngine : IDisposable
     }
 
     /// <summary>
-    /// 在背景採樣計算，並在 UI Dispatcher 執行緒安全原地更新
+    /// 在呼叫端執行緒 (取樣執行緒) 採樣計算，並合併派送至 UI Dispatcher 執行緒原地更新。
+    /// 回傳值為「紀錄中」應寫入多任務記錄器的行程數據 (未紀錄時為空清單)，直接由本次快照產生，不依賴 UI 集合狀態。
     /// </summary>
-    public void Refresh()
+    public IReadOnlyList<TaskSampleRow> Refresh()
     {
-        // 1. 在背景非同步提取指標數據，避免阻塞 UI
+        // 1. 提取指標數據 (於取樣執行緒，避免阻塞 UI)
         var snapshots = CollectSnapshots();
 
-        // 2. 派送至 UI 執行緒進行原地更新 (In-place Update)
+        // 2. 派送至 UI 執行緒進行原地更新 (In-place Update)；UI 忙碌時合併為最新一筆
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
-            dispatcher.InvokeAsync(() => ApplySnapshotsToItems(snapshots));
+            Volatile.Write(ref _pendingUiSnapshots, snapshots);
+            if (Interlocked.Exchange(ref _uiApplyScheduled, 1) == 0)
+            {
+                dispatcher.InvokeAsync(() =>
+                {
+                    Interlocked.Exchange(ref _uiApplyScheduled, 0);
+                    var latest = Interlocked.Exchange(ref _pendingUiSnapshots, null);
+                    if (latest != null) ApplySnapshotsToItems(latest);
+                });
+            }
         }
         else
         {
             ApplySnapshotsToItems(snapshots);
         }
+
+        return BuildRecordingRows(snapshots);
+    }
+
+    /// <summary>
+    /// 依紀錄開始時鎖定的目標，從本次快照產生多任務記錄列：
+    /// 開始時已勾選的 PID、或開始後才出現的同名新行程；目標名稱目前無任何執行中行程則輸出「尚未執行」佔位列。
+    /// (與原本 UI 勾選狀態的語意一致：紀錄期間禁止變更勾選，新進同名行程自動勾選)
+    /// </summary>
+    private IReadOnlyList<TaskSampleRow> BuildRecordingRows(List<ProcessSnapshot> snapshots)
+    {
+        lock (_watchLock)
+        {
+            if (_recordingWatchTargets.Count == 0) return Array.Empty<TaskSampleRow>();
+
+            var rows = new List<TaskSampleRow>();
+            var runningNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var snap in snapshots)
+            {
+                runningNames.Add(snap.Name);
+
+                bool include = _recordingSelectedPids.Contains(snap.Pid) ||
+                               (_recordingWatchTargets.Contains(snap.Name) && !_recordingKnownPids.Contains(snap.Pid));
+                if (!include) continue;
+
+                rows.Add(new TaskSampleRow(
+                    snap.Name, snap.Pid, snap.IsResponding ? "執行中" : "沒有回應",
+                    snap.CpuPercent, snap.MemoryMb, snap.DiskIoKbPerSec, snap.NetworkKbps,
+                    snap.PowerUsage, snap.PowerTrend));
+            }
+
+            foreach (string target in _recordingWatchTargets)
+            {
+                if (runningNames.Contains(target)) continue;
+                rows.Add(new TaskSampleRow(target, 0, "尚未執行", 0f, 0.0, 0.0, 0.0, "無", "無"));
+            }
+
+            return rows;
+        }
+    }
+
+    private bool OnEnumWindow(IntPtr hWnd, IntPtr lParam)
+    {
+        // 與 .NET Process.MainWindowHandle 相同判定：無擁有者且可見的頂層視窗，取每個 PID 第一個
+        GetWindowThreadProcessId(hWnd, out int pid);
+        if (pid != 0 && !_mainWindowByPid.ContainsKey(pid) &&
+            GetWindow(hWnd, GW_OWNER) == IntPtr.Zero && IsWindowVisible(hWnd))
+        {
+            _mainWindowByPid[pid] = hWnd;
+        }
+        return true;
+    }
+
+    private static string GetWindowTitle(IntPtr hWnd)
+    {
+        int len = GetWindowTextLengthW(hWnd);
+        if (len <= 0) return string.Empty;
+        var buf = new char[len + 1];
+        int copied = GetWindowTextW(hWnd, buf, buf.Length);
+        return copied > 0 ? new string(buf, 0, copied) : string.Empty;
     }
 
     private List<ProcessSnapshot> CollectSnapshots()
+    {
+        lock (_collectLock)
+        {
+            return CollectSnapshotsCore();
+        }
+    }
+
+    private List<ProcessSnapshot> CollectSnapshotsCore()
     {
         var activePids = new HashSet<int>();
         var processes = Process.GetProcesses();
         var list = new List<ProcessSnapshot>(processes.Length);
 
-        DateTime now = DateTime.Now;
+        _mainWindowByPid.Clear();
+        try { EnumWindows(_enumWindowsCallback, IntPtr.Zero); } catch { }
+
+        long nowTs = Stopwatch.GetTimestamp();
 
         foreach (var proc in processes)
         {
             int pid = proc.Id;
-            if (pid <= 4) continue; // 略過 System Idle Process 與 System
+            if (pid <= 4) { proc.Dispose(); continue; } // 略過 System Idle Process 與 System
 
             try
             {
                 if (proc.SessionId != _currentSessionId) continue;
+
+                // 取得 (或沿用快取的) 有限查詢權限 Handle；持有 Handle 期間 PID 不會被重複使用
+                if (!_history.TryGetValue(pid, out var hist))
+                {
+                    if (_unopenablePids.Contains(pid)) { activePids.Add(pid); continue; }
+                    var handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+                    if (handle.IsInvalid)
+                    {
+                        handle.Dispose();
+                        _unopenablePids.Add(pid);
+                        activePids.Add(pid);
+                        continue;
+                    }
+                    hist = new ProcessHistory { Handle = handle, LastTimestamp = 0 };
+                    _history[pid] = hist;
+                }
                 activePids.Add(pid);
+
+                if (!GetProcessTimes(hist.Handle, out _, out _, out long kernel, out long user)) continue;
+                TimeSpan currentCpuTime = TimeSpan.FromTicks(kernel + user);
 
                 string procName = proc.ProcessName;
                 string winTitle = string.Empty;
-                try { winTitle = proc.MainWindowTitle; } catch { }
-
                 bool isResponding = true;
-                try { isResponding = proc.Responding; } catch { }
+                if (_mainWindowByPid.TryGetValue(pid, out IntPtr mainWnd))
+                {
+                    winTitle = GetWindowTitle(mainWnd);
+                    isResponding = !IsHungAppWindow(mainWnd);
+                }
 
                 double memMb = proc.WorkingSet64 / (1024.0 * 1024.0);
 
-                TimeSpan currentCpuTime = proc.TotalProcessorTime;
                 ulong currentIoBytes = 0;
-                try
+                if (GetProcessIoCounters(hist.Handle, out var io))
                 {
-                    if (GetProcessIoCounters(proc.Handle, out var io))
-                    {
-                        currentIoBytes = io.ReadTransferCount + io.WriteTransferCount;
-                    }
+                    currentIoBytes = io.ReadTransferCount + io.WriteTransferCount;
                 }
-                catch { }
 
                 float cpuPercent = 0f;
                 double diskIoKbPerSec = 0.0;
                 double networkKbps = 0.0;
 
-                if (_history.TryGetValue(pid, out var hist))
+                if (hist.LastTimestamp == 0)
                 {
-                    double elapsedSec = (now - hist.LastTime).TotalSeconds;
+                    hist.LastCpuTime = currentCpuTime;
+                    hist.LastTimestamp = nowTs;
+                    hist.LastIoTransferBytes = currentIoBytes;
+                }
+                else
+                {
+                    double elapsedSec = Stopwatch.GetElapsedTime(hist.LastTimestamp, nowTs).TotalSeconds;
                     if (elapsedSec > 0.1)
                     {
                         double cpuUsedMs = (currentCpuTime - hist.LastCpuTime).TotalMilliseconds;
@@ -343,18 +505,9 @@ public sealed class ProcessWatcherEngine : IDisposable
                         }
 
                         hist.LastCpuTime = currentCpuTime;
-                        hist.LastTime = now;
+                        hist.LastTimestamp = nowTs;
                         hist.LastIoTransferBytes = currentIoBytes;
                     }
-                }
-                else
-                {
-                    _history[pid] = new ProcessHistory
-                    {
-                        LastCpuTime = currentCpuTime,
-                        LastTime = now,
-                        LastIoTransferBytes = currentIoBytes
-                    };
                 }
 
                 float powerScore = cpuPercent + (float)(diskIoKbPerSec / 2048.0);
@@ -406,12 +559,13 @@ public sealed class ProcessWatcherEngine : IDisposable
             }
         }
 
-        // 清理已關閉行程歷史
+        // 清理已關閉行程歷史並釋放 Handle
         var stalePids = _history.Keys.Where(k => !activePids.Contains(k)).ToList();
         foreach (var deadPid in stalePids)
         {
-            _history.TryRemove(deadPid, out _);
+            if (_history.TryRemove(deadPid, out var dead)) dead.Dispose();
         }
+        _unopenablePids.IntersectWith(activePids);
 
         return list;
     }
@@ -544,7 +698,11 @@ public sealed class ProcessWatcherEngine : IDisposable
 
     public void Dispose()
     {
-        _history.Clear();
+        lock (_collectLock)
+        {
+            foreach (var h in _history.Values) h.Dispose();
+            _history.Clear();
+        }
         lock (_watchLock)
         {
             _customWatchTargets.Clear();

@@ -7,6 +7,7 @@ namespace TRIOV2.ResourceSimulator.Core;
 /// 系統效能即時採樣快照
 /// </summary>
 public record SystemPerformanceSnapshot(
+    DateTime Timestamp,
     float TotalCpuPercent,
     float SimulatorCpuPercent,
     float RemainingCpuPercent,
@@ -19,6 +20,8 @@ public record SystemPerformanceSnapshot(
 
 /// <summary>
 /// 系統效能採樣器 (精準 1Hz 採樣，使用 Win32 原生 API，CPU 開銷趨近於 0)
+/// 取樣於專屬執行緒執行，每次滴答對齊牆鐘每秒的 .500 時刻 (遠離秒邊界，避免秒數截斷後出現重複/跳號)，
+/// 並以「排程時間點」作為樣本時間戳記；若單次處理逾時跨秒，立即於當秒補取一次 (不會批次補發累積的滴答)。
 /// 製作者: Office of William
 /// </summary>
 public sealed class SystemPerformanceSampler : IDisposable
@@ -62,7 +65,10 @@ public sealed class SystemPerformanceSampler : IDisposable
     private readonly Stopwatch _processStopwatch = new();
     private readonly int _processorCount;
 
-    private readonly System.Threading.Timer _samplingTimer;
+    private static readonly TimeSpan TickPhase = TimeSpan.FromMilliseconds(500);
+
+    private readonly Thread _samplingThread;
+    private readonly ManualResetEventSlim _stopEvent = new(false);
     private readonly object _syncLock = new();
 
     public event Action<SystemPerformanceSnapshot>? SnapshotUpdated;
@@ -80,15 +86,63 @@ public sealed class SystemPerformanceSampler : IDisposable
         _lastProcessCpuTime = _currentProcess.TotalProcessorTime;
         _processStopwatch.Start();
 
-        // 建立 1Hz 定時器 (1000ms 觸發一次)
-        _samplingTimer = new System.Threading.Timer(OnSampleTick, null, 1000, 1000);
+        // 建立專屬 1Hz 取樣執行緒 (不受執行緒集區飢餓、UI 或磁碟 I/O 影響)
+        _samplingThread = new Thread(SamplingLoop)
+        {
+            IsBackground = true,
+            Name = "PerfSampler-1Hz",
+            Priority = ThreadPriority.AboveNormal
+        };
+        _samplingThread.Start();
     }
 
-    private void OnSampleTick(object? state)
+    /// <summary>
+    /// 計算下一個「整秒 + TickPhase」的排程時間點 (本地時間)，必定晚於 now。
+    /// </summary>
+    internal static DateTime NextTickAfter(DateTime now)
+    {
+        DateTime candidate = new DateTime(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), now.Kind) + TickPhase;
+        while (candidate <= now) candidate = candidate.AddSeconds(1);
+        return candidate;
+    }
+
+    private void SamplingLoop()
+    {
+        // 首次取樣至少間隔約 1 秒，讓 CPU 差值計算有足夠基準
+        DateTime next = NextTickAfter(DateTime.Now.AddMilliseconds(900));
+
+        while (true)
+        {
+            TimeSpan wait = next - DateTime.Now;
+            if (wait > TimeSpan.Zero && _stopEvent.Wait(wait)) return;
+            if (_stopEvent.IsSet) return;
+
+            // Sleep 解析度約 15.6ms，可能略早醒來；補足剩餘的毫秒
+            while (DateTime.Now < next)
+            {
+                Thread.Sleep(1);
+            }
+
+            DateTime stamp = next;
+            OnSampleTick(stamp);
+
+            // 正常情況：下一個整秒 + TickPhase。
+            // 若本次處理逾時 (例如被短暫阻塞) 已跨入下一秒，該秒尚未取樣 → 立即補取樣並以實際時間標記，
+            // 不重複、不批次補發；只有連續阻塞超過一整秒才會留下真實的空檔。
+            DateTime now = DateTime.Now;
+            long stampSecond = stamp.Ticks / TimeSpan.TicksPerSecond;
+            long nowSecond = now.Ticks / TimeSpan.TicksPerSecond;
+            next = nowSecond > stampSecond
+                ? now
+                : new DateTime((nowSecond + 1) * TimeSpan.TicksPerSecond, now.Kind) + TickPhase;
+        }
+    }
+
+    private void OnSampleTick(DateTime scheduledTime)
     {
         lock (_syncLock)
         {
-            var snapshot = CaptureSnapshot();
+            var snapshot = CaptureSnapshot(scheduledTime);
             _cpuHistory.Enqueue(snapshot.TotalCpuPercent);
             _memoryHistory.Enqueue(snapshot.MemoryUsagePercent);
 
@@ -103,7 +157,7 @@ public sealed class SystemPerformanceSampler : IDisposable
         }
     }
 
-    public SystemPerformanceSnapshot CaptureSnapshot()
+    public SystemPerformanceSnapshot CaptureSnapshot(DateTime? timestamp = null)
     {
         // 1. 計算全系統 CPU 佔用率 (Task Manager 精準算式)
         float totalCpu = 0f;
@@ -158,6 +212,7 @@ public sealed class SystemPerformanceSampler : IDisposable
         float simulatorMemoryMb = (float)(_currentProcess.WorkingSet64 / (1024.0 * 1024.0));
 
         return new SystemPerformanceSnapshot(
+            Timestamp: timestamp ?? DateTime.Now,
             TotalCpuPercent: (float)Math.Round(totalCpu, 1),
             SimulatorCpuPercent: (float)Math.Round(simulatorCpu, 1),
             RemainingCpuPercent: (float)Math.Round(remainingCpu, 1),
@@ -171,8 +226,10 @@ public sealed class SystemPerformanceSampler : IDisposable
 
     public void Dispose()
     {
-        _samplingTimer.Dispose();
+        _stopEvent.Set();
+        _samplingThread.Join(TimeSpan.FromSeconds(3));
         _currentProcess.Dispose();
+        _stopEvent.Dispose();
     }
 }
 

@@ -41,13 +41,12 @@ public record PerformanceSessionStats(
 );
 
 /// <summary>
-/// 區間效能量測記錄器 (串流分批寫入磁碟，維持增量純量統計，杜絕記憶體累積與 Memory Swap)
+/// 區間效能量測記錄器 (取樣執行緒只入列，由 BackgroundCsvWriter 於背景執行緒串流寫入磁碟；維持增量純量統計，杜絕記憶體累積與 Memory Swap)
 /// 製作者: Office of William
 /// </summary>
 public sealed class PerformanceSessionRecorder
 {
     private const string CsvHeader = "樣本序號,時間戳記,全系統CPU(%),模擬器CPU(%),剩餘空閒CPU(%),已用記憶體(GB),可用記憶體(GB),記憶體使用率(%),模擬影像緩衝(MB),底層辨識狀態,辨識運算時長(ms),運作模式";
-    private const int FlushBatchSize = 20; // 每累積 20 筆樣本批次寫入一次，兼顧磁碟 I/O 效能與即時落盤
 
     private readonly object _lock = new();
     private bool _isRecording;
@@ -68,7 +67,7 @@ public sealed class PerformanceSessionRecorder
     private double _memPercentSum;
 
     private string _currentLogFilePath = string.Empty;
-    private readonly List<string> _buffer = new(FlushBatchSize);
+    private BackgroundCsvWriter? _writer;
 
     public bool IsRecording => _isRecording;
     public string CurrentLogFilePath => _currentLogFilePath;
@@ -93,7 +92,8 @@ public sealed class PerformanceSessionRecorder
             _memPercentMax = 0f;
             _memPercentMin = float.MaxValue;
             _memPercentSum = 0;
-            _buffer.Clear();
+            _writer?.Complete();
+            _writer = null;
 
             targetDir ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
             Directory.CreateDirectory(targetDir);
@@ -112,6 +112,7 @@ public sealed class PerformanceSessionRecorder
                 System.Diagnostics.Debug.WriteLine($"[PerformanceSessionRecorder] Init CSV error: {ex.Message}");
             }
 
+            _writer = new BackgroundCsvWriter("System");
             return _currentLogFilePath;
         }
     }
@@ -129,11 +130,8 @@ public sealed class PerformanceSessionRecorder
                 _endTime = DateTime.Now;
             }
 
-            // 1. 將剩餘未寫入之緩衝刷入磁碟
-            FlushBufferCore();
-
-            // 2. 追加統計摘要結尾區塊
-            if (!string.IsNullOrEmpty(_currentLogFilePath) && File.Exists(_currentLogFilePath))
+            // 追加統計摘要結尾區塊 (經同一背景寫入佇列，保證位於所有樣本之後)，再等待佇列全部落盤
+            if (_writer != null && !string.IsNullOrEmpty(_currentLogFilePath) && File.Exists(_currentLogFilePath))
             {
                 var stats = GetStats();
                 var sb = new StringBuilder();
@@ -152,24 +150,22 @@ public sealed class PerformanceSessionRecorder
                 sb.AppendLine($"# 記憶體使用量: 最高 {stats.MemoryGbMax:0.00} GB ({stats.MemoryPercentMax:0}%), 最低 {stats.MemoryGbMin:0.00} GB ({stats.MemoryPercentMin:0}%), 平均 {stats.MemoryGbAvg:0.00} GB ({stats.MemoryPercentAvg:0}%)");
                 sb.AppendLine("# ========================================================");
 
-                try
-                {
-                    File.AppendAllText(_currentLogFilePath, sb.ToString(), Encoding.UTF8);
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[PerformanceSessionRecorder] Append footer error: {ex.Message}");
-                }
+                _writer.EnqueueText(_currentLogFilePath, sb.ToString());
             }
+
+            _writer?.Complete();
+            _writer = null;
 
             return _currentLogFilePath;
         }
     }
 
     /// <summary>
-    /// 1Hz 採樣滴答時傳入一筆完整樣本數據 (累積純量統計，並在滿 Batch 閾值時自動寫入磁碟釋放記憶體)
+    /// 1Hz 採樣滴答時傳入一筆完整樣本數據 (累積純量統計，CSV 行僅入列至背景寫入器，不在呼叫端執行緒做磁碟 I/O)
     /// </summary>
+    /// <param name="timestamp">取樣器排程的取樣時間點 (而非寫入時間)，確保時間戳記每秒連續</param>
     public void AddSample(
+        DateTime timestamp,
         float totalCpu,
         float simulatorCpu,
         float remainingCpu,
@@ -187,7 +183,7 @@ public sealed class PerformanceSessionRecorder
             if (!_isRecording) return;
 
             _sampleCount++;
-            _endTime = DateTime.Now;
+            _endTime = timestamp;
 
             // CPU 統計
             if (totalCpu > _cpuMax) _cpuMax = totalCpu;
@@ -207,28 +203,7 @@ public sealed class PerformanceSessionRecorder
             // 格式化單行 CSV 紀錄
             string stateText = isInferenceActive ? "辨識運算中" : "待機";
             string line = $"{_sampleCount},{_endTime:yyyy-MM-dd HH:mm:ss},{totalCpu:0.0},{simulatorCpu:0.0},{remainingCpu:0.0},{usedMemGb:0.00},{availableMemGb:0.00},{memPercent:0},{simulatorMemMb:0},{stateText},{inferenceDurationMs},{operatingMode}";
-            _buffer.Add(line);
-
-            // 適度分批 Flush 至磁碟，並立即釋放記憶體緩衝
-            if (_buffer.Count >= FlushBatchSize)
-            {
-                FlushBufferCore();
-            }
-        }
-    }
-
-    private void FlushBufferCore()
-    {
-        if (_buffer.Count == 0 || string.IsNullOrEmpty(_currentLogFilePath)) return;
-
-        try
-        {
-            File.AppendAllLines(_currentLogFilePath, _buffer, Encoding.UTF8);
-            _buffer.Clear();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[PerformanceSessionRecorder] Flush log error: {ex.Message}");
+            _writer?.EnqueueLine(_currentLogFilePath, line);
         }
     }
 

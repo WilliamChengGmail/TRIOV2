@@ -320,13 +320,18 @@ public sealed class SimulatorViewModel : ViewModelBase, IDisposable
             UpdateSelectedCount();
         };
 
-        // 1Hz 核心採樣滴答回呼
+        // 1Hz 核心採樣滴答回呼 (於取樣器專屬執行緒執行；記錄器只入列，磁碟 I/O 由背景寫入器處理)
         _sampler.SnapshotUpdated += snapshot =>
         {
             try
             {
-                // 1. 全系統效能樣本寫入 (基準監控模式)
-                _recorder.AddSample(
+                // 兩個記錄器皆已啟動才寫入，確保系統紀錄與任務紀錄的樣本序號/時間點一一對應
+                // (開始/停止時兩者先後切換的瞬間不會只寫入其中一邊)
+                bool recordBoth = _recorder.IsRecording && _multiRecorder.IsRecording;
+
+                // 1. 全系統效能樣本寫入 (基準監控模式)，時間戳記採用取樣器排程時間點
+                if (recordBoth) _recorder.AddSample(
+                    timestamp: snapshot.Timestamp,
                     totalCpu: snapshot.TotalCpuPercent,
                     simulatorCpu: snapshot.SimulatorCpuPercent,
                     remainingCpu: snapshot.RemainingCpuPercent,
@@ -340,18 +345,17 @@ public sealed class SimulatorViewModel : ViewModelBase, IDisposable
                     operatingMode: "效能監控"
                 );
 
-                // 2. 觸發行程監視器背景計算並派送 UI 原地更新 (每秒)
-                _procWatcher.Refresh();
+                // 2. 行程監視器採樣 (派送 UI 原地更新)，並直接以本次快照寫入多任務記錄器，
+                //    不再等待 UI 執行緒，避免 UI 忙碌時樣本延遲／同秒重複／跳秒
+                var trackedRows = _procWatcher.Refresh();
+                if (recordBoth)
+                {
+                    _multiRecorder.AddSample(snapshot.Timestamp, trackedRows);
+                }
 
-                // 3. 左側即時讀數與波形圖刷新，並於同一 UI 執行緒安全讀取最新已勾選行程寫入多任務記錄器
+                // 3. 左側即時讀數與波形圖刷新
                 Application.Current?.Dispatcher.InvokeAsync(() =>
                 {
-                    if (_multiRecorder.IsRecording)
-                    {
-                        var trackedItems = _procWatcher.Items.Where(x => x.IsSelected).ToList();
-                        _multiRecorder.AddSample(trackedItems);
-                    }
-
                     TotalCpuText = $"{snapshot.TotalCpuPercent:0.0} %";
                     RemainingCpuText = $"{snapshot.RemainingCpuPercent:0.0} %";
                     TotalMemoryText = $"{snapshot.TotalMemoryGb:0.0} GB";
@@ -567,7 +571,10 @@ public sealed class SimulatorViewModel : ViewModelBase, IDisposable
         var selectedTasks = _procWatcher.Items.Where(x => x.IsSelected).ToList();
 
         // 鎖定紀錄期間要持續追蹤的所有目標名稱 (包含尚未啟動之額外匯入/手動指定 Task Name)
-        _procWatcher.SetRecordingWatchTargets(selectedTasks.Select(x => x.ProcessName));
+        _procWatcher.SetRecordingWatchTargets(
+            selectedTasks.Select(x => x.ProcessName),
+            selectedPids: selectedTasks.Where(x => x.ProcessId > 0).Select(x => x.ProcessId),
+            knownPids: _procWatcher.Items.Where(x => x.ProcessId > 0).Select(x => x.ProcessId).ToList());
 
         // 1. 啟動多任務記錄器：以 yyyyMMdd_HHmmss 建立主資料夾，並立即根據每個勾選的 task name 建立各自子資料夾與初始 CSV
         string sessionDir = _multiRecorder.Start(selectedTasks);

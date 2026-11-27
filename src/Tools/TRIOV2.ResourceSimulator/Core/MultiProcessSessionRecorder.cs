@@ -21,6 +21,21 @@ public record ProcessSampleRecord(
 );
 
 /// <summary>
+/// 單一受追蹤行程於某一取樣時間點的數據 (由取樣執行緒直接產生，不依賴 UI 集合)
+/// </summary>
+public readonly record struct TaskSampleRow(
+    string ProcessName,
+    int ProcessId,
+    string StatusText,
+    float CpuPercent,
+    double MemoryMb,
+    double DiskIoKbPerSec,
+    double NetworkKbps,
+    string PowerUsage,
+    string PowerTrend
+);
+
+/// <summary>
 /// 單一任務的彙總統計指標
 /// </summary>
 public sealed class TaskSummaryStats
@@ -41,13 +56,12 @@ public sealed class TaskSummaryStats
 }
 
 /// <summary>
-/// 多任務階層式目錄與獨立 CSV 串流記錄引擎 (適度分批 Flush 磁碟，杜絕記憶體累積與 Memory Swap)
+/// 多任務階層式目錄與獨立 CSV 串流記錄引擎 (取樣執行緒只入列，由 BackgroundCsvWriter 背景寫入磁碟，杜絕記憶體累積與取樣阻塞)
 /// 製作者: Office of William
 /// </summary>
 public sealed class MultiProcessSessionRecorder
 {
     private const string CsvHeader = "樣本序號,時間戳記,處理程序名稱,PID,狀態,CPU使用率(%),記憶體使用量(MB),磁碟讀寫速率(KB/s),網路傳輸速率(Kbps),電源用量,電源用量趨勢";
-    private const int FlushBatchSize = 20; // 每累積 20 筆樣本批次寫入一次，兼顧磁碟 I/O 效能與即時落盤
 
     private readonly object _lock = new();
     private bool _isRecording;
@@ -56,8 +70,7 @@ public sealed class MultiProcessSessionRecorder
     private int _sampleIndex;
     private string _mainSessionDirectory = string.Empty;
 
-    // TaskName -> 該任務之寫入緩衝 (字串行清單)
-    private readonly Dictionary<string, List<string>> _taskBuffers = new(StringComparer.OrdinalIgnoreCase);
+    private BackgroundCsvWriter? _writer;
     private readonly Dictionary<string, TaskSummaryStats> _taskStats = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _taskCsvPaths = new(StringComparer.OrdinalIgnoreCase);
 
@@ -77,7 +90,8 @@ public sealed class MultiProcessSessionRecorder
             _startTime = DateTime.Now;
             _endTime = _startTime;
             _sampleIndex = 0;
-            _taskBuffers.Clear();
+            _writer?.Complete();
+            _writer = null;
             _taskStats.Clear();
             _taskCsvPaths.Clear();
 
@@ -85,8 +99,9 @@ public sealed class MultiProcessSessionRecorder
             string sessionFolderName = _startTime.ToString("yyyyMMdd_HHmmss");
             _mainSessionDirectory = Path.Combine(baseLogsDir, sessionFolderName);
 
-            // 1. 建立主資料夾
+            // 1. 建立主資料夾與背景寫入器
             Directory.CreateDirectory(_mainSessionDirectory);
+            _writer = new BackgroundCsvWriter("Tasks");
 
             // 2. 針對每個被勾選的任務名稱，立即建立各自資料夾與 CSV 表頭
             foreach (var task in selectedTasks)
@@ -118,33 +133,33 @@ public sealed class MultiProcessSessionRecorder
             }
         }
 
-        if (!_taskBuffers.ContainsKey(processName))
+        if (!_taskCsvPaths.ContainsKey(processName))
         {
-            _taskBuffers[processName] = new List<string>(FlushBatchSize);
             _taskStats[processName] = new TaskSummaryStats { TaskName = processName };
             _taskCsvPaths[processName] = csvPath;
         }
     }
 
     /// <summary>
-    /// 1Hz 採樣滴答：記錄各勾選行程之效能數據 (累積純量統計，達 Batch 閾值批次 Flush 並釋放記憶體)
+    /// 1Hz 採樣滴答：記錄各勾選行程之效能數據 (累積純量統計，CSV 行僅入列至背景寫入器)
     /// </summary>
-    public void AddSample(IEnumerable<ProcessMonitorItem> currentTrackedItems)
+    /// <param name="timestamp">取樣器排程的取樣時間點 (而非寫入時間)，確保時間戳記每秒連續</param>
+    public void AddSample(DateTime timestamp, IReadOnlyList<TaskSampleRow> currentTrackedItems)
     {
         lock (_lock)
         {
             if (!_isRecording) return;
 
             _sampleIndex++;
-            _endTime = DateTime.Now;
+            _endTime = timestamp;
 
             foreach (var item in currentTrackedItems)
             {
-                if (!_taskBuffers.TryGetValue(item.ProcessName, out var buffer))
+                if (!_taskCsvPaths.TryGetValue(item.ProcessName, out var csvPath))
                 {
                     // 若是紀錄中途被加入的任務，動態補建子目錄與初值
                     InitTaskTrack(item.ProcessName);
-                    buffer = _taskBuffers[item.ProcessName];
+                    if (!_taskCsvPaths.TryGetValue(item.ProcessName, out csvPath)) continue;
                 }
 
                 // 更新純量統計
@@ -163,30 +178,8 @@ public sealed class MultiProcessSessionRecorder
 
                 // 格式化單行 CSV
                 string line = $"{_sampleIndex},{_endTime:yyyy-MM-dd HH:mm:ss},{item.ProcessName},{item.ProcessId},{item.StatusText},{item.CpuPercent:0.0},{item.MemoryMb:0.0},{item.DiskIoKbPerSec:0.0},{item.NetworkKbps:0.0},{item.PowerUsage},{item.PowerTrend}";
-                buffer.Add(line);
-
-                // 滿閾值即分批 Flush 至該任務之 CSV，並清空 buffer 釋放記憶體
-                if (buffer.Count >= FlushBatchSize)
-                {
-                    FlushTaskBufferCore(item.ProcessName, buffer);
-                }
+                _writer?.EnqueueLine(csvPath, line);
             }
-        }
-    }
-
-    private void FlushTaskBufferCore(string taskName, List<string> buffer)
-    {
-        if (buffer.Count == 0) return;
-        if (!_taskCsvPaths.TryGetValue(taskName, out var csvPath)) return;
-
-        try
-        {
-            File.AppendAllLines(csvPath, buffer, Encoding.UTF8);
-            buffer.Clear();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[MultiProcessSessionRecorder] Flush task '{taskName}' error: {ex.Message}");
         }
     }
 
@@ -207,6 +200,8 @@ public sealed class MultiProcessSessionRecorder
 
             if (string.IsNullOrEmpty(_mainSessionDirectory) || !Directory.Exists(_mainSessionDirectory))
             {
+                _writer?.Complete();
+                _writer = null;
                 return writtenFiles;
             }
 
@@ -215,17 +210,12 @@ public sealed class MultiProcessSessionRecorder
                 ? $"{(int)totalDuration.TotalHours:00}:{totalDuration.Minutes:00}:{totalDuration.Seconds:00}"
                 : $"{totalDuration.Minutes:00}:{totalDuration.Seconds:00}";
 
-            foreach (var kv in _taskBuffers)
+            foreach (var kv in _taskCsvPaths)
             {
                 string taskName = kv.Key;
-                var buffer = kv.Value;
+                string csvPath = kv.Value;
 
-                // 1. Flush 該任務最後殘留的零星緩衝
-                FlushTaskBufferCore(taskName, buffer);
-
-                if (!_taskCsvPaths.TryGetValue(taskName, out var csvPath)) continue;
-
-                // 2. 附加任務摘要結尾區塊
+                // 附加任務摘要結尾區塊 (經同一背景寫入佇列，保證位於所有樣本之後)
                 if (_taskStats.TryGetValue(taskName, out var stat))
                 {
                     float minCpu = stat.CpuMin == float.MaxValue ? 0f : stat.CpuMin;
@@ -249,18 +239,29 @@ public sealed class MultiProcessSessionRecorder
                     }
                     sb.AppendLine("# ========================================================");
 
-                    try
+                    if (_writer != null)
                     {
-                        File.AppendAllText(csvPath, sb.ToString(), Encoding.UTF8);
+                        _writer.EnqueueText(csvPath, sb.ToString());
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        System.Diagnostics.Debug.WriteLine($"[MultiProcessSessionRecorder] Append footer for '{taskName}' error: {ex.Message}");
+                        try
+                        {
+                            File.AppendAllText(csvPath, sb.ToString(), Encoding.UTF8);
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[MultiProcessSessionRecorder] Append footer for '{taskName}' error: {ex.Message}");
+                        }
                     }
                 }
 
                 writtenFiles.Add(csvPath);
             }
+
+            // 等待背景佇列全部落盤並關閉檔案
+            _writer?.Complete();
+            _writer = null;
         }
 
         return writtenFiles;
