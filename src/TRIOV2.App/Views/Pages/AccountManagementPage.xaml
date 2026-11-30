@@ -162,7 +162,7 @@
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="Bd" Background="Transparent"
                                                 CornerRadius="8" Padding="12,8" MinHeight="56" MinWidth="56">
-                                            <TextBlock x:Name="BackText" Text="← Back to Operations"
+                                            <TextBlock x:Name="BackText" Text="{Binding [AccountMgmt.BackToOps], Source={x:Static svc:LocalizationService.Instance}, StringFormat='← {0}'}"
                                                        FontSize="18" Foreground="#4FC3F7" VerticalAlignment="Center"/>
                                         </Border>
                                         <ControlTemplate.Triggers>

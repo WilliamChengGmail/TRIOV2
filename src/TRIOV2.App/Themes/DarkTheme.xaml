@@ -63,6 +63,7 @@
     <SolidColorBrush x:Key="ErrorRedBrush" Color="{StaticResource ErrorRed}" />
     <SolidColorBrush x:Key="StopRedBrush" Color="{StaticResource StopRed}" />
     <SolidColorBrush x:Key="SuccessGreenBrush" Color="{StaticResource SuccessGreen}" />
+    <SolidColorBrush x:Key="WarningYellowBrush" Color="{StaticResource WarningYellow}" />
     
     <!-- 邊框與控制項筆刷 -->
     <SolidColorBrush x:Key="BorderLightBrush" Color="{StaticResource BorderLight}" />

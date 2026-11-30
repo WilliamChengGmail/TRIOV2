@@ -17,8 +17,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource CardBackgroundAltBrush}" CornerRadius="32"
-                                BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1">
+                        <Border x:Name="Bd" Background="{DynamicResource BorderDarkBrush}" CornerRadius="32"
+                                BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="2">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </Border>
@@ -120,7 +120,9 @@
                     </Ellipse>
 
                     <!-- 底圈背景 (基礎顏色) -->
-                    <Ellipse Width="100" Height="100" Fill="{DynamicResource BorderDarkBrush}"/>
+                    <!-- 未啟動時加一圈較深的輪廓，淺色主題下才看得出圓形邊界；啟動時由上層紫色圓蓋住 -->
+                    <Ellipse Width="100" Height="100" Fill="{DynamicResource BorderDarkBrush}"
+                             Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="3"/>
 
                     <!-- 底圈背景 (啟動時的高亮顏色，透過 Opacity 動畫控制) -->
                     <Ellipse Width="100" Height="100" Fill="#2D1B69" Opacity="0">
@@ -187,27 +189,11 @@
                                VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#4A6080"/>
+                                <!-- 未啟動：跟隨主題的次要文字色（深淺主題都清楚）；啟動：白字 -->
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                        <DataTrigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <ColorAnimation
-                                                        Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
-                                                        To="#FFFFFF" Duration="0:0:0.3"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.EnterActions>
-                                        <DataTrigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <ColorAnimation
-                                                        Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
-                                                        To="#4A6080" Duration="0:0:0.3"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.ExitActions>
+                                        <Setter Property="Foreground" Value="White"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
