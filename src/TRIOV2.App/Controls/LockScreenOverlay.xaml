@@ -212,7 +212,7 @@
 
                 <!-- 標題 -->
                 <TextBlock x:Name="ConfirmTitle" Text=""
-                           FontSize="22" FontWeight="Bold" Foreground="#FFB74D"
+                           FontSize="22" FontWeight="Bold" Foreground="{DynamicResource WarningYellowBrush}"
                            HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,8" />
 
                 <!-- 警告訊息 -->
