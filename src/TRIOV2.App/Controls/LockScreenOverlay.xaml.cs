@@ -123,6 +123,13 @@ public partial class LockScreenOverlay : UserControl
 
     private void UnlockButton_Click(object sender, RoutedEventArgs e)
     {
+        // 觸控面板預設不接實體鍵盤：密碼尚未輸入時按「解鎖」，直接開啟鍵盤讓使用者輸入，
+        // 而不是顯示「密碼錯誤」。接上實體鍵盤並已在欄位打字時，照常驗證。
+        if (string.IsNullOrEmpty(PasswordBox.Password))
+        {
+            ShowAppropriateKeyboard();
+            return;
+        }
         AttemptUnlock();
     }
 
