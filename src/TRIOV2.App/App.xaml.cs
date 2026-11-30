@@ -86,6 +86,10 @@ public partial class App : Application
             ex.SetObserved();
         };
 
+        // 觸控捲動到清單頂端/底端時，WPF 預設會讓整個視窗跟著彈動；全域關閉此效果
+        EventManager.RegisterClassHandler(typeof(Window), UIElement.ManipulationBoundaryFeedbackEvent,
+            new EventHandler<ManipulationBoundaryFeedbackEventArgs>((s, e) => e.Handled = true));
+
         // ── 提前解析模擬器參數 ──
         var simArgs = ParseSimulationArgs(e.Args);
 

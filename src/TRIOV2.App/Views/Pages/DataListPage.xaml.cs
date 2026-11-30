@@ -1120,6 +1120,12 @@ public partial class DataListPage : UserControl
         _longPressTimer?.Stop();
     }
 
+    // 手指拖曳捲動時取消長按，避免慢速滑動被誤判成長按而進入多選模式
+    private void OnListScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.VerticalChange != 0) CancelLongPress();
+    }
+
     private void EnterSelectMode(int firstSelectedId)
     {
         _isSelectMode = true;

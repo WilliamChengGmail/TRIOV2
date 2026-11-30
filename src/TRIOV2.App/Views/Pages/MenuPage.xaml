@@ -156,7 +156,7 @@
         <Border Grid.Row="2" Background="#0C1524">
             <Grid Margin="20,0">
                 <TextBlock Text="TRIO2026 v2026.1.0" FontSize="11" FontFamily="Segoe UI"
-                           Foreground="#37474F" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                           Foreground="#90A4AE" VerticalAlignment="Center" HorizontalAlignment="Left" />
                 <TextBlock x:Name="CountdownText"
                            FontSize="11" FontFamily="Segoe UI"
                            Foreground="{DynamicResource AccentTealBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"

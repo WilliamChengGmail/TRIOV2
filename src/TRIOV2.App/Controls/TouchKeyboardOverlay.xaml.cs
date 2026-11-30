@@ -388,7 +388,7 @@ public partial class TouchKeyboardOverlay : UserControl
             {
                 var capsLabel = _isShifted ? "⯪ ON" : "⯪";
                 var capsBg    = _isShifted ? "#4A6A2A" : "#5D4037";
-                rowPanel.Children.Add(CreateFuncButton(capsLabel, capsBg, 72, OnShiftClick));
+                rowPanel.Children.Add(CreateFuncButton(capsLabel, capsBg, 150, OnShiftClick));
             }
 
             foreach (var key in rows[r])
@@ -406,7 +406,7 @@ public partial class TouchKeyboardOverlay : UserControl
 
             if (isLastRow)
             {
-                rowPanel.Children.Add(CreateFuncButton("⌫", "#5D4037", 72, OnBackspaceClick));
+                rowPanel.Children.Add(CreateFuncButton("⌫", "#5D4037", 150, OnBackspaceClick));
             }
 
             KeyboardRows.Children.Add(rowPanel);
@@ -420,23 +420,23 @@ public partial class TouchKeyboardOverlay : UserControl
         };
 
         if (_isSymbolMode)
-            bottomRow.Children.Add(CreateFuncButton("ABC", "#5D4037", 80, OnAbcClick));
+            bottomRow.Children.Add(CreateFuncButton("ABC", "#5D4037", 150, OnAbcClick));
         else
-            bottomRow.Children.Add(CreateFuncButton("!@#", "#5D4037", 80, OnSymbolClick));
+            bottomRow.Children.Add(CreateFuncButton("!@#", "#5D4037", 150, OnSymbolClick));
 
         var spaceBtn = CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Space"],
-            "#3A5278", 240, OnSpaceClick);
-        spaceBtn.FontSize = 16;
+            "#3A5278", 440, OnSpaceClick);
+        spaceBtn.FontSize = 22;
         bottomRow.Children.Add(spaceBtn);
 
         bottomRow.Children.Add(CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Confirm"],
-            "#2E7D32", 100, OnConfirmClick));
+            "#2E7D32", 200, OnConfirmClick));
 
         bottomRow.Children.Add(CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Clear"],
-            "#B71C1C", 80, OnClearClick));
+            "#B71C1C", 150, OnClearClick));
 
         KeyboardRows.Children.Add(bottomRow);
     }

@@ -55,7 +55,7 @@
 
                 <!-- 鎖定時間 -->
                 <TextBlock x:Name="LockedAtText" Text=""
-                           FontSize="12" Foreground="#6688AA"
+                           FontSize="12" Foreground="#A7B6C2"
                            HorizontalAlignment="Center" Margin="0,0,0,20" />
 
                 <!-- 密碼標籤 -->

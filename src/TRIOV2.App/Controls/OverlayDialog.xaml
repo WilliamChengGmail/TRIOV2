@@ -139,7 +139,7 @@
                             Visibility="Collapsed"
                             Width="240" Height="48"
                             FontSize="16"
-                            Foreground="#78909C"
+                            Foreground="#A7B6C2"
                             Background="Transparent"
                             BorderThickness="1"
                             BorderBrush="#3D5577"
