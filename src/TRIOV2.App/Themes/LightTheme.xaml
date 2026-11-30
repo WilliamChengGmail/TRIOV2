@@ -12,7 +12,7 @@
     <!-- 文字類 -->
     <Color x:Key="TextPrimary">#3E3A39</Color>
     <Color x:Key="TextSecondary">#7A7571</Color>
-    <Color x:Key="TextMuted">#A09C98</Color>
+    <Color x:Key="TextMuted">#6E6A66</Color>
     <Color x:Key="TextInverse">#FFFFFF</Color>
 
     <!-- 主色與輔助色 -->
@@ -81,5 +81,5 @@
     <SolidColorBrush x:Key="SplashLineBrush" Color="#00838F" />
     <SolidColorBrush x:Key="SplashSpinnerBrush" Color="#1976D2" />
     <SolidColorBrush x:Key="SplashStatusBrush" Color="#7A7571" />
-    <SolidColorBrush x:Key="SplashCopyrightBrush" Color="#A09C98" />
+    <SolidColorBrush x:Key="SplashCopyrightBrush" Color="#6E6A66" />
 </ResourceDictionary>

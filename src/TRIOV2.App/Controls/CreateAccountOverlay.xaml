@@ -122,13 +122,13 @@
 
                 <!-- Service 帳號提示 -->
                 <TextBlock x:Name="ServiceNotice" Text=""
-                           FontSize="14" Foreground="#607D8B"
+                           FontSize="14" Foreground="#A7B6C2"
                            TextWrapping="Wrap"
                            Margin="4,0,0,4" />
 
                 <!-- 初始密碼提示 -->
                 <TextBlock x:Name="InitPasswordNotice" Text=""
-                           FontSize="14" Foreground="#607D8B"
+                           FontSize="14" Foreground="#A7B6C2"
                            TextWrapping="Wrap"
                            Margin="4,0,0,12" />
 
@@ -175,7 +175,7 @@
                         Click="OnCancelClick"
                         Width="360" Height="52"
                         FontSize="17"
-                        Foreground="#78909C"
+                        Foreground="#A7B6C2"
                         Background="Transparent"
                         BorderThickness="0"
                         Cursor="Hand">

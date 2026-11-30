@@ -68,7 +68,7 @@
 
             <TextBlock Text="Molecular Diagnostics Platform"
                        FontSize="14" FontWeight="Normal" FontFamily="Segoe UI"
-                       Foreground="#607D8B"
+                       Foreground="#A7B6C2"
                        HorizontalAlignment="Center" Margin="0,8,0,60" />
 
             <!-- 旋轉進度環 -->
@@ -96,7 +96,7 @@
         </StackPanel>
 
         <TextBlock Text="v2026.1.0" FontSize="12" FontFamily="Segoe UI"
-                   Foreground="#37474F"
+                   Foreground="#90A4AE"
                    HorizontalAlignment="Center" VerticalAlignment="Bottom"
                    Margin="0,0,0,30" />
     </Grid>

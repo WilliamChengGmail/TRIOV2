@@ -121,7 +121,7 @@
                                 Content="👁"
                                 FontSize="22"
                                 Background="Transparent" BorderThickness="0"
-                                Foreground="#6688AA"
+                                Foreground="#A7B6C2"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Width="48" Height="48"
                                 Click="EyeToggle_Click"

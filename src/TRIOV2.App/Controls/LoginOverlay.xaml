@@ -44,7 +44,7 @@
                 <TextBlock x:Name="SubtitleText"
                            Text="請輸入帳號密碼以進行身分確認"
                            FontSize="15"
-                           Foreground="#78909C"
+                           Foreground="#A7B6C2"
                            HorizontalAlignment="Center"
                            Margin="0,0,0,20" />
 
@@ -115,7 +115,7 @@
                         Click="CancelButton_Click"
                         Width="300" Height="52"
                         FontSize="17"
-                        Foreground="#78909C"
+                        Foreground="#A7B6C2"
                         Background="Transparent"
                         BorderThickness="0"
                         Cursor="Hand">

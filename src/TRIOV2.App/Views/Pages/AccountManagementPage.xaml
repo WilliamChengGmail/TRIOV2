@@ -62,7 +62,7 @@
                     </Button>
 
                     <!-- 帳號列表 -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                    <ScrollViewer PanningMode="VerticalOnly" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                                   Margin="8,4,8,8">
                         <ItemsControl x:Name="UserListPanel">
                             <ItemsControl.ItemTemplate>
@@ -86,7 +86,7 @@
                                                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                             <TextBlock Text="{Binding SubLabel}"
                                                                        FontSize="13"
-                                                                       Foreground="#78909C"/>
+                                                                       Foreground="#A7B6C2"/>
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding StatusIcon}"
                                                                    FontSize="14" VerticalAlignment="Center"
@@ -118,7 +118,7 @@
                         <TextBlock Text="👤" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12" />
                         <TextBlock x:Name="SelectPromptText"
                                    Text="Select an account to manage"
-                                   FontSize="17" Foreground="#607D8B"
+                                   FontSize="17" Foreground="#A7B6C2"
                                    HorizontalAlignment="Center" />
                     </StackPanel>
 
@@ -136,7 +136,7 @@
                                            FontSize="18" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="SelectedUserRole"
-                                           FontSize="13" Foreground="#78909C"/>
+                                           FontSize="13" Foreground="#A7B6C2"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -149,7 +149,7 @@
                     </StackPanel>
 
                     <!-- 詳細資料面板（點擊 ViewDetails 後顯示） -->
-                    <ScrollViewer x:Name="DetailsPanel" Visibility="Collapsed"
+                    <ScrollViewer PanningMode="VerticalOnly" x:Name="DetailsPanel" Visibility="Collapsed"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <Button x:Name="BtnBackToOps" Click="OnBackToOpsClick" Cursor="Hand"
@@ -174,7 +174,7 @@
                                     <DataTemplate>
                                         <StackPanel Margin="0,0,0,12">
                                             <TextBlock Text="{Binding Label}"
-                                                       FontSize="12" Foreground="#607D8B"
+                                                       FontSize="12" Foreground="#A7B6C2"
                                                        Margin="0,0,0,2"/>
                                             <TextBlock Text="{Binding Value}"
                                                        FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}"

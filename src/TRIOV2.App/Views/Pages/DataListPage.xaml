@@ -366,7 +366,7 @@
         </Border>
 
         <!-- ═══ 清單內容 ═══ -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer PanningMode="VerticalOnly" Grid.Row="2" VerticalScrollBarVisibility="Auto" ScrollChanged="OnListScrollChanged"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="ListContainer" Margin="12,8,12,8" />
         </ScrollViewer>
@@ -419,7 +419,7 @@
                             Click="OnFilterAllRecordsClick" 
                             HorizontalContentAlignment="Left" />
                     <Border Height="1" Background="{DynamicResource CardBackgroundAltBrush}" Margin="0,8"/>
-                    <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer PanningMode="VerticalOnly" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="OperatorFilterItemsControl">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -456,7 +456,7 @@
             <Border.RenderTransform>
                 <TranslateTransform x:Name="FilterSheetTransform" Y="600" />
             </Border.RenderTransform>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer PanningMode="VerticalOnly" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           MaxHeight="640">
                 <StackPanel Margin="20,16,20,24">
 
@@ -572,7 +572,7 @@
                                        Margin="0,0,0,14" />
                             <Border Background="#1A2840" CornerRadius="10"
                                     BorderBrush="{DynamicResource CardBackgroundAltBrush}" BorderThickness="1">
-                                <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer PanningMode="VerticalOnly" MaxHeight="280" VerticalScrollBarVisibility="Auto">
                                     <ItemsControl x:Name="FilterPanelOperatorList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
