@@ -104,7 +104,7 @@ public partial class App : Application
                 using var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
                 conn.Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT Value FROM SystemSettings WHERE Category = 'UI' AND Key = 'Theme' LIMIT 1";
+                cmd.CommandText = "SELECT Value FROM SystemSetting WHERE Category = 'UI' AND Key = 'Theme' LIMIT 1";
                 var result = cmd.ExecuteScalar();
                 if (result != null && result != DBNull.Value)
                 {

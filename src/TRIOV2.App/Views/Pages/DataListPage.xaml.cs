@@ -283,9 +283,9 @@ public partial class DataListPage : UserControl
         // Row 2: 樣本數 + 狀態
         var statusColor = r.Status switch
         {
-            "Error" => new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50)),
-            "Aborted" => new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26)),
-            _ => new SolidColorBrush(Color.FromRgb(0x66, 0xBB, 0x6A))
+            "Error" => (Brush)FindResource("ErrorRedBrush"),
+            "Aborted" => (Brush)FindResource("WarningYellowBrush"),
+            _ => (Brush)FindResource("SuccessGreenBrush")
         };
         var statusKey = r.Status switch
         {
@@ -328,7 +328,7 @@ public partial class DataListPage : UserControl
             var opTxt = new TextBlock
             {
                 Text = r.OperatorUsername,
-                FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
+                FontSize = 18, Foreground = (Brush)FindResource("PrimaryBlueBrush"),
                 HorizontalAlignment = HorizontalAlignment.Right
             };
             Grid.SetColumn(opTxt, 1);
@@ -400,9 +400,9 @@ public partial class DataListPage : UserControl
         // 狀態
         var statusColor = r.Status switch
         {
-            "Error" => new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50)),
-            "Aborted" => new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26)),
-            _ => new SolidColorBrush(Color.FromRgb(0x66, 0xBB, 0x6A))
+            "Error" => (Brush)FindResource("ErrorRedBrush"),
+            "Aborted" => (Brush)FindResource("WarningYellowBrush"),
+            _ => (Brush)FindResource("SuccessGreenBrush")
         };
         var statusKey = r.Status switch
         {
@@ -426,7 +426,7 @@ public partial class DataListPage : UserControl
             var opTxt = new TextBlock
             {
                 Text = Truncate(r.OperatorUsername, 18),
-                FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
+                FontSize = 18, Foreground = (Brush)FindResource("PrimaryBlueBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 TextTrimming = TextTrimming.CharacterEllipsis

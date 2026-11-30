@@ -85,10 +85,6 @@ public partial class AccountManagementPage : UserControl
         // 動態取得 BtnAddText（在 ControlTemplate 中）
         if (BtnAddAccount.Template?.FindName("BtnAddText", BtnAddAccount) is TextBlock addText)
             addText.Text = loc["AccountMgmt.AddAccount"];
-
-        // BackToOps 按鈕
-        if (BtnBackToOps.Template?.FindName("BackText", BtnBackToOps) is TextBlock backText)
-            backText.Text = $"← {loc["AccountMgmt.BackToOps"]}";
     }
 
     // ═══════════════════════════════════════
