@@ -7,7 +7,7 @@
     <Color x:Key="PanelBackground">#F5F2EB</Color>
     <Color x:Key="CardBackground">#FFFFFF</Color>
     <Color x:Key="CardBackgroundAlt">#F8F6F2</Color>
-    <Color x:Key="OverlayBackground">#99E6E2D9</Color>
+    <Color x:Key="OverlayBackground">#1E2D45</Color> <!-- 所有 Overlay 皆為白字，淺色主題也須用深底才看得清楚 -->
 
     <!-- 文字類 -->
     <Color x:Key="TextPrimary">#3E3A39</Color>

@@ -54,14 +54,14 @@
         <!-- 下載按鈕 -->
         <Style x:Key="DownloadButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="DlBd" CornerRadius="10" Padding="0,14"
-                                Margin="16,8" MinHeight="56">
+                                Margin="16,8" MinHeight="64">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="{DynamicResource PrimaryBlue}" Offset="0" />
@@ -104,10 +104,12 @@
                     <TextBlock x:Name="TxtTitle"
                                Text="{Binding [Data.DetailTitle], Source={x:Static svc:LocalizationService.Instance}}"
                                FontSize="22" FontWeight="Bold" FontFamily="Segoe UI"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="TxtRunId"
-                               FontSize="14" FontFamily="Consolas"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                               FontSize="16" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -127,10 +129,10 @@
         <Border Grid.Row="3" Background="{DynamicResource PanelBackgroundBrush}">
             <Grid Margin="16,0">
                 <TextBlock x:Name="TxtStatus"
-                           FontSize="13" FontFamily="Segoe UI"
+                           FontSize="16" FontFamily="Segoe UI"
                            Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" />
                 <TextBlock x:Name="CountdownText"
-                           FontSize="13" FontFamily="Segoe UI"
+                           FontSize="16" FontFamily="Segoe UI"
                            Foreground="{DynamicResource AccentTealBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"
                            Visibility="Collapsed" />
             </Grid>

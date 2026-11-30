@@ -214,14 +214,15 @@ public partial class AccountManagementPage : UserControl
     private void AddActionButton(string icon, string text, RoutedEventHandler click,
         string fgColor = "#F0F4F8")
     {
-        var btn = new Button { Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 0, 8, 8) };
+        var btn = new Button { Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 0, 12, 12) };
         btn.Click += click;
 
         var template = new ControlTemplate(typeof(Button));
         var bdFactory = new FrameworkElementFactory(typeof(Border), "Bd");
         bdFactory.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x1A, 0x2D, 0x47)));
         bdFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
-        bdFactory.SetValue(Border.PaddingProperty, new Thickness(16, 12, 16, 12));
+        bdFactory.SetValue(Border.PaddingProperty, new Thickness(16, 10, 16, 10));
+        bdFactory.SetValue(Border.MinHeightProperty, 64.0);
         bdFactory.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x2A, 0x3D, 0x5E)));
         bdFactory.SetValue(Border.BorderThicknessProperty, new Thickness(1));
 
@@ -230,14 +231,16 @@ public partial class AccountManagementPage : UserControl
 
         var iconFactory = new FrameworkElementFactory(typeof(TextBlock));
         iconFactory.SetValue(TextBlock.TextProperty, icon);
-        iconFactory.SetValue(TextBlock.FontSizeProperty, 18.0);
+        iconFactory.SetValue(TextBlock.FontSizeProperty, 22.0);
         iconFactory.SetValue(TextBlock.MarginProperty, new Thickness(0, 0, 8, 0));
         iconFactory.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+        // 按鈕底色固定深藍，圖示也用固定淺色（否則淺色主題下會繼承成黑色）
+        iconFactory.SetValue(TextBlock.ForegroundProperty, new SolidColorBrush(Color.FromRgb(0xCF, 0xD8, 0xDC)));
         spFactory.AppendChild(iconFactory);
 
         var textFactory = new FrameworkElementFactory(typeof(TextBlock));
         textFactory.SetValue(TextBlock.TextProperty, text);
-        textFactory.SetValue(TextBlock.FontSizeProperty, 15.0);
+        textFactory.SetValue(TextBlock.FontSizeProperty, 20.0);
         textFactory.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
 
         var brush = (SolidColorBrush)new BrushConverter().ConvertFrom(fgColor)!;

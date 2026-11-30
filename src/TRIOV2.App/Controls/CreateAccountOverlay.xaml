@@ -11,11 +11,11 @@
 
         <!-- 卡片 -->
         <Border x:Name="DialogCard"
-                MaxWidth="500" MinWidth="420"
+                MaxWidth="560" MinWidth="480"
                 VerticalAlignment="Center" HorizontalAlignment="Center"
                 CornerRadius="20"
-                Padding="36,32"
-                Margin="32">
+                Padding="32,20"
+                Margin="24">
             <Border.Background>
                 <SolidColorBrush Color="{DynamicResource OverlayBackground}" Opacity="0.97" />
             </Border.Background>
@@ -29,28 +29,29 @@
                 <Point X="0.5" Y="0.5" />
             </Border.RenderTransformOrigin>
 
+            <ScrollViewer PanningMode="VerticalOnly" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <!-- 圖示 -->
-                <TextBlock Text="👤" FontSize="42" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                <TextBlock Foreground="#CFD8DC" Text="👤" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,4" />
 
                 <!-- 標題 -->
                 <TextBlock x:Name="TitleText"
                            Text="Create Account"
                            FontSize="24" FontWeight="SemiBold"
                            Foreground="White"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,16" />
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,0,0,12" />
 
                 <!-- Username 欄位 -->
                 <TextBlock x:Name="UsernameLabel" Text="Username"
-                           FontSize="15" Foreground="#90A4AE" Margin="4,0,0,6" />
+                           FontSize="18" Foreground="#90A4AE" Margin="4,0,0,4" />
                 <Border Background="#354B70" CornerRadius="12"
                         BorderBrush="#4A6A9A" BorderThickness="1"
-                        Height="56" Margin="0,0,0,14" Padding="14,0">
+                        Height="60" Margin="0,0,0,10" Padding="14,0">
                     <TextBox x:Name="UsernameBox"
                              Background="Transparent"
                              BorderThickness="0"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Foreground="#F0F4F8"
                              CaretBrush="#80D8FF"
                              FontSize="20" FontFamily="Segoe UI"
                              VerticalContentAlignment="Center"
@@ -60,14 +61,14 @@
 
                 <!-- Display Name 欄位 -->
                 <TextBlock x:Name="DisplayNameLabel" Text="Display Name"
-                           FontSize="15" Foreground="#90A4AE" Margin="4,0,0,6" />
+                           FontSize="18" Foreground="#90A4AE" Margin="4,0,0,4" />
                 <Border Background="#354B70" CornerRadius="12"
                         BorderBrush="#4A6A9A" BorderThickness="1"
-                        Height="56" Margin="0,0,0,14" Padding="14,0">
+                        Height="60" Margin="0,0,0,10" Padding="14,0">
                     <TextBox x:Name="DisplayNameBox"
                              Background="Transparent"
                              BorderThickness="0"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Foreground="#F0F4F8"
                              CaretBrush="#80D8FF"
                              FontSize="20" FontFamily="Segoe UI"
                              VerticalContentAlignment="Center"
@@ -77,23 +78,23 @@
 
                 <!-- 角色選擇 -->
                 <TextBlock x:Name="RoleLabel" Text="Role"
-                           FontSize="15" Foreground="#90A4AE" Margin="4,0,0,6" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                           FontSize="18" Foreground="#90A4AE" Margin="4,0,0,4" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                     <!-- Operator 按鈕 -->
                     <Button x:Name="BtnRoleOperator" Click="OnRoleOperatorClick" Cursor="Hand"
-                            Margin="0,0,8,0">
+                            Margin="0,0,12,0">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" Background="#354B70"
-                                        CornerRadius="8" Padding="20,12"
+                                        CornerRadius="8" Padding="20,8" MinWidth="140" MinHeight="56"
                                         BorderBrush="#4A6A9A" BorderThickness="1">
-                                    <TextBlock x:Name="Txt" Text="Operator" FontSize="18"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="Txt" Text="Operator" FontSize="20"
+                                               Foreground="#F0F4F8"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundAltBrush}"/>
+                                        <Setter TargetName="Bd" Property="Background" Value="#2A3A5C"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -104,15 +105,15 @@
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" Background="#354B70"
-                                        CornerRadius="8" Padding="20,12"
+                                        CornerRadius="8" Padding="20,8" MinWidth="140" MinHeight="56"
                                         BorderBrush="#4A6A9A" BorderThickness="1">
-                                    <TextBlock x:Name="Txt" Text="Admin" FontSize="18"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="Txt" Text="Admin" FontSize="20"
+                                               Foreground="#F0F4F8"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundAltBrush}"/>
+                                        <Setter TargetName="Bd" Property="Background" Value="#2A3A5C"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -122,21 +123,21 @@
 
                 <!-- Service 帳號提示 -->
                 <TextBlock x:Name="ServiceNotice" Text=""
-                           FontSize="14" Foreground="#A7B6C2"
+                           FontSize="16" Foreground="#A7B6C2"
                            TextWrapping="Wrap"
                            Margin="4,0,0,4" />
 
                 <!-- 初始密碼提示 -->
                 <TextBlock x:Name="InitPasswordNotice" Text=""
-                           FontSize="14" Foreground="#A7B6C2"
+                           FontSize="16" Foreground="#A7B6C2"
                            TextWrapping="Wrap"
                            Margin="4,0,0,12" />
 
                 <!-- 錯誤訊息 -->
                 <TextBlock x:Name="ErrorText"
                            Text=""
-                           FontSize="15"
-                           Foreground="{DynamicResource ErrorRedBrush}"
+                           FontSize="16"
+                           Foreground="#EF5350"
                            HorizontalAlignment="Center"
                            TextWrapping="Wrap"
                            Margin="0,0,0,12"
@@ -146,12 +147,12 @@
                 <Button x:Name="CreateButton"
                         Content="Create"
                         Click="OnCreateClick"
-                        Width="360" Height="60"
-                        FontSize="18" FontWeight="SemiBold"
+                        Width="360" Height="64"
+                        FontSize="20" FontWeight="SemiBold"
                         Foreground="White"
                         BorderThickness="0"
                         Cursor="Hand"
-                        Margin="0,0,0,8">
+                        Margin="0,0,0,12">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Bd" Background="#1B8A6B" CornerRadius="8" Padding="16,8">
@@ -173,8 +174,8 @@
                 <Button x:Name="CancelButton"
                         Content="Cancel"
                         Click="OnCancelClick"
-                        Width="360" Height="52"
-                        FontSize="17"
+                        Width="360" Height="56"
+                        FontSize="20"
                         Foreground="#A7B6C2"
                         Background="Transparent"
                         BorderThickness="0"
@@ -188,7 +189,7 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundAltBrush}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="#2A3A5C"/>
                                     <Setter TargetName="Bd" Property="BorderBrush" Value="#78909C"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
@@ -196,6 +197,7 @@
                     </Button.Template>
                 </Button>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- 觸控鍵盤 -->

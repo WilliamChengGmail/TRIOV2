@@ -9,9 +9,9 @@
         ResizeMode="NoResize"
         Background="{DynamicResource AppBackgroundBrush}">
 
-    <!-- Viewbox 等比縮放：以 1920×1080 為設計基準 -->
+    <!-- Viewbox 等比縮放：以 1280×800 (16:10) 為設計基準，對應 10.1" 1920×1200 面板 = 1.5 倍整數縮放 -->
     <Viewbox Stretch="Uniform" StretchDirection="Both">
-        <Border Width="1920" Height="1080">
+        <Border Width="1280" Height="800">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0.5,1">
                     <GradientStop Color="{DynamicResource SplashGradient1}" Offset="0" />

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TRIO2026.App.Services;
 using TRIO2026.App.Views;
@@ -42,6 +43,35 @@ public partial class UserMenuControl : UserControl
 
     /// <summary>語系切換完成後觸發（供父頁面訂閱以重繪 code-behind 文字）</summary>
     public event EventHandler? LanguageChanged;
+
+    /// <summary>
+    /// 所在頁首是否為固定深色底（主選單、帳號管理）。
+    /// 為 true 時，使用者名稱與角色改用固定淺色字，不隨主題變色，避免淺色主題下深字配深底看不見。
+    /// </summary>
+    public static readonly DependencyProperty OnDarkHeaderProperty =
+        DependencyProperty.Register(nameof(OnDarkHeader), typeof(bool),
+            typeof(UserMenuControl), new PropertyMetadata(false, OnDarkHeaderChanged));
+
+    public bool OnDarkHeader
+    {
+        get => (bool)GetValue(OnDarkHeaderProperty);
+        set => SetValue(OnDarkHeaderProperty, value);
+    }
+
+    private static void OnDarkHeaderChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not UserMenuControl c) return;
+        if ((bool)e.NewValue)
+        {
+            c.UserNameText.Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF4, 0xF8));
+            c.UserRoleText.Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0xBE, 0xC5));
+        }
+        else
+        {
+            c.UserNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            c.UserRoleText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+        }
+    }
 
     /// <summary>
     /// 使用者圖示是否可點擊（UV 運行時設為 false）

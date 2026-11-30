@@ -15,6 +15,24 @@ public partial class LoginOverlay : UserControl
     public LoginOverlay()
     {
         InitializeComponent();
+
+        // 觸控面板預設不接實體鍵盤：點欄位即開啟觸控鍵盤；接上實體鍵盤時仍可直接打字
+        UsernameBox.PreviewMouseLeftButtonUp += (s, e) => OpenTouchKeyboard(false);
+        PasswordBox.PreviewMouseLeftButtonUp += (s, e) => OpenTouchKeyboard(true);
+    }
+
+    private void OpenTouchKeyboard(bool isPassword)
+    {
+        if (TouchKeyboard.Visibility == Visibility.Visible) return;
+        string initial = isPassword ? PasswordBox.Password : UsernameBox.Text;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            TouchKeyboard.Show(isPassword, initial ?? "", result =>
+            {
+                if (isPassword) PasswordBox.Password = result;
+                else UsernameBox.Text = result;
+            });
+        }));
     }
 
     /// <summary>顯示身分驗證 Overlay</summary>
