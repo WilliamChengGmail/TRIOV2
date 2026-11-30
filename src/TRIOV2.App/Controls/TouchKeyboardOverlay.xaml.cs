@@ -386,9 +386,9 @@ public partial class TouchKeyboardOverlay : UserControl
 
             if (isLastRow && !_isSymbolMode)
             {
-                var capsLabel = _isShifted ? "⯪ ON" : "⯪";
+                var capsLabel = _isShifted ? "⇧ ON" : "⇧";
                 var capsBg    = _isShifted ? "#4A6A2A" : "#5D4037";
-                rowPanel.Children.Add(CreateFuncButton(capsLabel, capsBg, 72, OnShiftClick));
+                rowPanel.Children.Add(CreateFuncButton(capsLabel, capsBg, 104, OnShiftClick));
             }
 
             foreach (var key in rows[r])
@@ -406,7 +406,7 @@ public partial class TouchKeyboardOverlay : UserControl
 
             if (isLastRow)
             {
-                rowPanel.Children.Add(CreateFuncButton("⌫", "#5D4037", 72, OnBackspaceClick));
+                rowPanel.Children.Add(CreateFuncButton("⌫", "#5D4037", 104, OnBackspaceClick));
             }
 
             KeyboardRows.Children.Add(rowPanel);
@@ -420,23 +420,23 @@ public partial class TouchKeyboardOverlay : UserControl
         };
 
         if (_isSymbolMode)
-            bottomRow.Children.Add(CreateFuncButton("ABC", "#5D4037", 80, OnAbcClick));
+            bottomRow.Children.Add(CreateFuncButton("ABC", "#5D4037", 104, OnAbcClick));
         else
-            bottomRow.Children.Add(CreateFuncButton("!@#", "#5D4037", 80, OnSymbolClick));
+            bottomRow.Children.Add(CreateFuncButton("!@#", "#5D4037", 104, OnSymbolClick));
 
         var spaceBtn = CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Space"],
-            "#3A5278", 240, OnSpaceClick);
-        spaceBtn.FontSize = 16;
+            "#3A5278", 300, OnSpaceClick);
+        spaceBtn.FontSize = 18;
         bottomRow.Children.Add(spaceBtn);
 
         bottomRow.Children.Add(CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Confirm"],
-            "#2E7D32", 100, OnConfirmClick));
+            "#2E7D32", 140, OnConfirmClick));
 
         bottomRow.Children.Add(CreateFuncButton(
             LocalizationService.Instance["TouchKeyboard.Clear"],
-            "#B71C1C", 80, OnClearClick));
+            "#B71C1C", 104, OnClearClick));
 
         KeyboardRows.Children.Add(bottomRow);
     }

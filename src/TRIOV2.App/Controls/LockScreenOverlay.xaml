@@ -23,10 +23,10 @@
     <Grid Background="#CC0F1B2D">
         <!-- 鎖定卡片 -->
         <Border x:Name="LockCard"
-                Width="420"
+                Width="520"
                 VerticalAlignment="Center" HorizontalAlignment="Center"
-                CornerRadius="24" Padding="40,32"
-                Margin="0,0,0,80">
+                CornerRadius="24" Padding="36,24"
+                Margin="0,0,0,40">
             <Border.Background>
                 <SolidColorBrush Color="{DynamicResource CardBackgroundAlt}" Opacity="0.95" />
             </Border.Background>
@@ -39,34 +39,34 @@
 
             <StackPanel>
                 <!-- 鎖定圖示 -->
-                <TextBlock Text="🔒" FontSize="48"
-                           HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="🔒" FontSize="44"
+                           HorizontalAlignment="Center" Margin="0,0,0,8" />
 
                 <!-- 標題 -->
                 <TextBlock x:Name="TitleText" Text="Screen Locked"
                            FontSize="24" FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}"
-                           HorizontalAlignment="Center" Margin="0,0,0,4" />
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,4" />
 
                 <!-- 使用者資訊 -->
                 <TextBlock x:Name="UserInfoText" Text=""
-                           FontSize="15" Foreground="#90CAF9"
+                           FontSize="18" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Center" Margin="0,0,0,4" />
 
                 <!-- 鎖定時間 -->
                 <TextBlock x:Name="LockedAtText" Text=""
-                           FontSize="12" Foreground="#6688AA"
-                           HorizontalAlignment="Center" Margin="0,0,0,20" />
+                           FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,0,0,16" />
 
                 <!-- 密碼標籤 -->
                 <TextBlock x:Name="LblPassword" Text="Password"
-                           FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"
-                           Margin="4,0,0,6" />
+                           FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Margin="4,0,0,4" />
 
                 <!-- 密碼輸入框 -->
                 <Border Background="#354B70" CornerRadius="12"
                         BorderBrush="#4A6A9A" BorderThickness="1.5"
-                        Height="56" Margin="0,0,0,8"
+                        Height="60" Margin="0,0,0,8"
                         PreviewMouseLeftButtonDown="PasswordBorder_MouseDown">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -75,7 +75,7 @@
                         </Grid.ColumnDefinitions>
                         <PasswordBox x:Name="PasswordBox" Grid.Column="0"
                                      Background="Transparent" BorderThickness="0"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="#80D8FF"
+                                     Foreground="#F0F4F8" CaretBrush="#80D8FF"
                                      SelectionBrush="#5542A5F5"
                                      FontSize="20" FontFamily="Segoe UI"
                                      VerticalContentAlignment="Center"
@@ -83,10 +83,10 @@
                                      KeyDown="PasswordBox_KeyDown" />
                         <Button x:Name="KeyboardButton" Grid.Column="1"
                                 Content="⌨" FontSize="22"
-                                Width="48" Height="48"
+                                Width="56" Height="56"
                                 Foreground="#90CAF9" Background="Transparent"
                                 BorderThickness="0" Cursor="Hand"
-                                Margin="0,0,4,0"
+                                Margin="0,0,1,0"
                                 Click="KeyboardButton_Click">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -102,8 +102,8 @@
 
                 <!-- 錯誤訊息 -->
                 <TextBlock x:Name="ErrorText"
-                           FontSize="13" Foreground="{DynamicResource ErrorRedBrush}"
-                           HorizontalAlignment="Center" Margin="0,0,0,16"
+                           FontSize="16" Foreground="{DynamicResource ErrorRedBrush}"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,12"
                            Visibility="Collapsed" />
 
                 <!-- 按鈕列 -->
@@ -115,9 +115,9 @@
 
                     <!-- 解鎖按鈕 -->
                     <Button x:Name="UnlockButton" Grid.Column="0"
-                            Height="48" FontSize="18" FontWeight="SemiBold"
+                            Height="64" FontSize="20" FontWeight="SemiBold"
                             Foreground="White" Cursor="Hand"
-                            Click="UnlockButton_Click" Margin="0,0,8,0">
+                            Click="UnlockButton_Click" Margin="0,0,12,0">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" CornerRadius="12" Padding="0,10">
@@ -140,7 +140,7 @@
 
                     <!-- 切換使用者按鈕 -->
                     <Button x:Name="SwitchUserButton" Grid.Column="1"
-                            Width="130" Height="48" FontSize="14"
+                            Width="160" Height="64" FontSize="18"
                             Foreground="#90CAF9" Cursor="Hand"
                             Click="SwitchUserButton_Click"
                             Visibility="Collapsed">
@@ -166,8 +166,8 @@
                         Padding="12,8" Margin="0,16,0,0"
                         Visibility="Collapsed">
                     <TextBlock x:Name="WorkStatusText"
-                               FontSize="14" Foreground="#80D8FF"
-                               HorizontalAlignment="Center" />
+                               FontSize="16" Foreground="#80D8FF"
+                               HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                 </Border>
             </StackPanel>
         </Border>
@@ -175,7 +175,7 @@
         <!-- 穿透訊息區域（高優先級，獨立於鎖定卡片之外） -->
         <Border x:Name="PassthroughPanel"
                 VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                Width="420" Margin="0,0,0,40"
+                Width="560" Margin="0,0,0,24"
                 CornerRadius="16" Padding="20,16"
                 Visibility="Collapsed">
             <Border.Background>
@@ -186,18 +186,18 @@
             </Border.Effect>
             <StackPanel>
                 <TextBlock x:Name="PassthroughTitle"
-                           FontSize="18" FontWeight="Bold" Foreground="White"
-                           HorizontalAlignment="Center" Margin="0,0,0,4" />
+                           FontSize="20" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,4" />
                 <TextBlock x:Name="PassthroughMessage"
-                           FontSize="14" Foreground="#FFCDD2"
-                           HorizontalAlignment="Center" TextWrapping="Wrap" />
+                           FontSize="18" Foreground="#FFCDD2"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
         </Border>
 
         <!-- Admin 登出確認面板 -->
         <Border x:Name="AdminConfirmPanel"
                 VerticalAlignment="Center" HorizontalAlignment="Center"
-                Width="440" CornerRadius="20" Padding="32,28"
+                Width="520" CornerRadius="20" Padding="32,24"
                 Visibility="Collapsed">
             <Border.Background>
                 <SolidColorBrush Color="{DynamicResource CardBackgroundAlt}" Opacity="0.98" />
@@ -207,19 +207,19 @@
             </Border.Effect>
             <StackPanel>
                 <!-- 警告圖示 -->
-                <TextBlock Text="⚠️" FontSize="42"
-                           HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="⚠️" FontSize="40"
+                           HorizontalAlignment="Center" Margin="0,0,0,8" />
 
                 <!-- 標題 -->
                 <TextBlock x:Name="ConfirmTitle" Text=""
-                           FontSize="20" FontWeight="Bold" Foreground="#FFB74D"
-                           HorizontalAlignment="Center" Margin="0,0,0,8" />
+                           FontSize="22" FontWeight="Bold" Foreground="#FFB74D"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,8" />
 
                 <!-- 警告訊息 -->
                 <TextBlock x:Name="ConfirmMessage" Text=""
-                           FontSize="15" Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center" TextWrapping="Wrap"
-                           TextAlignment="Center" Margin="0,0,0,24" />
+                           TextAlignment="Center" Margin="0,0,0,20" />
 
                 <!-- 按鈕列 -->
                 <Grid>
@@ -231,7 +231,7 @@
 
                     <!-- 取消 -->
                     <Button x:Name="ConfirmCancelBtn" Grid.Column="0"
-                            Height="48" FontSize="16" Foreground="#90CAF9" Cursor="Hand"
+                            Height="64" FontSize="20" Foreground="#90CAF9" Cursor="Hand"
                             Click="ConfirmCancel_Click">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -245,7 +245,7 @@
 
                     <!-- 確認登出 -->
                     <Button x:Name="ConfirmLogoutBtn" Grid.Column="2"
-                            Height="48" FontSize="16" FontWeight="SemiBold"
+                            Height="64" FontSize="20" FontWeight="SemiBold"
                             Foreground="White" Cursor="Hand"
                             Click="ConfirmLogout_Click">
                         <Button.Template>

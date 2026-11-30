@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using TRIO2026.App.Services;
@@ -35,6 +36,36 @@ public partial class ChangePasswordOverlay : UserControl
     public ChangePasswordOverlay()
     {
         InitializeComponent();
+
+        // 觸控面板預設不接實體鍵盤：點任一密碼欄位即開啟觸控鍵盤；
+        // 接上實體鍵盤時，直接在欄位打字或在觸控鍵盤開啟時打字皆可。
+        HookTouchKeyboard(CurrentPasswordBox, CurrentPasswordPlain, CurrentPasswordLabel, () => _currentVisible);
+        HookTouchKeyboard(NewPasswordBox, NewPasswordPlain, NewPasswordLabel, () => _newVisible);
+        HookTouchKeyboard(ConfirmPasswordBox, ConfirmPasswordPlain, ConfirmPasswordLabel, () => _confirmVisible);
+    }
+
+    private void HookTouchKeyboard(PasswordBox pwBox, TextBox plainBox, TextBlock label, Func<bool> isPlainVisible)
+    {
+        void Open(object sender, MouseButtonEventArgs e)
+        {
+            if (TouchKeyboard.Visibility == Visibility.Visible) return;
+            bool plain = isPlainVisible();
+            string initial = plain ? plainBox.Text : pwBox.Password;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                TouchKeyboard.Show(!plain, initial,
+                    result =>
+                    {
+                        // 寫回目前顯示中的欄位，既有的同步邏輯會更新另一個欄位與密碼原則清單
+                        if (isPlainVisible()) plainBox.Text = result;
+                        else pwBox.Password = result;
+                    },
+                    null,
+                    label.Text);
+            }));
+        }
+        pwBox.PreviewMouseLeftButtonUp += Open;
+        plainBox.PreviewMouseLeftButtonUp += Open;
     }
 
     /// <summary>初始化服務依賴</summary>

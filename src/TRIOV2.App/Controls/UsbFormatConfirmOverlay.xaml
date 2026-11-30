@@ -12,8 +12,8 @@
         <Border MaxWidth="600" MinWidth="480"
                 VerticalAlignment="Center" HorizontalAlignment="Center"
                 CornerRadius="20"
-                Padding="36,32"
-                Margin="32">
+                Padding="32,24"
+                Margin="24">
             <Border.Background>
                 <SolidColorBrush Color="{DynamicResource OverlayBackground}" Opacity="0.97" />
             </Border.Background>
@@ -26,35 +26,35 @@
                 <TextBlock x:Name="TitleText"
                            Text="⚠️ USB 專碟專用"
                            FontSize="28" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ErrorRedBrush}"
-                           Margin="0,0,0,24" />
+                           Foreground="#EF5350" TextWrapping="Wrap"
+                           Margin="0,0,0,16" />
 
                 <!-- 偵測提示 -->
                 <TextBlock x:Name="DetectedText"
                            Text="偵測到 USB 隨身碟:"
                            FontSize="20"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           Margin="0,0,0,16" />
+                           Foreground="#F0F4F8" TextWrapping="Wrap"
+                           Margin="0,0,0,12" />
 
                 <!-- 裝置資訊區塊 -->
                 <Border Background="#354B70"
                         CornerRadius="8"
-                        Padding="16"
-                        Margin="0,0,0,24">
+                        Padding="16,12"
+                        Margin="0,0,0,16">
                     <TextBlock x:Name="DeviceInfoText"
                                FontSize="18"
                                FontFamily="Consolas"
                                Foreground="#80D8FF"
-                               LineHeight="26" />
+                               LineHeight="26" TextWrapping="Wrap" />
                 </Border>
 
                 <!-- 警告文字 -->
                 <TextBlock x:Name="WarningText"
                            Text="為確保資訊安全，即將執行快速格式化。此操作將清除隨身碟上所有資料。"
                            FontSize="18"
-                           Foreground="{DynamicResource ErrorRedBrush}"
+                           Foreground="#EF5350"
                            TextWrapping="Wrap"
-                           Margin="0,0,0,32" />
+                           Margin="0,0,0,24" />
 
                 <!-- 按鈕區 -->
                 <Grid>
@@ -68,9 +68,9 @@
                             x:Name="CancelButton"
                             Content="取消"
                             Click="CancelButton_Click"
-                            Height="56"
+                            Height="64"
                             FontSize="20" FontWeight="SemiBold"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            Foreground="#F0F4F8"
                             BorderThickness="0"
                             Cursor="Hand">
                         <Button.Template>
@@ -91,7 +91,7 @@
                             x:Name="ConfirmButton"
                             Content="執行格式化"
                             Click="ConfirmButton_Click"
-                            Height="56"
+                            Height="64"
                             FontSize="20" FontWeight="SemiBold"
                             Foreground="White"
                             BorderThickness="0"

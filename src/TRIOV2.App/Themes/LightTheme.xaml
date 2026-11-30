@@ -7,12 +7,12 @@
     <Color x:Key="PanelBackground">#F5F2EB</Color>
     <Color x:Key="CardBackground">#FFFFFF</Color>
     <Color x:Key="CardBackgroundAlt">#F8F6F2</Color>
-    <Color x:Key="OverlayBackground">#99E6E2D9</Color>
+    <Color x:Key="OverlayBackground">#1E2D45</Color> <!-- 所有 Overlay 皆為白字，淺色主題也須用深底才看得清楚 -->
 
     <!-- 文字類 -->
     <Color x:Key="TextPrimary">#3E3A39</Color>
     <Color x:Key="TextSecondary">#7A7571</Color>
-    <Color x:Key="TextMuted">#A09C98</Color>
+    <Color x:Key="TextMuted">#6E6A66</Color>
     <Color x:Key="TextInverse">#FFFFFF</Color>
 
     <!-- 主色與輔助色 -->
@@ -63,6 +63,7 @@
     <SolidColorBrush x:Key="ErrorRedBrush" Color="{StaticResource ErrorRed}" />
     <SolidColorBrush x:Key="StopRedBrush" Color="{StaticResource StopRed}" />
     <SolidColorBrush x:Key="SuccessGreenBrush" Color="{StaticResource SuccessGreen}" />
+    <SolidColorBrush x:Key="WarningYellowBrush" Color="{StaticResource WarningYellow}" />
     
     <!-- 邊框與控制項筆刷 -->
     <SolidColorBrush x:Key="BorderLightBrush" Color="{StaticResource BorderLight}" />
@@ -81,5 +82,5 @@
     <SolidColorBrush x:Key="SplashLineBrush" Color="#00838F" />
     <SolidColorBrush x:Key="SplashSpinnerBrush" Color="#1976D2" />
     <SolidColorBrush x:Key="SplashStatusBrush" Color="#7A7571" />
-    <SolidColorBrush x:Key="SplashCopyrightBrush" Color="#A09C98" />
+    <SolidColorBrush x:Key="SplashCopyrightBrush" Color="#6E6A66" />
 </ResourceDictionary>

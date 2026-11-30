@@ -10,11 +10,11 @@
             <TextBlock Text="🔧" FontSize="48" HorizontalAlignment="Center"
                        Margin="0,0,0,16"/>
             <TextBlock Text="{Binding [ServiceMode.Title], Source={x:Static svc:LocalizationService.Instance}}"
-                       FontSize="32" FontWeight="Bold"
+                       FontSize="32" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="1000"
                        Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"
                        Margin="0,0,0,8"/>
             <TextBlock Text="{Binding [ServiceMode.Placeholder], Source={x:Static svc:LocalizationService.Instance}}"
-                       FontSize="16"
+                       FontSize="18" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="1000"
                        Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
         </StackPanel>
 

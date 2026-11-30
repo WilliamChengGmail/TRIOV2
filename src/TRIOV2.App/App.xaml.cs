@@ -86,6 +86,10 @@ public partial class App : Application
             ex.SetObserved();
         };
 
+        // 觸控捲動到清單頂端/底端時，WPF 預設會讓整個視窗跟著彈動；全域關閉此效果
+        EventManager.RegisterClassHandler(typeof(Window), UIElement.ManipulationBoundaryFeedbackEvent,
+            new EventHandler<ManipulationBoundaryFeedbackEventArgs>((s, e) => e.Handled = true));
+
         // ── 提前解析模擬器參數 ──
         var simArgs = ParseSimulationArgs(e.Args);
 
@@ -100,7 +104,7 @@ public partial class App : Application
                 using var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
                 conn.Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT Value FROM SystemSettings WHERE Category = 'UI' AND Key = 'Theme' LIMIT 1";
+                cmd.CommandText = "SELECT Value FROM SystemSetting WHERE Category = 'UI' AND Key = 'Theme' LIMIT 1";
                 var result = cmd.ExecuteScalar();
                 if (result != null && result != DBNull.Value)
                 {

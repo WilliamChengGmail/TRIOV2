@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:controls="clr-namespace:TRIO2026.App.Controls"
       xmlns:svc="clr-namespace:TRIO2026.App.Services"
-      Background="#0F1923">
+      Background="#0F1923" Foreground="#CFD8DC">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -12,13 +12,13 @@
         </Grid.RowDefinitions>
 
         <!-- ═══ 頂部標題列 ═══ -->
-        <Border Grid.Row="0" Background="#162233" Padding="32,20">
+        <Border Grid.Row="0" Background="#162233" Padding="24,14">
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="👥" FontSize="32" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <TextBlock Text="👥" FontSize="28" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <TextBlock x:Name="PageTitle" Text="Account Management"
                                FontSize="26" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                               Foreground="#F0F4F8" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -31,7 +31,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ═══ 左側：帳號列表 ═══ -->
-            <Border Grid.Column="0" Margin="24,24,12,24"
+            <Border Grid.Column="0" Margin="16,16,8,16"
                     Background="#162233" CornerRadius="12">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -42,15 +42,15 @@
                     <!-- 列表頂部：新增帳號按鈕 -->
                     <Button x:Name="BtnAddAccount" Grid.Row="0"
                             Click="OnAddAccountClick" Cursor="Hand"
-                            Margin="12,12,12,4">
+                            Margin="12,12,12,8">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" Background="#1B8A6B"
-                                        CornerRadius="8" Padding="14,12">
+                                        CornerRadius="8" Padding="14,8" MinHeight="64">
                                     <TextBlock x:Name="BtnAddText" Text="+ Add Account"
-                                               FontSize="16" FontWeight="SemiBold"
-                                               Foreground="White"
-                                               HorizontalAlignment="Center"/>
+                                               FontSize="20" FontWeight="SemiBold"
+                                               Foreground="White" TextTrimming="CharacterEllipsis"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsPressed" Value="True">
@@ -62,34 +62,36 @@
                     </Button>
 
                     <!-- 帳號列表 -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                    <ScrollViewer PanningMode="VerticalOnly" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                                   Margin="8,4,8,8">
                         <ItemsControl x:Name="UserListPanel">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Click="OnUserItemClick"
                                             Tag="{Binding Id}" Cursor="Hand"
-                                            Margin="4,2">
+                                            Margin="4,0,4,12">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <Border x:Name="Bd" Background="#1A2D47"
-                                                        CornerRadius="8" Padding="14,12"
+                                                        CornerRadius="8" Padding="14,10" MinHeight="64"
                                                         BorderBrush="{DynamicResource CardBackgroundAltBrush}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0">
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding DisplayLabel}"
-                                                                       FontSize="16" FontWeight="SemiBold"
-                                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                       FontSize="20" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="#F0F4F8"/>
                                                             <TextBlock Text="{Binding SubLabel}"
-                                                                       FontSize="13"
-                                                                       Foreground="#78909C"/>
+                                                                       FontSize="16"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="#A7B6C2"/>
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding StatusIcon}"
-                                                                   FontSize="14" VerticalAlignment="Center"
+                                                                   FontSize="18" VerticalAlignment="Center" Margin="8,0,0,0"
                                                                    Foreground="{Binding StatusColor}"/>
                                                     </Grid>
                                                 </Border>
@@ -110,7 +112,7 @@
 
             <!-- ═══ 右側：操作/詳細面板 ═══ -->
             <Border Grid.Column="1" Margin="8,16,16,16"
-                    Background="#162233" CornerRadius="12" Padding="20">
+                    Background="#162233" CornerRadius="12" Padding="16">
                 <Grid>
                     <!-- 初始提示（未選擇帳號時顯示） -->
                     <StackPanel x:Name="EmptyPrompt"
@@ -118,7 +120,8 @@
                         <TextBlock Text="👤" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12" />
                         <TextBlock x:Name="SelectPromptText"
                                    Text="Select an account to manage"
-                                   FontSize="17" Foreground="#607D8B"
+                                   FontSize="20" Foreground="#A7B6C2"
+                                   TextWrapping="Wrap" TextAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </StackPanel>
 
@@ -133,10 +136,11 @@
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock x:Name="SelectedUserName"
-                                           FontSize="18" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                           FontSize="22" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="#F0F4F8"/>
                                 <TextBlock x:Name="SelectedUserRole"
-                                           FontSize="13" Foreground="#78909C"/>
+                                           FontSize="16" Foreground="#A7B6C2"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -149,7 +153,7 @@
                     </StackPanel>
 
                     <!-- 詳細資料面板（點擊 ViewDetails 後顯示） -->
-                    <ScrollViewer x:Name="DetailsPanel" Visibility="Collapsed"
+                    <ScrollViewer PanningMode="VerticalOnly" x:Name="DetailsPanel" Visibility="Collapsed"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <Button x:Name="BtnBackToOps" Click="OnBackToOpsClick" Cursor="Hand"
@@ -157,9 +161,9 @@
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="Bd" Background="Transparent"
-                                                CornerRadius="8" Padding="12,8">
-                                            <TextBlock x:Name="BackText" Text="← Back to Operations"
-                                                       FontSize="15" Foreground="#4FC3F7"/>
+                                                CornerRadius="8" Padding="12,8" MinHeight="56" MinWidth="56">
+                                            <TextBlock x:Name="BackText" Text="{Binding [AccountMgmt.BackToOps], Source={x:Static svc:LocalizationService.Instance}, StringFormat='← {0}'}"
+                                                       FontSize="18" Foreground="#4FC3F7" VerticalAlignment="Center"/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsPressed" Value="True">
@@ -174,10 +178,10 @@
                                     <DataTemplate>
                                         <StackPanel Margin="0,0,0,12">
                                             <TextBlock Text="{Binding Label}"
-                                                       FontSize="12" Foreground="#607D8B"
+                                                       FontSize="16" Foreground="#A7B6C2"
                                                        Margin="0,0,0,2"/>
                                             <TextBlock Text="{Binding Value}"
-                                                       FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       FontSize="18" Foreground="#F0F4F8"
                                                        TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </DataTemplate>
@@ -194,6 +198,6 @@
         <controls:LoginOverlay x:Name="LoginOverlayHost" Grid.RowSpan="2"/>
         <controls:ChangePasswordOverlay x:Name="ChangePasswordOverlayHost" Grid.RowSpan="2"/>
         <controls:CreateAccountOverlay x:Name="CreateAccountOverlayHost" Grid.RowSpan="2"/>
-        <controls:UserMenuControl x:Name="UserMenu" Grid.RowSpan="2"/>
+        <controls:UserMenuControl x:Name="UserMenu" Grid.RowSpan="2" OnDarkHeader="True"/>
     </Grid>
 </UserControl>

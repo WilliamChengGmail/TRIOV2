@@ -85,7 +85,7 @@ public partial class NumericKeypadOverlay : UserControl
         }
 
         // 第四行：空白 | 最後一個數字 | 退格
-        var placeholder = new Border { Width = 100, Height = 80, Margin = new Thickness(6) };
+        var placeholder = new Border { Width = 88, Height = 68, Margin = new Thickness(6) };
         KeypadGrid.Children.Add(placeholder);
 
         var lastBtn = CreateDigitButton(digits[9].ToString());

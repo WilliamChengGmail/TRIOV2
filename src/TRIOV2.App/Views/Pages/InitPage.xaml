@@ -28,9 +28,9 @@
 
     <Grid>
         <!-- 裝飾圓形（左上） -->
-        <Ellipse Width="700" Height="700"
+        <Ellipse Width="470" Height="470"
                  HorizontalAlignment="Left" VerticalAlignment="Top"
-                 Margin="-250,-200,0,0" Opacity="0.05">
+                 Margin="-170,-150,0,0" Opacity="0.05">
             <Ellipse.Fill>
                 <RadialGradientBrush>
                     <GradientStop Color="{DynamicResource PrimaryBlue}" Offset="0" />
@@ -39,9 +39,9 @@
             </Ellipse.Fill>
         </Ellipse>
 
-        <Ellipse Width="900" Height="900"
+        <Ellipse Width="600" Height="600"
                  HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                 Margin="0,0,-300,-250" Opacity="0.04">
+                 Margin="0,0,-200,-185" Opacity="0.04">
             <Ellipse.Fill>
                 <RadialGradientBrush>
                     <GradientStop Color="{DynamicResource AccentTeal}" Offset="0" />
@@ -52,7 +52,7 @@
 
         <!-- 主內容 -->
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="TRIO" FontSize="72" FontWeight="Bold" FontFamily="Segoe UI"
+            <TextBlock Text="TRIO" FontSize="64" FontWeight="Bold" FontFamily="Segoe UI"
                        HorizontalAlignment="Center">
                 <TextBlock.Foreground>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -62,17 +62,17 @@
                 </TextBlock.Foreground>
             </TextBlock>
 
-            <TextBlock Text="2026" FontSize="36" FontWeight="Light" FontFamily="Segoe UI"
+            <TextBlock Text="2026" FontSize="32" FontWeight="Light" FontFamily="Segoe UI"
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        HorizontalAlignment="Center" Margin="0,-8,0,0" />
 
             <TextBlock Text="Molecular Diagnostics Platform"
-                       FontSize="14" FontWeight="Normal" FontFamily="Segoe UI"
-                       Foreground="#607D8B"
-                       HorizontalAlignment="Center" Margin="0,8,0,60" />
+                       FontSize="18" FontWeight="Normal" FontFamily="Segoe UI"
+                       Foreground="#A7B6C2"
+                       HorizontalAlignment="Center" Margin="0,8,0,40" />
 
             <!-- 旋轉進度環 -->
-            <Canvas Width="60" Height="60" HorizontalAlignment="Center" Margin="0,0,0,30">
+            <Canvas Width="60" Height="60" HorizontalAlignment="Center" Margin="0,0,0,24">
                 <Ellipse Width="60" Height="60" Stroke="{DynamicResource ControlPressedBrush}" StrokeThickness="3" />
                 <Path Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="3"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -85,9 +85,10 @@
             </Canvas>
 
             <TextBlock x:Name="StatusText" Text="System Initializing..."
-                       FontSize="18" FontFamily="Segoe UI"
+                       FontSize="20" FontFamily="Segoe UI"
                        Foreground="{DynamicResource TextSecondaryBrush}"
-                       HorizontalAlignment="Center" Margin="0,0,0,16" />
+                       HorizontalAlignment="Center" Margin="0,0,0,12"
+                       MaxWidth="1000" TextWrapping="Wrap" TextAlignment="Center" />
 
             <TextBlock x:Name="CountdownText" Text="10"
                        FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI"
@@ -95,9 +96,9 @@
                        HorizontalAlignment="Center" />
         </StackPanel>
 
-        <TextBlock Text="v2026.1.0" FontSize="12" FontFamily="Segoe UI"
-                   Foreground="#37474F"
+        <TextBlock Text="v2026.1.0" FontSize="16" FontFamily="Segoe UI"
+                   Foreground="#90A4AE"
                    HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                   Margin="0,0,0,30" />
+                   Margin="0,0,0,20" />
     </Grid>
 </UserControl>

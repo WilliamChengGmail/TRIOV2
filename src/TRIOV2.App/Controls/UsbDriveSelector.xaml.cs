@@ -91,7 +91,7 @@ public partial class UsbDriveSelector : UserControl
     private Button BuildDriveCard(UsbDeviceInfo info)
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -99,7 +99,7 @@ public partial class UsbDriveSelector : UserControl
         var icon = new TextBlock
         {
             Text = "💾",
-            FontSize = 24,
+            FontSize = 28,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -111,13 +111,13 @@ public partial class UsbDriveSelector : UserControl
         infoPanel.Children.Add(new TextBlock
         {
             Text = $"{info.DriveLetter}  {info.VolumeLabel}",
-            FontSize = 16, FontWeight = FontWeights.Bold,
+            FontSize = 20, FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF4, 0xF8))
         });
         infoPanel.Children.Add(new TextBlock
         {
             Text = $"{info.FileSystem} · {info.CapacityDisplay}",
-            FontSize = 12,
+            FontSize = 16,
             Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0xBE, 0xC5))
         });
         if (!string.IsNullOrEmpty(info.DeviceModel))
@@ -125,7 +125,7 @@ public partial class UsbDriveSelector : UserControl
             infoPanel.Children.Add(new TextBlock
             {
                 Text = info.DeviceModel,
-                FontSize = 11,
+                FontSize = 16,
                 Foreground = new SolidColorBrush(Color.FromRgb(0x78, 0x90, 0x9C))
             });
         }
@@ -136,7 +136,7 @@ public partial class UsbDriveSelector : UserControl
         var arrow = new TextBlock
         {
             Text = "▶",
-            FontSize = 16,
+            FontSize = 18,
             Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
             VerticalAlignment = VerticalAlignment.Center
         };

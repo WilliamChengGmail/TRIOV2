@@ -277,17 +277,17 @@ public partial class DataDetailPage : UserControl
         string well, string sampleId, bool isHeader)
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(45) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var fg = isHeader
             ? (SolidColorBrush)FindResource("TextSecondaryBrush")
             : (SolidColorBrush)FindResource("TextPrimaryBrush");
         var fw = isHeader ? FontWeights.Bold : FontWeights.Normal;
-        var fs = isHeader ? 13.0 : 14.0;
+        var fs = isHeader ? 16.0 : 18.0;
 
         string[] values = { pos, conc, vol, well, sampleId };
         for (int i = 0; i < values.Length; i++)
@@ -350,15 +350,17 @@ public partial class DataDetailPage : UserControl
         if (string.IsNullOrEmpty(value)) return;
 
         var grid = new Grid { Margin = new Thickness(16, 6, 16, 6) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var labelTb = new TextBlock
         {
             Text = label,
-            FontSize = 15,
+            FontSize = 18,
             Foreground = (SolidColorBrush)FindResource("TextSecondaryBrush"),
-            VerticalAlignment = VerticalAlignment.Top
+            VerticalAlignment = VerticalAlignment.Top,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 12, 0)
         };
         Grid.SetColumn(labelTb, 0);
         grid.Children.Add(labelTb);
@@ -366,7 +368,7 @@ public partial class DataDetailPage : UserControl
         var valueTb = new TextBlock
         {
             Text = value,
-            FontSize = 15, FontWeight = FontWeights.SemiBold,
+            FontSize = 18, FontWeight = FontWeights.SemiBold,
             Foreground = (SolidColorBrush)FindResource("TextPrimaryBrush"),
             TextWrapping = TextWrapping.Wrap
         };

@@ -12,13 +12,13 @@
             <Setter Property="Width" Value="64"/>
             <Setter Property="Height" Value="64"/>
             <Setter Property="FontSize" Value="28"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource CardBackgroundAltBrush}" CornerRadius="32"
-                                BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1">
+                        <Border x:Name="Bd" Background="{DynamicResource BorderDarkBrush}" CornerRadius="32"
+                                BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="2">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </Border>
@@ -27,6 +27,7 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#90CAF9"/>
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                                <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.3"/>
@@ -53,14 +54,15 @@
             <Grid Margin="20,0">
                 <TextBlock Text="TRIO 2026"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="14" VerticalAlignment="Center"
+                           FontSize="18" VerticalAlignment="Center"
                            HorizontalAlignment="Left"/>
 
                 <TextBlock Text="{Binding [UV.Title], Source={x:Static svc:LocalizationService.Instance}}"
                            Foreground="{DynamicResource TextPrimaryBrush}"
-                           FontSize="20" FontWeight="SemiBold"
+                           FontSize="22" FontWeight="SemiBold"
                            VerticalAlignment="Center"
-                           HorizontalAlignment="Center"/>
+                           HorizontalAlignment="Center"
+                           MaxWidth="760" TextTrimming="CharacterEllipsis"/>
                 <!-- 右上角使用者圖示由 UserMenuControl 提供 -->
             </Grid>
         </Border>
@@ -70,11 +72,11 @@
             <StackPanel HorizontalAlignment="Center">
 
                 <!-- UV 燈泡圖示（純 XAML，啟動時發光） -->
-                <Grid x:Name="UvLampIcon" Width="160" Height="160" Margin="0,0,0,36"
+                <Grid x:Name="UvLampIcon" Width="140" Height="140" Margin="0,0,0,24"
                       HorizontalAlignment="Center">
 
                     <!-- 外層光暈（啟動時亮起） -->
-                    <Ellipse x:Name="GlowOuter" Width="160" Height="160" Opacity="0">
+                    <Ellipse x:Name="GlowOuter" Width="140" Height="140" Opacity="0">
                         <Ellipse.Fill>
                             <SolidColorBrush Color="#7C4DFF"/>
                         </Ellipse.Fill>
@@ -118,7 +120,9 @@
                     </Ellipse>
 
                     <!-- 底圈背景 (基礎顏色) -->
-                    <Ellipse Width="100" Height="100" Fill="{DynamicResource BorderDarkBrush}"/>
+                    <!-- 未啟動時加一圈較深的輪廓，淺色主題下才看得出圓形邊界；啟動時由上層紫色圓蓋住 -->
+                    <Ellipse Width="100" Height="100" Fill="{DynamicResource BorderDarkBrush}"
+                             Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="3"/>
 
                     <!-- 底圈背景 (啟動時的高亮顏色，透過 Opacity 動畫控制) -->
                     <Ellipse Width="100" Height="100" Fill="#2D1B69" Opacity="0">
@@ -185,27 +189,11 @@
                                VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#4A6080"/>
+                                <!-- 未啟動：跟隨主題的次要文字色（深淺主題都清楚）；啟動：白字 -->
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                        <DataTrigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <ColorAnimation
-                                                        Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
-                                                        To="#FFFFFF" Duration="0:0:0.3"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.EnterActions>
-                                        <DataTrigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <ColorAnimation
-                                                        Storyboard.TargetProperty="(TextBlock.Foreground).(SolidColorBrush.Color)"
-                                                        To="#4A6080" Duration="0:0:0.3"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.ExitActions>
+                                        <Setter Property="Foreground" Value="White"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -216,7 +204,7 @@
                 <!-- 時間選擇器（未啟動時顯示） -->
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
-                            Margin="0,0,0,20"
+                            Margin="0,0,0,16"
                             Visibility="{Binding ShowTimeSelector, Converter={StaticResource BoolToVis}}">
 
                     <Button Style="{StaticResource ArrowButton}"
@@ -241,15 +229,15 @@
                            FontSize="64" FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center"
-                           Margin="0,0,0,20"
+                           Margin="0,0,0,16"
                            Visibility="{Binding ShowCountdown, Converter={StaticResource BoolToVis}}"/>
 
                 <!-- Start / Stop 按鈕 -->
                 <Button x:Name="StartStopButton"
                         Command="{Binding StartStopCommand}"
-                        Width="220" Height="56"
+                        MinWidth="240" Height="64"
                         HorizontalAlignment="Center"
-                        Margin="0,16,0,0"
+                        Margin="0,12,0,0"
                         Cursor="Hand">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -257,8 +245,9 @@
                                     Background="{DynamicResource PrimaryBlueBrush}">
                                 <TextBlock x:Name="BtnText"
                                            Text="{Binding [UV.Start], Source={x:Static svc:LocalizationService.Instance}}"
-                                           FontSize="20" FontWeight="Bold"
+                                           FontSize="22" FontWeight="Bold"
                                            Foreground="White"
+                                           Margin="24,0"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
@@ -285,8 +274,9 @@
                 <!-- 門板尚未關閉警告文字 (使用 Opacity 控制顯示，保留排版空間避免跳動) -->
                 <TextBlock Text="{Binding [UV.DoorNotClosed], Source={x:Static svc:LocalizationService.Instance}}"
                            Foreground="{DynamicResource StopRedBrush}"
-                           FontSize="16" FontWeight="SemiBold"
+                           FontSize="18" FontWeight="SemiBold"
                            HorizontalAlignment="Center"
+                           MaxWidth="1000" TextWrapping="Wrap" TextAlignment="Center"
                            Margin="0,12,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -308,15 +298,15 @@
             <Grid Margin="16,0">
                 <TextBlock Text="TRIO2026 v2026.1.0"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="11" VerticalAlignment="Center"
+                           FontSize="16" VerticalAlignment="Center"
                            HorizontalAlignment="Left"/>
                 <TextBlock x:Name="CountdownText"
-                           FontSize="11" FontFamily="Segoe UI"
+                           FontSize="16" FontFamily="Segoe UI"
                            Foreground="{DynamicResource AccentTealBrush}" VerticalAlignment="Center"
                            HorizontalAlignment="Center"
                            Visibility="Collapsed"/>
                 <TextBlock Text="{Binding [Common.Ready], Source={x:Static svc:LocalizationService.Instance}}"
-                           Foreground="{DynamicResource SuccessGreenBrush}" FontSize="11"
+                           Foreground="{DynamicResource SuccessGreenBrush}" FontSize="16"
                            VerticalAlignment="Center"
                            HorizontalAlignment="Right"/>
             </Grid>

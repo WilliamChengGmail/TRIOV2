@@ -23,10 +23,10 @@
         <!-- 警示內容卡片 -->
         <Border Background="#FF2B2B2B"
                 CornerRadius="16"
-                Width="360" Height="380"
+                Width="440" MinHeight="380"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Padding="30">
+                Padding="30,24">
             <StackPanel VerticalAlignment="Center"
                         HorizontalAlignment="Center">
 
@@ -58,17 +58,17 @@
                 <TextBlock Text="{Binding [UV.DoorErrorTitle], Source={x:Static svc:LocalizationService.Instance}}"
                            FontSize="32" FontWeight="Bold"
                            Foreground="#FFFFFF"
-                           HorizontalAlignment="Center"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
                            Margin="0,0,0,16"/>
 
                 <!-- 錯誤訊息 -->
                 <TextBlock Text="{Binding [UV.DoorErrorMessage], Source={x:Static svc:LocalizationService.Instance}}"
                            FontSize="20"
-                           Foreground="{DynamicResource ErrorRedBrush}"
+                           Foreground="#EF5350"
                            TextWrapping="Wrap"
                            TextAlignment="Center"
                            HorizontalAlignment="Center"
-                           MaxWidth="300"/>
+                           MaxWidth="380"/>
             </StackPanel>
         </Border>
     </Grid>

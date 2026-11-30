@@ -31,11 +31,6 @@ public class LoginViewModel : ViewModelBase
 
         LoginCommand = new AsyncRelayCommand(ExecuteLoginAsync, _ => CanLogin);
 
-        // 螢幕偵測
-        IsTouchScreen = ScreenDetector.IsTouchSupported;
-        ScreenInfo = $"{ScreenDetector.ScreenWidth}×{ScreenDetector.ScreenHeight}" +
-                     (IsTouchScreen ? " (觸控)" : " (非觸控)");
-
         // 嘗試載入記住的密碼（由 LoginPage 設定 RememberPasswordEnabled 後再決定是否生效）
         LoadRememberedCredentials();
     }
@@ -97,9 +92,6 @@ public class LoginViewModel : ViewModelBase
         get => _avatarImage;
         set => SetProperty(ref _avatarImage, value);
     }
-
-    public bool IsTouchScreen { get; }
-    public string ScreenInfo { get; }
 
     // ===== 使用者下拉清單 =====
 
