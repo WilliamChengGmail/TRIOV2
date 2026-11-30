@@ -318,7 +318,7 @@ public partial class DataListPage : UserControl
         var progTxt = new TextBlock
         {
             Text = string.IsNullOrEmpty(r.ExtractionProgram) ? "—" : Truncate(r.ExtractionProgram, 24),
-            FontSize = 17, Foreground = (SolidColorBrush)FindResource("TextSecondaryBrush")
+            FontSize = 18, Foreground = (SolidColorBrush)FindResource("TextSecondaryBrush")
         };
         Grid.SetColumn(progTxt, 0);
         row3.Children.Add(progTxt);
@@ -328,7 +328,7 @@ public partial class DataListPage : UserControl
             var opTxt = new TextBlock
             {
                 Text = r.OperatorUsername,
-                FontSize = 17, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
+                FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
                 HorizontalAlignment = HorizontalAlignment.Right
             };
             Grid.SetColumn(opTxt, 1);
@@ -357,11 +357,11 @@ public partial class DataListPage : UserControl
         var loc = LocalizationService.Instance;
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });  // 色碼
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });  // 日期
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });  // 樣本數（含右間距，支援 4 位數）
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });  // 日期
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });  // 樣本數（含右間距，支援 4 位數）
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // 狀態
         if (showOperator)
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) }); // 操作員（18 字元）
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) }); // 操作員（18 字元）
 
         // 色碼點
         var dot = new Border
@@ -414,7 +414,8 @@ public partial class DataListPage : UserControl
         {
             Text = statusKey + (r.Status != "Completed" ? " ⚠" : ""),
             FontSize = 18, Foreground = statusColor,
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
         };
         Grid.SetColumn(statTxt, 3);
         grid.Children.Add(statTxt);
@@ -459,12 +460,12 @@ public partial class DataListPage : UserControl
         var grid = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0D, 0x17, 0x2A)) };
 
         // 欄位定義
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) }); // 日期
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });  // 類型
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });  // 樣本
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) }); // 日期
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });  // 類型
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });  // 樣本
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // 狀態
         if (showOperator)
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) }); // 操作員
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) }); // 操作員
 
         var headers = new (string key, string col, int idx)[]
         {
@@ -483,7 +484,7 @@ public partial class DataListPage : UserControl
             {
                 Content = text + sortIndicator,
                 Tag = col,
-                FontSize = 14,
+                FontSize = 16,
                 FontWeight = FontWeights.Bold,
                 Foreground = _tableSortColumn == col
                     ? new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5))
@@ -493,6 +494,7 @@ public partial class DataListPage : UserControl
                 Cursor = Cursors.Hand,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(8, 10, 4, 10),
+                MinHeight = 56,
             };
             btn.Click += OnTableHeaderClick;
             Grid.SetColumn(btn, idx);
@@ -508,7 +510,7 @@ public partial class DataListPage : UserControl
             {
                 Content = loc["Data.HeaderOperator"] + sortIndicator,
                 Tag = "operator",
-                FontSize = 14,
+                FontSize = 16,
                 FontWeight = FontWeights.Bold,
                 Foreground = _tableSortColumn == "operator"
                     ? new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5))
@@ -518,6 +520,7 @@ public partial class DataListPage : UserControl
                 Cursor = Cursors.Hand,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(8, 10, 4, 10),
+                MinHeight = 56,
             };
             opBtn.Click += OnTableHeaderClick;
             Grid.SetColumn(opBtn, 4);
@@ -545,18 +548,18 @@ public partial class DataListPage : UserControl
         var grid = new Grid();
 
         // 欄位定義（與表頭一致）
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) }); // 日期
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });  // 類型
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });  // 樣本
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) }); // 日期
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });  // 類型
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });  // 樣本
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // 狀態
         if (showOperator)
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) }); // 操作員
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) }); // 操作員
 
         // 日期
         var dateTxt = new TextBlock
         {
             Text = FormatDateShort(r.ExperimentDate),
-            FontSize = 16, Foreground = (SolidColorBrush)FindResource("TextPrimaryBrush"),
+            FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF4, 0xF8)) /* 表格列為固定深色底 */,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 4, 0)
         };
@@ -567,7 +570,7 @@ public partial class DataListPage : UserControl
         var typeSp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         var dot = new Border
         {
-            Width = 8, Height = 8, CornerRadius = new CornerRadius(4),
+            Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
             Background = r.ReportType == "IntelliPlex"
                 ? new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5))
                 : new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26)),
@@ -578,7 +581,7 @@ public partial class DataListPage : UserControl
         typeSp.Children.Add(new TextBlock
         {
             Text = r.ReportType == "IntelliPlex" ? "IPlex" : "QPlex",
-            FontSize = 14,
+            FontSize = 16,
             Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x9D, 0xBF)),
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -589,7 +592,7 @@ public partial class DataListPage : UserControl
         var smpTxt = new TextBlock
         {
             Text = $"{r.SampleCount}",
-            FontSize = 16, Foreground = (SolidColorBrush)FindResource("TextSecondaryBrush"),
+            FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0xBE, 0xC5)),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -612,8 +615,9 @@ public partial class DataListPage : UserControl
         var statTxt = new TextBlock
         {
             Text = statusKey + (r.Status != "Completed" ? " ⚠" : ""),
-            FontSize = 16, Foreground = statusColor,
+            FontSize = 18, Foreground = statusColor,
             VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(8, 0, 0, 0)
         };
         Grid.SetColumn(statTxt, 3);
@@ -625,7 +629,7 @@ public partial class DataListPage : UserControl
             var opTxt = new TextBlock
             {
                 Text = Truncate(r.OperatorUsername, 14),
-                FontSize = 14, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
+                FontSize = 18, Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(4, 0, 8, 0)
@@ -663,6 +667,7 @@ public partial class DataListPage : UserControl
         border.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x1A, 0x27, 0x42)));
         border.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
         border.SetValue(Border.PaddingProperty, new Thickness(0, 10, 0, 10));
+        border.SetValue(Border.MinHeightProperty, 64.0);
         border.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
         template.VisualTree = border;
 
@@ -721,7 +726,7 @@ public partial class DataListPage : UserControl
     /// <summary>多選模式包裝：CheckBox + 內容</summary>
     private UIElement BuildSelectableWrapper(int recordId, UIElement content)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+        var sp = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 6, 0, 6) };
         var cb = new CheckBox
         {
             Style = (Style)FindResource("SelectCheckBox"),
@@ -731,6 +736,7 @@ public partial class DataListPage : UserControl
         cb.Checked += (s, e) => { _selectedIds.Add(recordId); UpdateDownloadBar(); };
         cb.Unchecked += (s, e) => { _selectedIds.Remove(recordId); UpdateDownloadBar(); };
 
+        DockPanel.SetDock(cb, Dock.Left);
         sp.Children.Add(cb);
 
         var border = new Border
@@ -742,6 +748,7 @@ public partial class DataListPage : UserControl
                 : new SolidColorBrush(Color.FromRgb(0x2A, 0x3D, 0x5E)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(12, 10, 12, 10),
+            MinHeight = 64,
             Child = content
         };
         border.MouseLeftButtonUp += (s, e) => { cb.IsChecked = !cb.IsChecked; };

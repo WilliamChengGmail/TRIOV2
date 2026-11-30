@@ -10,7 +10,7 @@
         <Style x:Key="InnerTextBox" TargetType="TextBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="#F0F4F8" />
             <Setter Property="CaretBrush" Value="#80D8FF" />
             <Setter Property="SelectionBrush" Value="#5542A5F5" />
             <Setter Property="FontSize" Value="20" />
@@ -22,7 +22,7 @@
         <Style x:Key="InnerPasswordBox" TargetType="PasswordBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="#F0F4F8" />
             <Setter Property="CaretBrush" Value="#80D8FF" />
             <Setter Property="SelectionBrush" Value="#5542A5F5" />
             <Setter Property="FontSize" Value="20" />
@@ -36,13 +36,13 @@
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="BorderBrush" Value="#4A6A9A" />
             <Setter Property="BorderThickness" Value="1.5" />
-            <Setter Property="Height" Value="56" />
+            <Setter Property="Height" Value="60" />
             <Setter Property="Padding" Value="16,0" />
         </Style>
 
         <Style x:Key="LoginButton" TargetType="Button">
-            <Setter Property="Height" Value="56" />
-            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Height" Value="64" />
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Cursor" Value="Hand" />
@@ -75,8 +75,8 @@
 
         <Style x:Key="TouchCheckBox" TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="MinHeight" Value="56" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
@@ -103,7 +103,7 @@
                 Foreground="#A7B6C2"
                 Background="Transparent"
                 BorderThickness="0"
-                Width="48" Height="48"
+                Width="56" Height="56"
                 HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,8,12,0"
                 Cursor="Hand"
@@ -121,7 +121,7 @@
                 Width="560"
                 VerticalAlignment="Center" HorizontalAlignment="Center"
                 CornerRadius="24"
-                Padding="56,48">
+                Padding="48,28">
             <Border.Background>
                 <SolidColorBrush Color="{StaticResource CardBg}" Opacity="0.92" />
             </Border.Background>
@@ -134,36 +134,38 @@
 
             <StackPanel>
                 <TextBlock Text="TRIO2026"
-                           FontSize="40" FontWeight="Bold"
+                           FontSize="36" FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center"
-                           Margin="0,0,0,6" />
+                           Margin="0,0,0,4" />
                 <TextBlock Text="Automated Sample Preparation System"
-                           FontSize="15"
+                           FontSize="16"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"
-                           Margin="0,0,0,12" />
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,0,0,8" />
 
                 <!-- 頭像 -->
-                <Border Width="96" Height="96" CornerRadius="48"
+                <Border Width="72" Height="72" CornerRadius="36"
                         BorderBrush="{DynamicResource PrimaryBlueBrush}" BorderThickness="3"
-                        HorizontalAlignment="Center" Margin="0,12,0,24">
+                        HorizontalAlignment="Center" Margin="0,4,0,12">
                     <Border.Background>
                         <SolidColorBrush Color="#354B70" />
                     </Border.Background>
-                    <TextBlock Text="👤" FontSize="40"
+                    <TextBlock Text="👤" FontSize="32" Foreground="#CFD8DC"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <Border.Clip>
-                        <EllipseGeometry Center="48,48" RadiusX="48" RadiusY="48" />
+                        <EllipseGeometry Center="36,36" RadiusX="36" RadiusY="36" />
                     </Border.Clip>
                 </Border>
 
-                <TextBlock x:Name="LblUsername" Text="Username" FontSize="14"
+                <TextBlock x:Name="LblUsername" Text="Username" FontSize="18"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Margin="4,0,0,6" />
+                           TextTrimming="CharacterEllipsis"
+                           Margin="4,0,0,4" />
 
                 <!-- 帳號輸入：文字框 / 下拉選單（互斥顯示） -->
-                <Grid Margin="0,0,0,16">
+                <Grid Margin="0,0,0,12">
                     <!-- 文字輸入框（show_user_dropdown=0 時顯示） -->
                     <Border Style="{StaticResource InputBorderStyle}"
                             x:Name="UsernameBorder"
@@ -229,7 +231,7 @@
                                                AllowsTransparency="True"
                                                Focusable="False"
                                                PopupAnimation="Slide">
-                                            <Border Background="{DynamicResource OverlayBackgroundBrush}"
+                                            <Border Background="#1E2D45"
                                                     BorderBrush="#4A6A9A" BorderThickness="1"
                                                     CornerRadius="8" Padding="0,4"
                                                     MaxHeight="{TemplateBinding MaxDropDownHeight}"
@@ -246,23 +248,24 @@
                             <!-- 觸控環境：無 hover 效果 -->
                             <ComboBox.ItemContainerStyle>
                                 <Style TargetType="ComboBoxItem">
-                                    <Setter Property="Background" Value="{DynamicResource OverlayBackgroundBrush}" />
+                                    <Setter Property="Background" Value="#1E2D45" />
                                     <Setter Property="Foreground" Value="White" />
-                                    <Setter Property="Padding" Value="12,10" />
+                                    <Setter Property="Padding" Value="16,12" />
+                                    <Setter Property="MinHeight" Value="56" />
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ComboBoxItem">
                                                 <Border x:Name="Bd"
                                                         Background="{TemplateBinding Background}"
                                                         Padding="{TemplateBinding Padding}">
-                                                    <ContentPresenter />
+                                                    <ContentPresenter VerticalAlignment="Center" />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsHighlighted" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource OverlayBackgroundBrush}" />
+                                                        <Setter TargetName="Bd" Property="Background" Value="#2A3A5C" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundAltBrush}" />
+                                                        <Setter TargetName="Bd" Property="Background" Value="#354B70" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -278,7 +281,7 @@
                                                    Foreground="White" FontSize="20" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Username, StringFormat=' ({0})'}"
-                                                   Foreground="#90CAF9" FontSize="15"
+                                                   Foreground="#90CAF9" FontSize="18"
                                                    VerticalAlignment="Center" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -287,10 +290,11 @@
                     </Border>
                 </Grid>
 
-                <TextBlock x:Name="LblPassword" Text="Password" FontSize="14"
+                <TextBlock x:Name="LblPassword" Text="Password" FontSize="18"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Margin="4,0,0,6" />
-                <Border Style="{StaticResource InputBorderStyle}" Margin="0,0,0,16"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="4,0,0,4" />
+                <Border Style="{StaticResource InputBorderStyle}" Margin="0,0,0,12"
                         x:Name="PasswordBorder">
                     <PasswordBox x:Name="PasswordBox"
                                  Style="{StaticResource InnerPasswordBox}"
@@ -302,39 +306,36 @@
 
                 <!-- Guest 帳號提示（密碼框 disable 時顯示） -->
                 <TextBlock x:Name="GuestHintText"
-                           FontSize="13" FontStyle="Italic"
+                           FontSize="16" FontStyle="Italic"
                            Foreground="{DynamicResource ErrorRedBrush}"
-                           Margin="6,4,0,0"
+                           TextWrapping="Wrap"
+                           Margin="6,0,0,4"
                            Visibility="Collapsed" />
 
                 <CheckBox x:Name="ChkRemember" Content="Remember"
                           Style="{StaticResource TouchCheckBox}"
                           IsChecked="{Binding RememberMe}"
-                          Margin="4,0,0,20" TabIndex="2" />
+                          Margin="4,0,0,12" TabIndex="2" />
 
                 <Border x:Name="ErrorBorder"
                         Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
-                        Background="#33EF5350" CornerRadius="8" Padding="12,8" Margin="0,0,0,16">
+                        Background="#33EF5350" CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
                     <TextBlock Text="{Binding ErrorMessage}"
                                Foreground="{DynamicResource ErrorRedBrush}"
-                               FontSize="14" TextWrapping="Wrap" HorizontalAlignment="Center" />
+                               FontSize="18" TextWrapping="Wrap" HorizontalAlignment="Center" />
                 </Border>
 
                 <Button x:Name="BtnLogin" Content="Login"
                         Style="{StaticResource LoginButton}"
                         Command="{Binding LoginCommand}"
                         IsDefault="True" TabIndex="3" />
-
-                <TextBlock Text="{Binding ScreenInfo}"
-                           FontSize="11" Foreground="#5577AA"
-                           HorizontalAlignment="Center" Margin="0,20,0,0" />
             </StackPanel>
         </Border>
 
         <TextBlock Text="v1.0.0 — TRIO2026 © PlexBio"
-                   FontSize="11" Foreground="#5577AA"
+                   FontSize="16" Foreground="#5577AA"
                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                   Margin="0,0,20,12" />
+                   Margin="0,0,16,8" />
 
         <!-- 動態數字鍵盤覆蓋層（numeric_keypad_only=1 時啟用） -->
         <controls:NumericKeypadOverlay x:Name="NumericKeypad" />
