@@ -60,6 +60,11 @@ public class RunSession
     /// </summary>
     public int MaxSampleCount { get; set; } = SamplePositionCount;
 
+    // ── 12 液位檢查設定 ──
+
+    /// <summary>需要液位檢查的區域（預設全選）</summary>
+    public InspectionArea InspectionAreas { get; set; } = InspectionArea.All;
+
     /// <summary>清除所有樣本與 PCR 盤 ID（06.1 返回上一步時）</summary>
     public void ClearSamples()
     {

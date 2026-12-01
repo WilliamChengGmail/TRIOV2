@@ -1156,6 +1156,26 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "Info.PcrPlate",
             "PCR Plate ID", "PCR 盤 ID", "PCR 板 ID", "PCR プレート ID"));
 
+        // ── 12 液位檢查設定 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.Instruction",
+            "Select the areas that need a liquid level check, then tap Check.",
+            "請選擇需要液位檢查的區域，再按「檢查」。",
+            "请选择需要液位检查的区域，再按“检查”。",
+            "液面検査を行うエリアを選択し、「チェック」を押してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.Items",
+            "Inspection Item", "檢查項目", "检查项目", "検査項目"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.Quantification",
+            "Quantification Area", "定量區", "定量区", "定量エリア"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.SampleRack",
+            "Sample Rack Area", "樣本架區", "样本架区", "サンプルラックエリア"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.PcrReagent",
+            "PCR Reagent Area", "PCR 試劑區", "PCR 试剂区", "PCR 試薬エリア"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "DeepTube.NoneSelected",
+            "No area selected: the liquid level check will be skipped. Consumable placement is still checked.",
+            "未選擇任何區域：將略過液位檢查，仍會檢查耗材是否放置。",
+            "未选择任何区域：将跳过液位检查，仍会检查耗材是否放置。",
+            "エリア未選択：液面検査はスキップされます。消耗品の配置チェックは行われます。"));
+
         return seeds;
     }
 
