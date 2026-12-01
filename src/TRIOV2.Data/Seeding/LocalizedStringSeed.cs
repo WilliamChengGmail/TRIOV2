@@ -1063,6 +1063,13 @@ public static class LocalizedStringSeed
             "取消选取此样本会清除已扫描的 ID。\n确定要继续吗？",
             "このサンプルの選択を解除すると、スキャン済みの ID が消去されます。\n続行しますか？"));
 
+        // 07.2 樣本 ID 確認
+        seeds.AddRange(CreateGroup(ref id, "Run", "Confirm.Position",
+            "Position", "位置", "位置", "位置"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Confirm.SampleCount",
+            "{0} samples · tap a row to see full IDs", "共 {0} 個樣本・點一列查看完整 ID",
+            "共 {0} 个样本・点一列查看完整 ID", "{0} サンプル・行をタップすると ID 全体を表示"));
+
         return seeds;
     }
 

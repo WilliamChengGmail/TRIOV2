@@ -28,7 +28,7 @@ public static class RunStepCatalog
     {
         new ScanKitStepViewModel(s, sv.Environment, sv.Scanner),
         new SampleEntryStepViewModel(s, sv.Scanner),
-        P(s, "07.2", "Run.Step.SampleConfirm"),
+        new SampleConfirmStepViewModel(s),
         P(s, "08",   "Run.Step.BufferVolume"),
         P(s, "09",   "Run.Step.PlacementHint"),
         P(s, "11",   "Run.Step.ProgramInfo"),
@@ -44,7 +44,7 @@ public static class RunStepCatalog
         P(s, "19",   "Run.Step.PcrPlateSetup"),
         P(s, "20",   "Run.Step.CustomAssay"),
         new SampleEntryStepViewModel(s, sv.Scanner),
-        P(s, "07.2", "Run.Step.SampleConfirm"),
+        new SampleConfirmStepViewModel(s),
         P(s, "21",   "Run.Step.PlateLayout"),
         P(s, "22",   "Run.Step.BufferVolume"),
         P(s, "09",   "Run.Step.PlacementHint"),

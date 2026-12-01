@@ -1,0 +1,154 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.SampleConfirmStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services">
+
+    <!--
+        07.2 樣本 ID 確認（DataContext = SampleConfirmStepViewModel）
+        上方 PCR 盤 ID 與樣本數，下方可手指捲動的表格（每列高 64），
+        點一列開啟 07.3 顯示完整 ID。
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- ID 欄位文字：N/A 時改用淡色 -->
+            <Style x:Key="IdCell" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid Margin="40,4,40,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ═══ PCR 盤 ID、樣本數 ═══ -->
+            <Grid Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource RunSectionTitle}"
+                               Text="{Binding [Run.Sample.PcrPlateId], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding PcrPlateIdText}" FontSize="20" Margin="16,0,0,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding SampleCountText}" FontSize="18" FontWeight="SemiBold"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </Grid>
+
+            <!-- ═══ 表頭 ═══ -->
+            <Border Grid.Row="1" Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderDarkBrush}" BorderThickness="0,0,0,2"
+                    CornerRadius="10,10,0,0" Padding="20,12,38,12">
+                <!-- 右側多留捲軸寬度（約 18），讓表頭欄位與下方內容對齊 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{Binding [Run.Confirm.Position], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Grid.Column="1" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{Binding [Run.Sample.SampleId], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Grid.Column="2" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{Binding [Run.Sample.ElutionId], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </Grid>
+            </Border>
+
+            <!-- ═══ 表格內容（手指上下捲動） ═══ -->
+            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderDarkBrush}" BorderThickness="1,0,1,1"
+                    CornerRadius="0,0,10,10">
+                <ScrollViewer PanningMode="VerticalOnly" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding TapCommand}" Cursor="Hand"
+                                        AutomationProperties.Name="{Binding Position, StringFormat='Row{0}'}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Height="64" Padding="20,0" Background="Transparent"
+                                                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="120"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="40"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Position}" FontSize="22" FontWeight="Bold"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PrimaryBlueBrush}"/>
+                                                    <TextBlock Grid.Column="1" Style="{StaticResource IdCell}" Margin="0,0,16,0"
+                                                               Text="{Binding SampleId}" Tag="{Binding HasSampleId}"/>
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource IdCell}" Margin="0,0,16,0"
+                                                               Text="{Binding ElutionTubeId}" Tag="{Binding HasElutionId}"/>
+                                                    <TextBlock Grid.Column="3" Text="›" FontSize="28"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextMutedBrush}"/>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ═══ 07.3 單一樣本詳細 ═══ -->
+        <Grid Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="#99000000"/>
+            <Border Width="760" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource PrimaryBlueBrush}" BorderThickness="2"
+                    CornerRadius="16" Padding="32,24"
+                    DataContext="{Binding DetailRow}">
+                <StackPanel>
+                    <TextBlock Text="{Binding DetailTitle}" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,20"/>
+
+                    <TextBlock FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"
+                               Text="{Binding [Run.Sample.SampleId], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding SampleId}" FontSize="22" TextWrapping="Wrap" Margin="0,0,0,20"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                    <TextBlock FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"
+                               Text="{Binding [Run.Sample.ElutionId], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding ElutionTubeId}" FontSize="22" TextWrapping="Wrap" Margin="0,0,0,24"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                    <Button Style="{StaticResource RunPrimaryButton}" HorizontalAlignment="Right" MinWidth="160"
+                            Command="{Binding DataContext.CloseDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            Content="{Binding [Common.OK], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
