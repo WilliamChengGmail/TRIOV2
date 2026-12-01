@@ -984,6 +984,35 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "Step.PlateLayout",
             "PCR Plate Layout", "PCR 盤排列", "PCR 板排列", "PCR プレート配置"));
 
+        // 05 掃描套組 QR code
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Scan",
+            "Scan QR Code", "掃描 QR Code", "扫描 QR Code", "QR コードをスキャン"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Scanning",
+            "Scanning…", "掃描中…", "扫描中…", "スキャン中…"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Scanned",
+            "Scanned: {0}", "已掃描：{0}", "已扫描：{0}", "スキャン済み：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.ScanFailed",
+            "No QR code was read. Please try again.", "沒有讀到 QR code，請再掃描一次。",
+            "没有读到 QR code，请再扫描一次。", "QR コードを読み取れませんでした。もう一度スキャンしてください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.UnknownCode",
+            "Unrecognized kit QR code: {0}", "無法辨識的套組 QR code：{0}",
+            "无法辨识的套组 QR code：{0}", "認識できないキット QR コード：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.DetectionFull",
+            "Up to 2 detection kits. Deselect one first.", "檢測套組最多 2 個，請先取消一個。",
+            "检测套组最多 2 个，请先取消一个。", "検出キットは最大 2 つです。先に 1 つ解除してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Extraction",
+            "IntelliPrep Extraction Kit", "萃取套組", "萃取套组", "抽出キット"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.ExtractionHint",
+            "Select 1", "選 1 個", "选 1 个", "1 つ選択"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Detection",
+            "IntelliPlex Detection Kit", "檢測套組", "检测套组", "検出キット"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.DetectionCount",
+            "Up to {1} ({0} selected)", "最多 {1} 個（已選 {0}）", "最多 {1} 个（已选 {0}）", "最大 {1} つ（{0} 選択中）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.Lot",
+            "Lot {0}", "批號 {0}", "批号 {0}", "ロット {0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.AutoHepa",
+            "HEPA turns on automatically", "選取後自動開啟 HEPA", "选取后自动开启 HEPA", "選択すると HEPA が自動でオン"));
+
         return seeds;
     }
 

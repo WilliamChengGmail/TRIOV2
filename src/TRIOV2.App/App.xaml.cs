@@ -216,6 +216,7 @@ public partial class App : Application
             services.AddSingleton<UvConfigService>();
             services.AddSingleton<IUvHardwareService, MockUvHardwareService>();
             services.AddSingleton<IEnvironmentControlService, MockEnvironmentControlService>();
+            services.AddSingleton<IBarcodeScannerService, MockBarcodeScannerService>();
             services.AddSingleton<LocalizationService>();
             services.AddSingleton<EventLogService>();
             services.AddSingleton<EventLogArchiveService>();

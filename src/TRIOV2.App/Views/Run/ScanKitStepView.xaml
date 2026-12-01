@@ -1,0 +1,112 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.ScanKitStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services">
+
+    <!--
+        05 掃描套組 QR code（DataContext = ScanKitStepViewModel）
+        內容區約 1280×552：上方掃描列，下方左右兩欄（萃取 1 個／檢測最多 2 個）
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 套組卡片內容：名稱 + 批號／提示 -->
+            <DataTemplate x:Key="KitCardTemplate">
+                <Button Style="{StaticResource RunSelectCard}" Command="{Binding ToggleCommand}"
+                        AutomationProperties.Name="{Binding DisplayName}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding DisplayName}" FontSize="20" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding LotText}" FontSize="16" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,8,40,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ═══ 掃描列 ═══ -->
+        <Grid Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Style="{StaticResource RunPrimaryButton}" MinWidth="260"
+                    Command="{Binding ScanCommand}"
+                    Content="{Binding [Run.ScanKit.Scan], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+            <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Margin="24,0,0,0"
+                       FontSize="18" TextWrapping="Wrap" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <!-- ═══ 套組清單 ═══ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="32"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 萃取套組：選 1 個 -->
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource RunSectionTitle}"
+                               Text="{Binding [Run.ScanKit.Extraction], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding [Run.ScanKit.ExtractionHint], Source={x:Static svc:LocalizationService.Instance}}"
+                               FontSize="16" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding ExtractionOptions}"
+                              ItemTemplate="{StaticResource KitCardTemplate}"/>
+            </DockPanel>
+
+            <!-- 檢測套組：最多 2 個 -->
+            <DockPanel Grid.Column="2">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource RunSectionTitle}"
+                               Text="{Binding [Run.ScanKit.Detection], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding DetectionCountText}"
+                               FontSize="16" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding DetectionOptions}"
+                              ItemTemplate="{StaticResource KitCardTemplate}"/>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

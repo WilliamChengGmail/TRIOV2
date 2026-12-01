@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:TRIO2026.App.Controls"
              xmlns:svc="clr-namespace:TRIO2026.App.Services"
              xmlns:run="clr-namespace:TRIO2026.App.ViewModels.Run"
+             xmlns:steps="clr-namespace:TRIO2026.App.Views.Run"
              Background="{DynamicResource AppBackgroundBrush}">
 
     <!--
@@ -16,95 +17,17 @@
     -->
 
     <UserControl.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <!-- 主要按鈕（Next／Start／Done） -->
-        <Style x:Key="RunPrimaryButton" TargetType="Button">
-            <Setter Property="MinWidth" Value="200"/>
-            <Setter Property="Height" Value="64"/>
-            <Setter Property="FontSize" Value="22"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <!-- TextInverse：淺色主題為白字、深色主題為深藍字，兩者在 PrimaryBlue 上都 ≥ 4.5:1 -->
-            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource PrimaryBlueBrush}"
-                                CornerRadius="12" Padding="32,0">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBlueHoverBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- 次要按鈕（Back） -->
-        <Style x:Key="RunSecondaryButton" TargetType="Button">
-            <Setter Property="MinWidth" Value="200"/>
-            <Setter Property="Height" Value="64"/>
-            <Setter Property="FontSize" Value="22"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource CardBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderDarkBrush}" BorderThickness="2"
-                                CornerRadius="12" Padding="32,0">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- HEPA／Cooling 狀態切換鈕：BorderBrush 與內容中的指示燈由按鈕本身綁定運轉狀態 -->
-        <Style x:Key="RunToggleButton" TargetType="Button">
-            <Setter Property="MinWidth" Value="140"/>
-            <Setter Property="Height" Value="56"/>
-            <Setter Property="FontSize" Value="18"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="12,0,0,0"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderDarkBrush}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{DynamicResource CardBackgroundBrush}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
-                                CornerRadius="28" Padding="20,0">
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- ═══ 步驟 ViewModel → View 對應 ═══ -->
+        <DataTemplate DataType="{x:Type run:ScanKitStepViewModel}">
+            <steps:ScanKitStepView/>
+        </DataTemplate>
 
         <!-- 尚未實作的步驟 -->
         <DataTemplate DataType="{x:Type run:PlaceholderStepViewModel}">
@@ -123,6 +46,7 @@
                 </StackPanel>
             </Border>
         </DataTemplate>
+      </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid>

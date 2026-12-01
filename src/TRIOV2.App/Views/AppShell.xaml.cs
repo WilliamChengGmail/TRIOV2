@@ -327,8 +327,10 @@ public partial class AppShell : Window
 
     private RunWizardPage CreateRunWizardPage(RunProgramType programType)
     {
-        var environment = _serviceProvider.GetRequiredService<IEnvironmentControlService>();
-        var vm = new ViewModels.Run.RunWizardViewModel(programType, environment);
+        var services = new ViewModels.Run.RunServices(
+            _serviceProvider.GetRequiredService<IEnvironmentControlService>(),
+            _serviceProvider.GetRequiredService<IBarcodeScannerService>());
+        var vm = new ViewModels.Run.RunWizardViewModel(programType, services);
         var page = new RunWizardPage(vm, _sessionService, DialogOverlay, LoginOverlayHost,
             _authService, _tokenService, _systemSettings);
         page.Exited += (_, _) => NavigateTo("menu");

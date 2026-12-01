@@ -24,11 +24,11 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
     private bool _isCoolingBusy;
     private bool _isExiting;
 
-    public RunWizardViewModel(RunProgramType programType, IEnvironmentControlService environment)
+    public RunWizardViewModel(RunProgramType programType, RunServices services)
     {
-        _environment = environment;
+        _environment = services.Environment;
         Session = new RunSession(programType);
-        Steps = RunStepCatalog.Build(Session);
+        Steps = RunStepCatalog.Build(Session, services);
         foreach (var step in Steps)
             step.NavigationStateChanged += (_, _) => RaiseStepState();
 

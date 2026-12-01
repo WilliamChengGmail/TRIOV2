@@ -32,11 +32,11 @@ public class RunSession
 
     // ── 05 套組 ──
 
-    /// <summary>萃取套組名稱（例如 83015 FFPE DNA/RNA）</summary>
-    public string? ExtractionKit { get; set; }
+    /// <summary>萃取套組（例如 83015 FFPE DNA/RNA）與批號</summary>
+    public KitSelection? ExtractionKit { get; set; }
 
-    /// <summary>檢測套組名稱（IntelliPlex 最多 2 個）</summary>
-    public List<string> DetectionKits { get; } = new();
+    /// <summary>檢測套組與批號（IntelliPlex 最多 2 個，依選取順序對應報表 Kit 1／Kit 2）</summary>
+    public List<KitSelection> DetectionKits { get; } = new();
 
     // ── 環境控制（依套組自動開啟，使用者可在標題列切換） ──
 

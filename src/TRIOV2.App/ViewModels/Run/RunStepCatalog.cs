@@ -1,7 +1,13 @@
 using TRIO2026.Core.Enums;
+using TRIO2026.Core.Interfaces;
 using TRIO2026.Core.Models;
 
 namespace TRIO2026.App.ViewModels.Run;
+
+/// <summary>步驟需要的硬體服務（由 AppShell 從 DI 取得後傳入）</summary>
+public sealed record RunServices(
+    IEnvironmentControlService Environment,
+    IBarcodeScannerService Scanner);
 
 /// <summary>
 /// 依流程類型建立步驟清單（對應 ref_doc 線框圖的畫面順序）。
@@ -11,16 +17,16 @@ namespace TRIO2026.App.ViewModels.Run;
 /// </summary>
 public static class RunStepCatalog
 {
-    public static List<RunStepViewModel> Build(RunSession session)
+    public static List<RunStepViewModel> Build(RunSession session, RunServices services)
     {
         return session.ProgramType == RunProgramType.Custom
             ? BuildCustom(session)
-            : BuildIntelliPlex(session);
+            : BuildIntelliPlex(session, services);
     }
 
-    private static List<RunStepViewModel> BuildIntelliPlex(RunSession s) => new()
+    private static List<RunStepViewModel> BuildIntelliPlex(RunSession s, RunServices sv) => new()
     {
-        P(s, "05",   "Run.Step.ScanKit"),
+        new ScanKitStepViewModel(s, sv.Environment, sv.Scanner),
         P(s, "06",   "Run.Step.SampleEntry"),
         P(s, "07.2", "Run.Step.SampleConfirm"),
         P(s, "08",   "Run.Step.BufferVolume"),
