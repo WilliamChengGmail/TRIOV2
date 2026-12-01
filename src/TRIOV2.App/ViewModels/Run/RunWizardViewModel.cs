@@ -30,7 +30,13 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         Session = new RunSession(programType);
         Steps = RunStepCatalog.Build(Session, services);
         foreach (var step in Steps)
+        {
             step.NavigationStateChanged += (_, _) => RaiseStepState();
+            step.NextRequested += async (s, _) =>
+            {
+                if (ReferenceEquals(s, CurrentStep) && !_isExiting) await GoNextAsync();
+            };
+        }
 
         _environment.StateChanged += OnEnvironmentStateChanged;
         _loc.PropertyChanged += OnLanguageChanged;

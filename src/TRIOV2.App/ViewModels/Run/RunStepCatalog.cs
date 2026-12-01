@@ -35,7 +35,7 @@ public static class RunStepCatalog
         new ProgramInfoStepViewModel(s),
         new DeepTubeStepViewModel(s),
         new AutoCheckStepViewModel(s, sv.Inspection),
-        P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
+        new InspectionStepViewModel(s, sv.Inspection),
         P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
     };
 
@@ -52,7 +52,7 @@ public static class RunStepCatalog
         new ProgramInfoStepViewModel(s),
         new DeepTubeStepViewModel(s),
         new AutoCheckStepViewModel(s, sv.Inspection),
-        P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
+        new InspectionStepViewModel(s, sv.Inspection),
         P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
     };
 

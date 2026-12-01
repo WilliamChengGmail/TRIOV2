@@ -1203,6 +1203,49 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.State.Missing",
             "Not placed", "未放置", "未放置", "未配置"));
 
+        // ── 14 檢查結果／14.1 補 tip ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.AllPass",
+            "All pass", "全部通過", "全部通过", "すべて合格"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.Incorrect",
+            "Incorrect: {0}", "液位不正確：{0}", "液位不正确：{0}", "液面異常：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.RemainingRxn",
+            "Remaining PCR rxn: {0} times", "剩餘 PCR 反應：{0} 次", "剩余 PCR 反应：{0} 次", "残り PCR 反応：{0} 回"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.Skipped",
+            "No area was selected in Deep Tube Setting. The liquid level check was skipped.",
+            "液位檢查設定未選擇任何區域，已略過液位檢查。",
+            "液位检查设置未选择任何区域，已跳过液位检查。",
+            "液面検査の設定でエリアが選択されていないため、液面検査をスキップしました。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.CheckError",
+            "Check failed. Please try again.", "檢查失敗，請再試一次。", "检查失败，请再试一次。", "チェックに失敗しました。もう一度お試しください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.Tips",
+            "Available {0} / Required {1}", "可用 {0} 支／需要 {1} 支", "可用 {0} 支／需要 {1} 支", "使用可能 {0} 本／必要 {1} 本"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.TipsCounting",
+            "Counting tips…", "正在計算吸頭…", "正在计算吸头…", "チップを数えています…"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.TipsShort",
+            "Not enough tips for this run. You will be asked to refill when you tap Start.",
+            "吸頭不足以完成本次實驗，按「開始」後會提示補充。",
+            "吸头不足以完成本次实验，按“开始”后会提示补充。",
+            "今回の実験にはチップが不足しています。「開始」を押すと補充の案内が表示されます。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.FailTitle",
+            "Liquid level check", "液位檢查", "液位检查", "液面検査"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.FailMessage",
+            "Some positions failed the liquid level check. Start anyway?",
+            "部分位置液位不正確，仍要開始嗎？",
+            "部分位置液位不正确，仍要开始吗？",
+            "一部の位置で液面が異常です。このまま開始しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.RefillTitle",
+            "Please fill the filtered tips", "請補滿濾芯吸頭", "请补满滤芯吸头", "フィルターチップを補充してください"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.RefillMessage",
+            "Refill the tip rack, then tap Check. All stations will be checked again before the run starts.",
+            "請補滿吸頭盒後按「檢查」。開始前會再檢查一次所有站的耗材。",
+            "请补满吸头盒后按“检查”。开始前会再检查一次所有站的耗材。",
+            "チップラックを補充して「チェック」を押してください。開始前にすべてのステーションを再確認します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Inspection.StillShort",
+            "Still not enough tips. Please refill and tap Check again.",
+            "吸頭仍不足，請補滿後再按「檢查」。",
+            "吸头仍不足，请补满后再按“检查”。",
+            "まだチップが不足しています。補充して再度「チェック」を押してください。"));
+
         return seeds;
     }
 

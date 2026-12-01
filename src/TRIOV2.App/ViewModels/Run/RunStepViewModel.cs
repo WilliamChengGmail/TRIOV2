@@ -86,6 +86,15 @@ public abstract class RunStepViewModel : ViewModelBase
 
     /// <summary>步驟的導覽狀態改變</summary>
     public event EventHandler? NavigationStateChanged;
+
+    /// <summary>
+    /// 步驟內動作完成後要求前往下一步（等同按 Next，仍會呼叫 OnNextAsync 驗證）。
+    /// 例如 14.1 補 tip 後重新檢查通過，直接進入下一步。
+    /// </summary>
+    protected void RequestNext() => NextRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>步驟要求前往下一步（由 Wizard 處理）</summary>
+    public event EventHandler? NextRequested;
 }
 
 /// <summary>

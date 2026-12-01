@@ -1,0 +1,171 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.InspectionStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters"
+             xmlns:run="clr-namespace:TRIO2026.App.ViewModels.Run">
+
+    <!--
+        14 檢查結果（DataContext = InspectionStepViewModel）
+        左：12 勾選區域的液位結果（每列含結果、PCR 試劑區剩餘反應數）
+        右：濾芯吸頭 可用／需要
+        14.1：吸頭不足時按 Start 跳出補 tip 提示，補完按 Check 重新 auto-check
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderDarkBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="CornerRadius" Value="16"/>
+                <Setter Property="Padding" Value="24,18"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══ 液位檢查結果 ═══ -->
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource RunSectionTitle}" Margin="0,0,0,8"
+                           Text="{Binding [Run.DeepTube.Items], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+                <TextBlock DockPanel.Dock="Top" FontSize="20" TextWrapping="Wrap" Margin="0,12,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Visibility="{Binding IsLiquidCheckSkipped, Converter={StaticResource BoolToVis}}"
+                           Text="{Binding [Run.Inspection.Skipped], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+                <ItemsControl ItemsSource="{Binding Areas}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Icon" Text="•" FontSize="28" FontWeight="Bold"
+                                               VerticalAlignment="Top" Margin="0,-4,0,0"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock x:Name="Result" Text="{Binding ResultText}" FontSize="20" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding RemainingText}" FontSize="18" Margin="0,4,0,0"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static run:InspectionRowState.Checking}">
+                                    <Setter TargetName="Icon" Property="Text" Value="…"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Result" Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static run:InspectionRowState.Pass}">
+                                    <Setter TargetName="Icon" Property="Text" Value="✓"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SuccessGreenBrush}"/>
+                                    <Setter TargetName="Result" Property="Foreground" Value="{DynamicResource SuccessGreenBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static run:InspectionRowState.Fail}">
+                                    <Setter TargetName="Icon" Property="Text" Value="✕"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                    <Setter TargetName="Result" Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                    <Setter TargetName="Result" Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- ═══ 吸頭 ═══ -->
+        <Border Grid.Column="2" VerticalAlignment="Top">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding HasTipCount}" Value="True"/>
+                                <Condition Binding="{Binding TipsSufficient}" Value="False"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="BorderBrush" Value="{DynamicResource ErrorRedBrush}"/>
+                            <Setter Property="BorderThickness" Value="3"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,0,0,10"
+                           Text="{Binding [Run.Hint.Zone.Tips], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Text="{Binding TipText}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock FontSize="18" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource ErrorRedBrush}"
+                           Text="{Binding [Run.Inspection.TipsShort], Source={x:Static svc:LocalizationService.Instance}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasTipCount}" Value="True"/>
+                                        <Condition Binding="{Binding TipsSufficient}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ 14.1 補 tip ═══ -->
+        <Grid Grid.ColumnSpan="3" Margin="-40,-4,-40,-12"
+              Visibility="{Binding IsRefillOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="#99000000"/>
+            <Border Width="640" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    CornerRadius="16" BorderThickness="3" Padding="32,24"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource ErrorRedBrush}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⚠" FontSize="32" Margin="0,0,14,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ErrorRedBrush}"/>
+                        <TextBlock FontSize="24" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding [Run.Inspection.RefillTitle], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </StackPanel>
+                    <TextBlock FontSize="20" Margin="0,14,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="{Binding [Run.Inspection.RefillMessage], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding TipText}" FontSize="18" Margin="0,10,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding RefillStatusText}" FontSize="18" Margin="0,10,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource PrimaryBlueBrush}"/>
+                    <Button Style="{StaticResource RunPrimaryButton}" HorizontalAlignment="Right" Margin="0,20,0,0"
+                            Command="{Binding RecheckCommand}"
+                            AutomationProperties.AutomationId="BtnRefillCheck"
+                            Content="{Binding [Run.Check], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
