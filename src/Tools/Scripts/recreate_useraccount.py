@@ -3,7 +3,7 @@ import sqlite3
 import subprocess
 import sys
 
-db = r'D:\TRIOV2\Database\main.db'
+db = r'D:\TRIO2026\Database\trio240plus_main.db'
 conn = sqlite3.connect(db)
 
 # Create table with new schema

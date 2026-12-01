@@ -3,7 +3,7 @@
 """
 import sqlite3, os, json
 
-db_dir = r'D:\TRIOV2\Database'
+db_dir = r'D:\TRIO2026\Database'
 result = {}
 
 for db_file in sorted(os.listdir(db_dir)):
@@ -54,7 +54,7 @@ for db_file in sorted(os.listdir(db_dir)):
     conn.close()
 
 # Output
-out_path = r'D:\TRIOV2\DocumentsAndInformation\DatabaseDocs\_schema_dump.json'
+out_path = r'D:\TRIO2026\DocumentsAndInformation\DatabaseDocs\_schema_dump.json'
 with open(out_path, 'w', encoding='utf-8') as f:
     json.dump(result, f, ensure_ascii=False, indent=2)
 print(f'Schema dump saved to {out_path}')

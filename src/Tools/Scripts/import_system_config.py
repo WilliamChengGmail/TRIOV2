@@ -27,7 +27,7 @@ import os
 import datetime
 
 CONFIG_DIR = r'\\vmware-host\Shared Folders\[TRIO] 專案\TRIO240 source code\上位机-Trio-PC_3_7\Trio-PC_3_7\config'
-DB_PATH = r'D:\TRIOV2\Database\config.db'
+DB_PATH = r'D:\TRIO2026\Database\trio240plus_config.db'
 
 # INI 檔名 → Category 名稱對應表
 FILE_CATEGORY_MAP = {

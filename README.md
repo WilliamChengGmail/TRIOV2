@@ -1,58 +1,47 @@
 # TRIOV2
 
-TRIOV2 系統開發專案。
+TRIOV2 系統開發專案（WPF 主程式 + 特權服務 + 開發工具），目標裝置為 10.1 吋觸控面板（1920×1200）。
 
 ## 專案結構
 
 | 資料夾 | 用途 |
 |---|---|
-| `src\` | 主程式原始碼（App、Core、Data、PrivilegedService） |
+| `src\` | 主程式原始碼：`TRIOV2.App`（WPF 介面）、`TRIOV2.Core`、`TRIOV2.Data`、`TRIOV2.PrivilegedService` |
 | `src\Tools\` | 所有開發工具的**原始碼**（一個工具一個資料夾） |
-| `Tools\` | 建置產生的**執行檔/批次檔** + 相依檔案（dll 等），每個工具一個資料夾存放 |
-| `Database\` | 開發用 SQLite 資料庫 |
-| `docs\` | 架構與設計文件 |
+| `Tools\` | 工具的**執行檔與啟動批次檔**（自包含發佈產物，免安裝 .NET） |
+| `Database\` | 開發用 SQLite 資料庫（`system_config.db`、`system_event.db`、`main.db`、`data.db`、`config.db`） |
+| `docs\` | 架構與設計文件、使用手冊 |
 | `WorkLog\` | 工作紀錄 |
 | `DocumentsAndInformation\` | 開發歷程文件 |
 
-## 工具一覽
+## 工具
 
-| 工具 | 原始碼（src\Tools） | 執行檔資料夾（Tools） | 說明 |
-|---|---|---|---|
-| AccountTool | `src\Tools\AccountTool\` | `Tools\AccountTool\` | 帳號密碼測試工具 |
-| DbInitializer | `src\Tools\DbInitializer\` | `Tools\DbInitializer\` | 資料庫初始化 |
-| DbMigrate | `src\Tools\DbMigrate\` | `Tools\DbMigrate\` | 資料庫遷移 |
-| DevLauncher | `src\Tools\DevLauncher\` | `Tools\DevLauncher\` | 開發啟動器（模擬器面板） |
-| QueryEvents | `src\Tools\QueryEvents\` | `Tools\QueryEvents\` | 事件日誌查閱 |
-| ServiceTestTool | `src\Tools\ServiceTestTool\` | `Tools\ServiceTestTool\` | 特權服務 IPC 連線測試 |
-| Simulator（TRIOV2.Simulator） | `src\Tools\TRIOV2.Simulator\` | `Tools\Simulator\` | 硬體模擬器 |
-| UsbConfigTool | `src\Tools\UsbConfigTool\` | `Tools\UsbConfigTool\` | USB 設定工具 |
-| UuidTool | `src\Tools\UuidTool\` | `Tools\UuidTool\` | 安裝 UUID 查詢 |
-| TestDataSeeder | `src\Tools\TestDataSeeder\` | — | 測試資料種子（Python 腳本，無編譯產出） |
-| Scripts | `src\Tools\Scripts\` | — | 資料庫維護 Python 腳本 |
-| PerformanceAnalysisO | `src\Tools\PerformanceAnalysisO\` | — | 效能分析（開發中） |
+- **啟動方式、批次檔對照、部署到隨身碟**：見 [`Tools/readme.md`](Tools/readme.md)
+- **Tools 目錄樹狀結構**：見 [`file structure.md`](file%20structure.md)
+- **一次發佈全部工具**：`src\Tools\Scripts\Build-AllTools.ps1`
 
-## 啟動批次檔
+各工具的原始碼位置：
 
-批次檔統一放在 `Tools\` 根目錄，透過 `%~dp0` 連結子目錄內的執行檔。
-
-| 批次檔（Tools\） | 執行目標 | 說明 |
+| 工具 | 原始碼（`src\Tools\`） | 說明 |
 |---|---|---|
-| `AccountTool.bat` | `AccountTool\AccountTool.exe` | 帳號密碼測試工具 |
-| `DbInitializer.bat` | `DbInitializer\DbInitializer.exe` | 資料庫初始化 |
-| `DbMigrate.bat` | `DbMigrate\DbMigrate.exe` | 資料庫遷移 |
-| `EventLogViewer.bat` | `QueryEvents\QueryEvents.exe` | 事件日誌查閱（支援傳參） |
-| `RunUsbConfigTool.bat` | `UsbConfigTool\UsbConfigTool.exe` | USB 設定工具 |
-| `查看UUID.bat` | `UuidTool\UuidTool.exe` | 查詢安裝 UUID |
-| `測試IPC連線.bat` | `ServiceTestTool\ServiceTestTool.exe` | IPC 連線測試（模擬 App 端） |
-| `啟動模擬器.bat` | `DevLauncher\TRIOV2.DevLauncher.exe` | 啟動開發啟動器 |
-| `啟動硬體模擬器.bat` | `Simulator\TRIOV2.Simulator.exe` | 啟動硬體模擬器 |
-| `啟動特權服務.bat` | `src\TRIOV2.PrivilegedService\`（dotnet run） | 特權服務（**需以系統管理員執行**） |
-| `部署到隨身碟.bat` | 專案根目錄（`%~dp0..`） | 發布 App + Service（win-x64 self-contained）到 USB |
+| AccountTool | `AccountTool\` | 帳號維護、密碼重設與雜湊驗證 |
+| DbInitializer | `DbInitializer\` | 資料庫初始化 |
+| DbMigrate | `DbMigrate\` | 資料庫遷移 |
+| DevLauncher | `DevLauncher\` | 開發啟動器（面板尺寸／解析度模擬） |
+| QueryEvents | `QueryEvents\` | 事件日誌查閱 |
+| ServiceTestTool | `ServiceTestTool\` | 特權服務 IPC 連線測試 |
+| UsbConfigTool | `UsbConfigTool\` | USB 設定工具 |
+| UuidTool | `UuidTool\` | 安裝 UUID 查詢 |
+| TRIOV2.Simulator | `TRIOV2.Simulator\` | 硬體模擬器 |
+| TRIOV2.VisionSimulator | `TRIOV2.VisionSimulator\` | 拍圖辨識模擬器 |
+| TRIOV2.ResourceSimulator | `TRIOV2.ResourceSimulator\` | 效能資源監控紀錄器 |
+| TRIOV2.DbIoSimulator | `TRIOV2.DbIoSimulator\` | 資料庫 I/O 模擬器 |
+| TRIOV2.PerformanceAnalyzer | `TRIOV2.PerformanceAnalyzer\` | 依效能紀錄判定電腦硬體是否足以執行 TRIO V2 |
+| PerformanceAnalysisO | `PerformanceAnalysisO\` | 單場測試的效能問題診斷（記憶體洩漏、程式重啟等） |
+| Scripts | `Scripts\` | 資料庫維護 Python／C# 腳本、批次發佈腳本 |
 
-## Tools 資料夾其他內容
+測試資料種子腳本（Python，無編譯產出）位於 `Tools\TestDataSeeder\`。
 
-| 資料夾 | 說明 |
-|---|---|
-| `DeployStaging\` | 部署暫存（發布產物，可由部署 bat 重新產生） |
-| `Screenshots\` | 模擬器截圖 |
-| `temp\` | 暫存區（舊發布檔、開發用 DB、QueryUvDoor） |
+## UI 主題
+
+介面主題由 `Database\system_config.db` 的 `SystemSetting` 表（`Category = 'UI'`、`Key = 'Theme'`）決定，值為 `Light` 或 `Dark`，App 啟動時讀取，修改後需重新啟動 App。

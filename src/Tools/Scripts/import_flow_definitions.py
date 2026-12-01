@@ -22,7 +22,7 @@ FLOW_DIRS = [
     '//vmware-host/Shared Folders/[TRIO] 專案/TRIO240 source code/上位机-Trio-PC_3_7/Trio-PC_3_7/flow',
     '//vmware-host/Shared Folders/[TRIO] 專案/TRIO240 source code/上位机-Trio-PC_3_7/Trio-PC_3_7',
 ]
-DB_PATH = r'D:\TRIOV2\Database\main.db'
+DB_PATH = r'D:\TRIO2026\Database\trio240plus_main.db'
 
 # 字串指令 ID（對應 F_OPTFG=22, 31=suck file, 32=mix file, 33=PCR temp）
 STRING_COMMAND_IDS = {22, 31, 32, 33}

@@ -2,7 +2,7 @@
 import sqlite3
 import datetime
 
-conn = sqlite3.connect(r'D:\TRIOV2\Database\config.db')
+conn = sqlite3.connect(r'D:\TRIO2026\Database\trio240plus_config.db')
 now = datetime.datetime.now(datetime.UTC).isoformat() + 'Z'
 
 configs = [

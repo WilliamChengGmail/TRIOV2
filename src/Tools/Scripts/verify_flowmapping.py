@@ -1,5 +1,5 @@
 import sqlite3
-conn = sqlite3.connect(r'D:\TRIOV2\Database\main.db')
+conn = sqlite3.connect(r'D:\TRIO2026\Database\trio240plus_main.db')
 
 cols = conn.execute('PRAGMA table_info(FlowMapping)').fetchall()
 print('=== FlowMapping Columns ===')

@@ -503,7 +503,7 @@ public partial class AccountManagementPage : UserControl
                     ? loc["AccountMgmt.None"]
                     : FormatIso8601(_selectedUser.PasswordChangedAt)),
             ("ForceChange",     loc["AccountMgmt.DetailForceChange"],
-                _selectedUser.ForcePasswordChange == 1 ? "⚠️ Yes" : "No"),
+                _selectedUser.ForcePasswordChange == 1 ? $"⚠️ {loc["Common.Yes"]}" : loc["Common.No"]),
             ("LockedUntil",     loc["AccountMgmt.DetailLockedUntil"],
                 string.IsNullOrEmpty(_selectedUser.LockedUntil)
                     ? loc["AccountMgmt.NotLocked"]

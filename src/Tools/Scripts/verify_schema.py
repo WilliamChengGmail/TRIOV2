@@ -1,7 +1,7 @@
 """驗證全部 Seed Data 最終結果"""
 import sqlite3, os
 
-db_dir = r'D:\TRIOV2\Database'
+db_dir = r'D:\TRIO2026\Database'
 for db_file in sorted(os.listdir(db_dir)):
     if not db_file.endswith('.db'):
         continue

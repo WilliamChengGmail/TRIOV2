@@ -24,7 +24,7 @@
     <Color x:Key="ErrorRed">#D32F2F</Color>
     <Color x:Key="StopRed">#C62828</Color>
     <Color x:Key="SuccessGreen">#2E7D32</Color>
-    <Color x:Key="WarningYellow">#F57F17</Color>
+    <Color x:Key="WarningYellow">#B45309</Color> <!-- 深琥珀：淺底上文字對比約 5:1 -->
 
     <!-- 邊框與分隔線 -->
     <Color x:Key="BorderLight">#E6E2D9</Color>

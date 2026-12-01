@@ -3,7 +3,7 @@ Excel → data.db 匯入工具
 將舊 TRIO 系統的 Excel 報告匯入 TRIO2026 的 data.db
 
 來源: \\vmware-host\Shared Folders\[TRIO] 專案\機台產出的excel報告\trio_data\
-目標: D:\TRIOV2\Database\data.db
+目標: D:\TRIO2026\Database\data.db
 
 製作者: Office of William
 """
@@ -17,7 +17,7 @@ from datetime import datetime
 
 # 設定路徑
 EXCEL_DIR = r"\\vmware-host\Shared Folders\[TRIO] 專案\機台產出的excel報告\trio_data"
-DB_PATH = r"D:\TRIOV2\Database\data.db"
+DB_PATH = r"D:\TRIO2026\Database\data.db"
 
 
 def parse_excel(filepath: str) -> dict:

@@ -394,20 +394,19 @@ tmp/
 *.db-shm
 *.db-wal
 
-#2026.11.16
 # Agent 規劃檔與導覽檔
 docs/agent/
+
 # AI implementation plan, walkthrough and tasks
 DocumentsAndInformation/
+
 # Ignore Files and Folders (outsourcing tools)
 outsourceing Tools/
-# Testing and Verification Tools (root-level built outputs only;
-# tool sources under src/Tools/ must remain trackable)
+
+# Testing and Verification Tools
 /Tools/
-# Tool project build/report outputs (keep sources clean)
-src/Tools/**/out/
 publish_tools/
+
 # 備份資料夾
 .backup/
 .backups/
-
