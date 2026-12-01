@@ -29,7 +29,7 @@ public static class RunStepCatalog
         new ScanKitStepViewModel(s, sv.Environment, sv.Scanner),
         new SampleEntryStepViewModel(s, sv.Scanner),
         new SampleConfirmStepViewModel(s),
-        P(s, "08",   "Run.Step.BufferVolume"),
+        new BufferVolumeStepViewModel(s, sv.Environment),
         P(s, "09",   "Run.Step.PlacementHint"),
         P(s, "11",   "Run.Step.ProgramInfo"),
         P(s, "12",   "Run.Step.DeepTube"),

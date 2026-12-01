@@ -232,5 +232,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
     {
         _environment.StateChanged -= OnEnvironmentStateChanged;
         _loc.PropertyChanged -= OnLanguageChanged;
+        foreach (var step in Steps)
+            step.Cleanup();
     }
 }

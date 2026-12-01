@@ -1070,6 +1070,29 @@ public static class LocalizedStringSeed
             "{0} samples · tap a row to see full IDs", "共 {0} 個樣本・點一列查看完整 ID",
             "共 {0} 个样本・点一列查看完整 ID", "{0} サンプル・行をタップすると ID 全体を表示"));
 
+        // 08 緩衝液用量提醒
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Instruction",
+            "Prepare the respective volume for each required buffer as instructed.",
+            "請依下列用量準備各項緩衝液。", "请依下列用量准备各项缓冲液。", "以下の量に従って各バッファーを準備してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Quantification",
+            "Quantification", "定量", "定量", "定量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.BroadRange",
+            "Broad Range (BR)", "Broad Range（BR）", "Broad Range（BR）", "Broad Range（BR）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.HighSensitivity",
+            "High Sensitivity (HS)", "High Sensitivity（HS）", "High Sensitivity（HS）", "High Sensitivity（HS）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Reagent",
+            "Reagent", "試劑", "试剂", "試薬"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Volume",
+            "Volume", "用量", "用量", "容量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Summary",
+            "This run", "本次設定", "本次设置", "今回の設定"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.SampleCount",
+            "{0} samples", "{0} 個樣本", "{0} 个样本", "{0} サンプル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.On",
+            "On", "開啟", "开启", "オン"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Off",
+            "Off", "關閉", "关闭", "オフ"));
+
         return seeds;
     }
 

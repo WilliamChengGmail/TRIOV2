@@ -57,6 +57,9 @@ public abstract class RunStepViewModel : ViewModelBase
     /// <summary>進入本步驟時呼叫（含從後面步驟返回）</summary>
     public virtual void OnEntered() { }
 
+    /// <summary>流程結束時呼叫，取消對硬體服務等長生命週期物件的事件訂閱</summary>
+    public virtual void Cleanup() { }
+
     /// <summary>通知 Wizard 重新評估 CanGoNext 等狀態</summary>
     protected void RaiseNavigationStateChanged()
     {
