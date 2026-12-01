@@ -1142,6 +1142,20 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Column",
             "Column {0}", "第 {0} 行", "第 {0} 列", "{0} 列目"));
 
+        // ── 11 程式資訊確認 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Check",
+            "Check", "檢查", "检查", "チェック"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Info.ExtractionVolume",
+            "Extraction Sample Volume", "萃取樣本體積", "提取样本体积", "抽出サンプル量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Info.ElutionVolume",
+            "Elution Volume", "溶出體積", "洗脱体积", "溶出量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Info.QuantificationVolume",
+            "Volume per sample", "每個樣本用量", "每个样本用量", "サンプルあたりの量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Info.Samples",
+            "Samples", "樣本數", "样本数", "サンプル数"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Info.PcrPlate",
+            "PCR Plate ID", "PCR 盤 ID", "PCR 板 ID", "PCR プレート ID"));
+
         return seeds;
     }
 

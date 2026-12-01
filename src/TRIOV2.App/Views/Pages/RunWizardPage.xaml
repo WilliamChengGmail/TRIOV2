@@ -40,6 +40,9 @@
         <DataTemplate DataType="{x:Type run:PlacementHintStepViewModel}">
             <steps:PlacementHintStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:ProgramInfoStepViewModel}">
+            <steps:ProgramInfoStepView/>
+        </DataTemplate>
 
         <!-- 尚未實作的步驟 -->
         <DataTemplate DataType="{x:Type run:PlaceholderStepViewModel}">

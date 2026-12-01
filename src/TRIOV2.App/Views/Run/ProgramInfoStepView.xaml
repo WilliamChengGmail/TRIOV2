@@ -1,0 +1,137 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.ProgramInfoStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters">
+
+    <!--
+        11 程式資訊確認（DataContext = ProgramInfoStepViewModel），唯讀
+        左：萃取套組（體積）與定量用量
+        右：檢測套組清單、樣本數、PCR plate ID
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderDarkBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="CornerRadius" Value="16"/>
+                <Setter Property="Padding" Value="28,20"/>
+            </Style>
+
+            <Style x:Key="Label" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            </Style>
+
+            <Style x:Key="Value" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="22"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Margin" Value="0,2,0,16"/>
+            </Style>
+
+            <Style x:Key="Lot" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                <Setter Property="Margin" Value="0,-12,0,16"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══ 左：萃取與定量 ═══ -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,0,0,14"
+                           Text="{Binding [Run.ScanKit.Extraction], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Style="{StaticResource Value}" Text="{Binding ExtractionKitText}"/>
+                <TextBlock Style="{StaticResource Lot}" Text="{Binding ExtractionLotText}"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Run.Info.ExtractionVolume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Style="{StaticResource Value}" Text="{Binding ExtractionSampleVolumeText}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Run.Info.ElutionVolume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Style="{StaticResource Value}" Text="{Binding ElutionVolumeText}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,4,0,16"/>
+
+                <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,0,0,6"
+                           Text="{Binding [Run.Buffer.Quantification], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Style="{StaticResource Label}"
+                           Text="{Binding [Run.Info.QuantificationVolume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Style="{StaticResource Value}" Text="{Binding QuantificationText}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ 右：檢測套組與樣本 ═══ -->
+        <Border Grid.Column="2" Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource RunSectionTitle}" Margin="0,0,0,14"
+                           Text="{Binding [Run.ScanKit.Detection], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+                <!-- 樣本數與 PCR plate 固定在卡片底部 -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}"
+                                       Text="{Binding [Run.Info.Samples], Source={x:Static svc:LocalizationService.Instance}}"/>
+                            <TextBlock Style="{StaticResource Value}" Margin="0,2,0,0" Text="{Binding SampleCountText}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Label}"
+                                       Text="{Binding [Run.Info.PcrPlate], Source={x:Static svc:LocalizationService.Instance}}"/>
+                            <TextBlock Style="{StaticResource Value}" Margin="0,2,0,0" Text="{Binding PcrPlateText}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Value}" Text="N/A"
+                               Visibility="{Binding HasNoDetectionKits, Converter={StaticResource BoolToVis}}"/>
+                    <ItemsControl ItemsSource="{Binding DetectionKits}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Value}" Text="{Binding Name}"/>
+                                    <TextBlock Style="{StaticResource Lot}" Text="{Binding LotText}"
+                                               Visibility="{Binding HasLot, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
