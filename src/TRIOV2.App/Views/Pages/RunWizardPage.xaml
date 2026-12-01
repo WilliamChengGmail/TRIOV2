@@ -52,6 +52,9 @@
         <DataTemplate DataType="{x:Type run:InspectionStepViewModel}">
             <steps:InspectionStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:RunningStepViewModel}">
+            <steps:RunningStepView/>
+        </DataTemplate>
 
         <!-- 尚未實作的步驟 -->
         <DataTemplate DataType="{x:Type run:PlaceholderStepViewModel}">

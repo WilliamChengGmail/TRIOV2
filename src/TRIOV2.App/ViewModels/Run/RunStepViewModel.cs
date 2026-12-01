@@ -51,6 +51,9 @@ public abstract class RunStepViewModel : ViewModelBase
     /// <summary>目前資料是否足以前往下一步（用於停用 Next 按鈕）</summary>
     public virtual bool CanGoNext => true;
 
+    /// <summary>是否允許從步驟列切換 HEPA／Cooling（執行中鎖定，只顯示狀態）</summary>
+    public virtual bool CanToggleEnvironment => true;
+
     /// <summary>是否顯示「回首頁」按鈕（執行中步驟改由 Stop 結束）</summary>
     public virtual bool CanGoHome => true;
 

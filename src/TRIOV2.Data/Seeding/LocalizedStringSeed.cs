@@ -1246,6 +1246,52 @@ public static class LocalizedStringSeed
             "吸头仍不足，请补满后再按“检查”。",
             "まだチップが不足しています。補充して再度「チェック」を押してください。"));
 
+        // ── 15 執行中／15.1 暫停／15.2 完成 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pause",
+            "Pause", "暫停", "暂停", "一時停止"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Resume",
+            "Resume", "繼續", "继续", "再開"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Stop",
+            "Stop", "停止", "停止", "停止"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Stage.Extraction",
+            "Extraction", "萃取", "提取", "抽出"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Stage.Quantification",
+            "Quantification", "定量", "定量", "定量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Stage.PcrSetup",
+            "PCR Setup", "PCR 配置", "PCR 配置", "PCR セットアップ"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.StageDone",
+            "Done", "完成", "完成", "完了"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.StageStopped",
+            "Stopped", "已停止", "已停止", "停止済み"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Remaining",
+            "Remaining Time", "剩餘時間", "剩余时间", "残り時間"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Pausing",
+            "Awaits until the instrument operation is fully paused",
+            "等待儀器動作完全暫停",
+            "等待仪器动作完全暂停",
+            "装置の動作が完全に停止するまでお待ちください"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Paused",
+            "Paused. Tap Resume to continue.", "已暫停，按「繼續」恢復執行。", "已暂停，按“继续”恢复执行。",
+            "一時停止中です。「再開」で続行します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Stopping",
+            "Stopping…", "正在停止…", "正在停止…", "停止しています…"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.StopTitle",
+            "Stop the run", "停止實驗", "停止实验", "実験の停止"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.StopMessage",
+            "Stopping cannot be undone and the run cannot be resumed. Stop now?",
+            "停止後無法復原，也無法繼續這次實驗。確定要停止嗎？",
+            "停止后无法复原，也无法继续这次实验。确定要停止吗？",
+            "停止すると元に戻せず、実験を再開できません。停止しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Completed",
+            "Process Completed!", "流程完成！", "流程完成！", "処理が完了しました！"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.Stopped",
+            "Run stopped", "實驗已停止", "实验已停止", "実験を停止しました"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Running.DoneHint",
+            "Tap Done to turn off Cooling and HEPA and return to the main menu.",
+            "按「完成」會關閉冷卻與 HEPA 並回到主畫面。",
+            "按“完成”会关闭冷却与 HEPA 并回到主画面。",
+            "「完了」を押すと冷却と HEPA をオフにしてメインメニューに戻ります。"));
+
         return seeds;
     }
 

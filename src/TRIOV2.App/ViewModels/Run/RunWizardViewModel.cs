@@ -45,8 +45,8 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         BackCommand = new AsyncRelayCommand(_ => GoBackAsync(), _ => CurrentStep.CanGoBack && _currentIndex > 0 && !_isExiting);
         MiddleActionCommand = new AsyncRelayCommand(_ => MiddleActionAsync(), _ => CurrentStep.MiddleActionTextKey is not null && CurrentStep.CanMiddleAction && !_isExiting);
         HomeCommand = new RelayCommand(_ => HomeRequested?.Invoke(this, EventArgs.Empty), _ => CurrentStep.CanGoHome && !_isExiting);
-        ToggleHepaCommand = new AsyncRelayCommand(_ => ToggleHepaAsync(), _ => !_isHepaBusy && !_isExiting);
-        ToggleCoolingCommand = new AsyncRelayCommand(_ => ToggleCoolingAsync(), _ => !_isCoolingBusy && !_isExiting);
+        ToggleHepaCommand = new AsyncRelayCommand(_ => ToggleHepaAsync(), _ => !_isHepaBusy && !_isExiting && CurrentStep.CanToggleEnvironment);
+        ToggleCoolingCommand = new AsyncRelayCommand(_ => ToggleCoolingAsync(), _ => !_isCoolingBusy && !_isExiting && CurrentStep.CanToggleEnvironment);
 
         CurrentStep.OnEntered();
     }

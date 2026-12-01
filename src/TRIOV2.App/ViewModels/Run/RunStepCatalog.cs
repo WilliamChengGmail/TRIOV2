@@ -8,7 +8,8 @@ namespace TRIO2026.App.ViewModels.Run;
 public sealed record RunServices(
     IEnvironmentControlService Environment,
     IBarcodeScannerService Scanner,
-    IDeckInspectionService Inspection);
+    IDeckInspectionService Inspection,
+    IRunExecutionService Execution);
 
 /// <summary>
 /// 依流程類型建立步驟清單（對應 ref_doc 線框圖的畫面順序）。
@@ -36,7 +37,7 @@ public static class RunStepCatalog
         new DeepTubeStepViewModel(s),
         new AutoCheckStepViewModel(s, sv.Inspection),
         new InspectionStepViewModel(s, sv.Inspection),
-        P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
+        new RunningStepViewModel(s, sv.Execution, sv.Environment),
     };
 
     private static List<RunStepViewModel> BuildCustom(RunSession s, RunServices sv) => new()
@@ -53,7 +54,7 @@ public static class RunStepCatalog
         new DeepTubeStepViewModel(s),
         new AutoCheckStepViewModel(s, sv.Inspection),
         new InspectionStepViewModel(s, sv.Inspection),
-        P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
+        new RunningStepViewModel(s, sv.Execution, sv.Environment),
     };
 
     private static PlaceholderStepViewModel P(RunSession s, string code, string titleKey,

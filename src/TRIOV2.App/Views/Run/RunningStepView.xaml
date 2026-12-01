@@ -1,0 +1,200 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.RunningStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters"
+             xmlns:core="clr-namespace:TRIO2026.Core.Interfaces;assembly=TRIOV2.Core">
+
+    <!--
+        15 執行中（DataContext = RunningStepViewModel）
+        左：Cooling／HEPA 運轉狀態（執行中只顯示，不可切換）
+        中：各流程（Extraction／Quantification／PCR Setup）狀態與剩餘時間
+        右：總剩餘時間與進度條
+        15.1：暫停等待提示（X 可先關閉）；15.2：完成／停止，Done 回主畫面
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderDarkBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="CornerRadius" Value="16"/>
+                <Setter Property="Padding" Value="24,18"/>
+            </Style>
+
+            <!-- 設備狀態點：Tag=True 為運轉中 -->
+            <Style x:Key="StatusDot" TargetType="Ellipse">
+                <Setter Property="Width" Value="16"/>
+                <Setter Property="Height" Value="16"/>
+                <Setter Property="Margin" Value="0,0,12,0"/>
+                <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                        <Setter Property="Fill" Value="{DynamicResource SuccessGreenBrush}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid Margin="40,4,40,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ═══ 設備狀態 ═══ -->
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,18">
+                        <Ellipse Style="{StaticResource StatusDot}" Tag="{Binding IsCoolingOn}"/>
+                        <TextBlock FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding [Run.Cooling], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Ellipse Style="{StaticResource StatusDot}" Tag="{Binding IsHepaOn}"/>
+                        <TextBlock FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding [Run.Hepa], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ═══ 各流程 ═══ -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <ItemsControl ItemsSource="{Binding Stages}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Row" Height="96" Margin="0,6" CornerRadius="14" BorderThickness="2" Padding="20,0"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}"
+                                    Background="{DynamicResource PanelBackgroundBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Icon" Text="○" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="24" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="Time" Grid.Column="2" Text="{Binding TimeText}" FontSize="26"
+                                               FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static core:RunStageState.Running}">
+                                    <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Row" Property="BorderThickness" Value="3"/>
+                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                                    <Setter TargetName="Icon" Property="Text" Value="▶"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Time" Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static core:RunStageState.Done}">
+                                    <Setter TargetName="Icon" Property="Text" Value="✓"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SuccessGreenBrush}"/>
+                                    <Setter TargetName="Time" Property="Foreground" Value="{DynamicResource SuccessGreenBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="{x:Static core:RunStageState.Stopped}">
+                                    <Setter TargetName="Icon" Property="Text" Value="■"/>
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                    <Setter TargetName="Time" Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- ═══ 總剩餘時間 ═══ -->
+            <Border Grid.Column="4" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{Binding [Run.Running.Remaining], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <TextBlock Text="{Binding TotalRemainingText}" FontSize="44" FontWeight="Bold" Margin="0,4,0,12"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <ProgressBar Height="16" Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=OneWay}"
+                                 Foreground="{DynamicResource PrimaryBlueBrush}"
+                                 Background="{DynamicResource PanelBackgroundBrush}"
+                                 BorderBrush="{DynamicResource BorderDarkBrush}"/>
+                    <TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" Margin="0,16,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBlueBrush}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══ 15.1 等待暫停 ═══ -->
+        <Grid Visibility="{Binding ShowPauseNotice, Converter={StaticResource BoolToVis}}">
+            <Border Background="#66000000"/>
+            <Border Width="620" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    CornerRadius="16" BorderThickness="3" Padding="32,20,20,28"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource PrimaryBlueBrush}">
+                <StackPanel>
+                    <Button Width="56" Height="56" HorizontalAlignment="Right" Cursor="Hand"
+                            Command="{Binding DismissPauseNoticeCommand}"
+                            AutomationProperties.AutomationId="BtnClosePauseNotice"
+                            AutomationProperties.Name="{Binding [Common.Close], Source={x:Static svc:LocalizationService.Instance}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="12" BorderThickness="2"
+                                        Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderDarkBrush}">
+                                    <TextBlock Text="✕" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                        <TextBlock Text="⚠" FontSize="32" Margin="0,0,14,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PrimaryBlueBrush}"/>
+                        <TextBlock Text="{Binding [Run.Running.Pausing], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   MaxWidth="480" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══ 15.2 完成／停止 ═══ -->
+        <Grid Visibility="{Binding IsFinished, Converter={StaticResource BoolToVis}}">
+            <Border Background="#66000000"/>
+            <Border Width="560" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    CornerRadius="16" BorderThickness="3" Padding="32,28"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource SuccessGreenBrush}">
+                <StackPanel>
+                    <TextBlock Text="{Binding FinishedText}" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{Binding [Run.Running.DoneHint], Source={x:Static svc:LocalizationService.Instance}}"
+                               FontSize="18" Margin="0,12,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <Button Style="{StaticResource RunPrimaryButton}" HorizontalAlignment="Center" Margin="0,24,0,0"
+                            Command="{Binding DoneCommand}"
+                            AutomationProperties.AutomationId="BtnRunDone"
+                            Content="{Binding [Run.Done], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
