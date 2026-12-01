@@ -31,12 +31,19 @@ public abstract class RunStepViewModel : ViewModelBase
     public virtual string NextTextKey => "Common.Next";
 
     /// <summary>
-    /// 「略過」按鈕文字的多語系鍵值；null 表示本步驟不提供略過（例如 09 可 Skip 直接到 11）。
+    /// 底部列中間按鈕的文字多語系鍵值；null 表示不顯示
+    /// （例如 09 Skip 直接到 11、13 Rescan 重新檢查）。
     /// </summary>
-    public virtual string? SkipTextKey => null;
+    public virtual string? MiddleActionTextKey => null;
 
-    /// <summary>按下 Skip 時呼叫，回傳 false 代表留在本步驟</summary>
-    public virtual Task<bool> OnSkipAsync() => Task.FromResult(true);
+    /// <summary>中間按鈕目前是否可按（例如檢查進行中停用 Rescan）</summary>
+    public virtual bool CanMiddleAction => true;
+
+    /// <summary>
+    /// 按下中間按鈕時呼叫。回傳 true 代表前往下一步（Skip），
+    /// false 代表留在本步驟（Rescan 等步驟內動作）。
+    /// </summary>
+    public virtual Task<bool> OnMiddleActionAsync() => Task.FromResult(true);
 
     /// <summary>是否顯示「上一步」按鈕（執行中步驟不允許返回）</summary>
     public virtual bool CanGoBack => true;

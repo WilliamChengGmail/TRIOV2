@@ -37,7 +37,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
         NextCommand = new AsyncRelayCommand(_ => GoNextAsync(), _ => CurrentStep.CanGoNext && !_isExiting);
         BackCommand = new AsyncRelayCommand(_ => GoBackAsync(), _ => CurrentStep.CanGoBack && _currentIndex > 0 && !_isExiting);
-        SkipCommand = new AsyncRelayCommand(_ => SkipAsync(), _ => CurrentStep.SkipTextKey is not null && !_isExiting);
+        MiddleActionCommand = new AsyncRelayCommand(_ => MiddleActionAsync(), _ => CurrentStep.MiddleActionTextKey is not null && CurrentStep.CanMiddleAction && !_isExiting);
         HomeCommand = new RelayCommand(_ => HomeRequested?.Invoke(this, EventArgs.Empty), _ => CurrentStep.CanGoHome && !_isExiting);
         ToggleHepaCommand = new AsyncRelayCommand(_ => ToggleHepaAsync(), _ => !_isHepaBusy && !_isExiting);
         ToggleCoolingCommand = new AsyncRelayCommand(_ => ToggleCoolingAsync(), _ => !_isCoolingBusy && !_isExiting);
@@ -66,8 +66,8 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
     public string NextText => _loc[CurrentStep.NextTextKey];
 
-    public bool ShowSkip => CurrentStep.SkipTextKey is not null;
-    public string SkipText => CurrentStep.SkipTextKey is { } key ? _loc[key] : string.Empty;
+    public bool ShowMiddleAction => CurrentStep.MiddleActionTextKey is not null;
+    public string MiddleActionText => CurrentStep.MiddleActionTextKey is { } key ? _loc[key] : string.Empty;
 
     public bool ShowBack => CurrentStep.CanGoBack && _currentIndex > 0;
     public bool ShowHome => CurrentStep.CanGoHome;
@@ -79,7 +79,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
     public ICommand NextCommand { get; }
     public ICommand BackCommand { get; }
-    public ICommand SkipCommand { get; }
+    public ICommand MiddleActionCommand { get; }
     public ICommand HomeCommand { get; }
     public ICommand ToggleHepaCommand { get; }
     public ICommand ToggleCoolingCommand { get; }
@@ -122,11 +122,11 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         MoveTo(_currentIndex - 1);
     }
 
-    private async Task SkipAsync()
+    private async Task MiddleActionAsync()
     {
         var step = CurrentStep;
-        if (step.SkipTextKey is null || _currentIndex >= Steps.Count - 1) return;
-        if (!await step.OnSkipAsync()) return;
+        if (step.MiddleActionTextKey is null || !step.CanMiddleAction) return;
+        if (!await step.OnMiddleActionAsync() || _currentIndex >= Steps.Count - 1) return;
         MoveTo(_currentIndex + 1);
     }
 
@@ -152,8 +152,8 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
     private void RaiseStepState()
     {
         OnPropertyChanged(nameof(NextText));
-        OnPropertyChanged(nameof(ShowSkip));
-        OnPropertyChanged(nameof(SkipText));
+        OnPropertyChanged(nameof(ShowMiddleAction));
+        OnPropertyChanged(nameof(MiddleActionText));
         OnPropertyChanged(nameof(ShowBack));
         OnPropertyChanged(nameof(ShowHome));
         CommandManager.InvalidateRequerySuggested();
@@ -241,7 +241,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(StepTitle));
         OnPropertyChanged(nameof(StepProgress));
         OnPropertyChanged(nameof(NextText));
-        OnPropertyChanged(nameof(SkipText));
+        OnPropertyChanged(nameof(MiddleActionText));
     }
 
     public void Dispose()

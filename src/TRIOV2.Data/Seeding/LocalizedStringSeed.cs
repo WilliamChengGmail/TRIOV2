@@ -1176,6 +1176,33 @@ public static class LocalizedStringSeed
             "未选择任何区域：将跳过液位检查，仍会检查耗材是否放置。",
             "エリア未選択：液面検査はスキップされます。消耗品の配置チェックは行われます。"));
 
+        // ── 13 各站自動檢查 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Rescan",
+            "Rescan", "重新檢查", "重新检查", "再チェック"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.Checking",
+            "Checking consumable placement… {0} / {1}",
+            "正在檢查耗材放置… {0} / {1}",
+            "正在检查耗材放置… {0} / {1}",
+            "消耗品の配置を確認中… {0} / {1}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.AllPlaced",
+            "All consumables are in place. Tap Next to continue.",
+            "所有耗材皆已放置，請按「下一步」繼續。",
+            "所有耗材皆已放置，请按“下一步”继续。",
+            "すべての消耗品が配置されています。「次へ」を押してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.Missing",
+            "{0} station(s) not placed. Place the consumables, then tap Rescan.",
+            "有 {0} 站未放置耗材，請放好後按「重新檢查」。",
+            "有 {0} 站未放置耗材，请放好后按“重新检查”。",
+            "{0} か所に消耗品が配置されていません。配置後「再チェック」を押してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.State.Pending",
+            "Waiting", "待檢查", "待检查", "待機中"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.State.Checking",
+            "Checking", "檢查中", "检查中", "確認中"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.State.Placed",
+            "Placed", "已放置", "已放置", "配置済み"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "AutoCheck.State.Missing",
+            "Not placed", "未放置", "未放置", "未配置"));
+
         return seeds;
     }
 

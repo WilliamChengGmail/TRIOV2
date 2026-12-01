@@ -7,7 +7,8 @@ namespace TRIO2026.App.ViewModels.Run;
 /// <summary>步驟需要的硬體服務（由 AppShell 從 DI 取得後傳入）</summary>
 public sealed record RunServices(
     IEnvironmentControlService Environment,
-    IBarcodeScannerService Scanner);
+    IBarcodeScannerService Scanner,
+    IDeckInspectionService Inspection);
 
 /// <summary>
 /// 依流程類型建立步驟清單（對應 ref_doc 線框圖的畫面順序）。
@@ -33,7 +34,7 @@ public static class RunStepCatalog
         new PlacementHintStepViewModel(s),
         new ProgramInfoStepViewModel(s),
         new DeepTubeStepViewModel(s),
-        P(s, "13",   "Run.Step.AutoCheck"),
+        new AutoCheckStepViewModel(s, sv.Inspection),
         P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
         P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
     };
@@ -50,7 +51,7 @@ public static class RunStepCatalog
         new PlacementHintStepViewModel(s),
         new ProgramInfoStepViewModel(s),
         new DeepTubeStepViewModel(s),
-        P(s, "13",   "Run.Step.AutoCheck"),
+        new AutoCheckStepViewModel(s, sv.Inspection),
         P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
         P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
     };

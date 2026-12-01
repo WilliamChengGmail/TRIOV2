@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using TRIO2026.App.Helpers;
 using TRIO2026.App.Services;
+using TRIO2026.Core.Enums;
 using TRIO2026.Core.Models;
 
 namespace TRIO2026.App.ViewModels.Run;
@@ -61,7 +62,7 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
 
     // ═══════ 導覽 ═══════
 
-    public override string? SkipTextKey => IsHintOpen ? null : "Run.Skip";
+    public override string? MiddleActionTextKey => IsHintOpen ? null : "Run.Skip";
 
     public override void OnEntered()
     {
@@ -92,7 +93,7 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
         return Task.FromResult(true);
     }
 
-    public override Task<bool> OnSkipAsync()
+    public override Task<bool> OnMiddleActionAsync()
     {
         _hintIndex = -1;
         return Task.FromResult(true);
@@ -108,7 +109,7 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
         OnPropertyChanged(nameof(IsHintOpen));
         OnPropertyChanged(nameof(CurrentHint));
         OnPropertyChanged(nameof(HintProgressText));
-        OnPropertyChanged(nameof(SkipTextKey));
+        OnPropertyChanged(nameof(MiddleActionTextKey));
         RaiseNavigationStateChanged();
     }
 
@@ -120,27 +121,27 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
         var count = Session.SelectedSampleCount;
         var extraction = Session.ExtractionKit?.Kit;
 
-        _hints.Add(new PlacementHint("10", DeckZone.ExtractionStrip,
+        _hints.Add(new PlacementHint("10", DeckStation.ExtractionStrip,
             _loc["Run.Hint.Zone.ExtractionStrip"],
             string.Format(_loc["Run.Hint.ExtractionStrip"], count)));
 
-        _hints.Add(new PlacementHint("10.1", DeckZone.ExtractionReagent,
+        _hints.Add(new PlacementHint("10.1", DeckStation.ExtractionReagent,
             extraction?.DisplayName ?? _loc["Run.Hint.Zone.ExtractionReagent"],
             _loc["Run.Hint.OddOrder"]));
 
-        _hints.Add(new PlacementHint("10.2", DeckZone.Quantitation,
+        _hints.Add(new PlacementHint("10.2", DeckStation.Quantitation,
             _loc["Run.Hint.Zone.Quantitation"],
             _loc["Run.Hint.Quantitation"]));
 
-        _hints.Add(new PlacementHint("10.3", DeckZone.Tips,
+        _hints.Add(new PlacementHint("10.3", DeckStation.Tips,
             _loc["Run.Hint.Zone.Tips"],
             _loc["Run.Hint.Tips"]));
 
-        _hints.Add(new PlacementHint("10.4", DeckZone.PcrReagents,
+        _hints.Add(new PlacementHint("10.4", DeckStation.PcrReagents,
             _loc["Run.Hint.Zone.PcrReagents"],
             _loc["Run.Hint.PcrReagents"], ShowRack: true));
 
-        _hints.Add(new PlacementHint("10.5", DeckZone.PcrPlate,
+        _hints.Add(new PlacementHint("10.5", DeckStation.PcrPlate,
             _loc["Run.Hint.Zone.PcrPlate"],
             string.IsNullOrEmpty(Session.PcrPlateId)
                 ? _loc["Run.Hint.PcrPlate"]
@@ -151,7 +152,7 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
         foreach (var h in _hints)
         {
             var z = new DeckZoneViewModel(h.Zone, h.Title, h.Code);
-            if (h.Zone is DeckZone.PcrReagents or DeckZone.PcrPlate) BottomZones.Add(z);
+            if (h.Zone is DeckStation.PcrReagents or DeckStation.PcrPlate) BottomZones.Add(z);
             else TopZones.Add(z);
         }
     }
@@ -183,25 +184,23 @@ public sealed class PlacementHintStepViewModel : RunStepViewModel
     }
 }
 
-/// <summary>平台上的放置區塊</summary>
-public enum DeckZone { ExtractionStrip, ExtractionReagent, Quantitation, Tips, PcrReagents, PcrPlate }
 
 /// <summary>單一放置提示（10～10.5）</summary>
-public sealed record PlacementHint(string Code, DeckZone Zone, string Title, string Detail, bool ShowRack = false);
+public sealed record PlacementHint(string Code, DeckStation Zone, string Title, string Detail, bool ShowRack = false);
 
 /// <summary>平台總覽上的一個區塊；IsActive=false 時淡化</summary>
 public sealed class DeckZoneViewModel : ViewModelBase
 {
     private bool _isActive = true;
 
-    public DeckZoneViewModel(DeckZone zone, string title, string code)
+    public DeckZoneViewModel(DeckStation zone, string title, string code)
     {
         Zone = zone;
         Title = title;
         Code = code;
     }
 
-    public DeckZone Zone { get; }
+    public DeckStation Zone { get; }
     public string Title { get; }
     public string Code { get; }
 
