@@ -261,6 +261,15 @@ public partial class AppShell : Window
                 _dataListPage.RefreshUserDisplay();
                 PageHost.Content = _dataListPage;
                 break;
+
+            case "runIntelliPlex":
+            case "runCustom":
+                // 實驗流程每次都重新建立，不沿用上一次的設定
+                var runPage = CreateRunWizardPage(page == "runCustom"
+                    ? RunProgramType.Custom : RunProgramType.IntelliPlex);
+                runPage.RefreshUserDisplay();
+                PageHost.Content = runPage;
+                break;
         }
     }
 
@@ -314,6 +323,16 @@ public partial class AppShell : Window
         return new DataListPage(_sessionService,
             DialogOverlay, LoginOverlayHost, _authService, _tokenService,
             _systemSettings, _serviceProvider);
+    }
+
+    private RunWizardPage CreateRunWizardPage(RunProgramType programType)
+    {
+        var environment = _serviceProvider.GetRequiredService<IEnvironmentControlService>();
+        var vm = new ViewModels.Run.RunWizardViewModel(programType, environment);
+        var page = new RunWizardPage(vm, _sessionService, DialogOverlay, LoginOverlayHost,
+            _authService, _tokenService, _systemSettings);
+        page.Exited += (_, _) => NavigateTo("menu");
+        return page;
     }
 
     // ═══════ 頁面事件處理 ═══════

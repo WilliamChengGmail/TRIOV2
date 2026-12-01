@@ -215,6 +215,7 @@ public partial class App : Application
             // UV 相關服務
             services.AddSingleton<UvConfigService>();
             services.AddSingleton<IUvHardwareService, MockUvHardwareService>();
+            services.AddSingleton<IEnvironmentControlService, MockEnvironmentControlService>();
             services.AddSingleton<LocalizationService>();
             services.AddSingleton<EventLogService>();
             services.AddSingleton<EventLogArchiveService>();

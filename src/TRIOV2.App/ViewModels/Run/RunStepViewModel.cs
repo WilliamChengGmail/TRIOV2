@@ -1,0 +1,85 @@
+using TRIO2026.App.Helpers;
+using TRIO2026.Core.Models;
+
+namespace TRIO2026.App.ViewModels.Run;
+
+/// <summary>
+/// 實驗流程中單一步驟的基底 ViewModel。
+///
+/// 每個步驟對應線框圖的一個畫面編號（Code，例如 "05"），
+/// 由 RunWizardPage 依步驟型別套用 DataTemplate 顯示對應的 View。
+/// </summary>
+public abstract class RunStepViewModel : ViewModelBase
+{
+    protected RunStepViewModel(RunSession session, string code, string titleKey)
+    {
+        Session = session;
+        Code = code;
+        TitleKey = titleKey;
+    }
+
+    /// <summary>本次實驗的暫存資料</summary>
+    public RunSession Session { get; }
+
+    /// <summary>線框圖畫面編號（例如 "05"、"07.2"）</summary>
+    public string Code { get; }
+
+    /// <summary>步驟標題的多語系鍵值（例如 "Run.Step.ScanKit"）</summary>
+    public string TitleKey { get; }
+
+    /// <summary>「下一步」按鈕文字的多語系鍵值（最後一步可改為 Start 等）</summary>
+    public virtual string NextTextKey => "Common.Next";
+
+    /// <summary>是否顯示「上一步」按鈕（執行中步驟不允許返回）</summary>
+    public virtual bool CanGoBack => true;
+
+    /// <summary>目前資料是否足以前往下一步（用於停用 Next 按鈕）</summary>
+    public virtual bool CanGoNext => true;
+
+    /// <summary>是否顯示「回首頁」按鈕（執行中步驟改由 Stop 結束）</summary>
+    public virtual bool CanGoHome => true;
+
+    /// <summary>
+    /// 按下 Next 時呼叫，可在此驗證或彈出警告。
+    /// 回傳 false 代表留在本步驟。
+    /// </summary>
+    public virtual Task<bool> OnNextAsync() => Task.FromResult(true);
+
+    /// <summary>進入本步驟時呼叫（含從後面步驟返回）</summary>
+    public virtual void OnEntered() { }
+
+    /// <summary>通知 Wizard 重新評估 CanGoNext 等狀態</summary>
+    protected void RaiseNavigationStateChanged()
+    {
+        OnPropertyChanged(nameof(CanGoNext));
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoHome));
+        NavigationStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>步驟的導覽狀態改變</summary>
+    public event EventHandler? NavigationStateChanged;
+}
+
+/// <summary>
+/// 尚未實作畫面的步驟：顯示編號與「開發中」，讓整條流程可以先串起來走。
+/// </summary>
+public sealed class PlaceholderStepViewModel : RunStepViewModel
+{
+    public PlaceholderStepViewModel(RunSession session, string code, string titleKey,
+        string? nextTextKey = null, bool canGoBack = true, bool canGoHome = true)
+        : base(session, code, titleKey)
+    {
+        _nextTextKey = nextTextKey;
+        _canGoBack = canGoBack;
+        _canGoHome = canGoHome;
+    }
+
+    private readonly string? _nextTextKey;
+    private readonly bool _canGoBack;
+    private readonly bool _canGoHome;
+
+    public override string NextTextKey => _nextTextKey ?? base.NextTextKey;
+    public override bool CanGoBack => _canGoBack;
+    public override bool CanGoHome => _canGoHome;
+}

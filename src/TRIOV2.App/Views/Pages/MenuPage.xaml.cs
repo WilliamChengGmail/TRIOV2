@@ -92,16 +92,18 @@ public partial class MenuPage : UserControl
 
     // ── 功能按鈕 ──
 
-    private async void OnIntelliPlexClick(object sender, RoutedEventArgs e)
+    private void OnIntelliPlexClick(object sender, RoutedEventArgs e)
     {
         EventLogService.Instance.LogButtonClick("MenuPage", "IntelliPlex");
-        await _dialogOverlay.ShowAsync("IntelliPlex Program", "功能開發中...", "確定", OverlayDialogIcon.Info);
+        var shell = Window.GetWindow(this) as AppShell;
+        shell?.NavigateTo("runIntelliPlex");
     }
 
-    private async void OnCustomClick(object sender, RoutedEventArgs e)
+    private void OnCustomClick(object sender, RoutedEventArgs e)
     {
         EventLogService.Instance.LogButtonClick("MenuPage", "Custom");
-        await _dialogOverlay.ShowAsync("Custom Program", "功能開發中...", "確定", OverlayDialogIcon.Info);
+        var shell = Window.GetWindow(this) as AppShell;
+        shell?.NavigateTo("runCustom");
     }
 
     private void OnDataClick(object sender, RoutedEventArgs e)

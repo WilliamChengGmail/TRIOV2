@@ -918,6 +918,72 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "UsbSecurity", "ReadCheckAcknowledged",
             "I Understand", "我已了解", "我已了解", "了解しました"));
 
+        // ══════════════════════════════════════════
+        // Run 模組 — IntelliPlex／Custom 實驗流程（ref_doc 線框圖 05–24）
+        // ══════════════════════════════════════════
+        seeds.AddRange(CreateGroup(ref id, "Common", "Next",
+            "Next", "下一步", "下一步", "次へ"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Title.IntelliPlex",
+            "IntelliPlex Program", "IntelliPlex 程式", "IntelliPlex 程序", "IntelliPlex プログラム"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Title.Custom",
+            "Custom Program", "自訂程式", "自定义程序", "カスタムプログラム"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "StepProgress",
+            "Step {0} / {1}", "步驟 {0} / {1}", "步骤 {0} / {1}", "ステップ {0} / {1}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hepa",
+            "HEPA", "HEPA", "HEPA", "HEPA"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Cooling",
+            "Cooling", "冷卻", "冷却", "冷却"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Home",
+            "Home", "首頁", "首页", "ホーム"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Start",
+            "Start", "開始", "开始", "開始"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Done",
+            "Done", "完成", "完成", "完了"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Placeholder",
+            "This step is under development.", "此步驟開發中。", "此步骤开发中。", "このステップは開発中です。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "HomeConfirm.Title",
+            "Return to Home", "回到首頁", "回到首页", "ホームに戻る"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "HomeConfirm.Message",
+            "Returning to the Home screen will clear all current settings.\nAre you sure you want to continue?",
+            "回到首頁會清除目前所有設定。\n確定要繼續嗎？",
+            "回到首页会清除目前所有设置。\n确定要继续吗？",
+            "ホーム画面に戻ると現在の設定はすべて消去されます。\n続行しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "HardwareFailed",
+            "{0} could not be switched. Please check the instrument.",
+            "{0} 切換失敗，請檢查儀器。",
+            "{0} 切换失败，请检查仪器。",
+            "{0} を切り替えられませんでした。装置を確認してください。"));
+
+        // 步驟標題（對應線框圖畫面）
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.ScanKit",
+            "Scan Kit QR Code", "掃描套組 QR Code", "扫描套组 QR Code", "キット QR コードのスキャン"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.SampleEntry",
+            "Sample Entry", "樣本登錄", "样本登录", "サンプル登録"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.SampleConfirm",
+            "Sample ID Confirmation", "樣本 ID 確認", "样本 ID 确认", "サンプル ID の確認"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.BufferVolume",
+            "Buffer Volume Reminder", "緩衝液用量提醒", "缓冲液用量提醒", "バッファー量の確認"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.PlacementHint",
+            "Placement Hint", "擺放提示", "摆放提示", "配置ガイド"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.ProgramInfo",
+            "Program Information", "程式資訊確認", "程序信息确认", "プログラム情報"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.DeepTube",
+            "Deep Tube Setting", "液位檢查設定", "液位检查设置", "液面検査の設定"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.AutoCheck",
+            "Auto-Check for Each Station", "各站自動檢查", "各站自动检查", "各ステーション自動チェック"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.Inspection",
+            "Inspection Result", "檢查結果", "检查结果", "検査結果"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.Running",
+            "Running", "執行中", "执行中", "実行中"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.SavedPrograms",
+            "Saved Program List", "已存程式", "已存程序", "保存済みプログラム"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.PcrPlateSetup",
+            "PCR Plate Setup", "PCR 盤設定", "PCR 板设置", "PCR プレート設定"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.CustomAssay",
+            "Custom Assay Assignment", "自訂流程設定", "自定义流程设置", "カスタムアッセイ設定"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Step.PlateLayout",
+            "PCR Plate Layout", "PCR 盤排列", "PCR 板排列", "PCR プレート配置"));
+
         return seeds;
     }
 

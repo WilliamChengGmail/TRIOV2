@@ -1,0 +1,55 @@
+using TRIO2026.Core.Enums;
+using TRIO2026.Core.Models;
+
+namespace TRIO2026.App.ViewModels.Run;
+
+/// <summary>
+/// 依流程類型建立步驟清單（對應 ref_doc 線框圖的畫面順序）。
+///
+/// 目前全部為 PlaceholderStepViewModel；之後逐一換成實際的步驟 ViewModel。
+/// 線框圖中的子畫面（06.1、07.1、14.1、15.1 等）是對話框，不列為步驟。
+/// </summary>
+public static class RunStepCatalog
+{
+    public static List<RunStepViewModel> Build(RunSession session)
+    {
+        return session.ProgramType == RunProgramType.Custom
+            ? BuildCustom(session)
+            : BuildIntelliPlex(session);
+    }
+
+    private static List<RunStepViewModel> BuildIntelliPlex(RunSession s) => new()
+    {
+        P(s, "05",   "Run.Step.ScanKit"),
+        P(s, "06",   "Run.Step.SampleEntry"),
+        P(s, "07.2", "Run.Step.SampleConfirm"),
+        P(s, "08",   "Run.Step.BufferVolume"),
+        P(s, "09",   "Run.Step.PlacementHint"),
+        P(s, "11",   "Run.Step.ProgramInfo"),
+        P(s, "12",   "Run.Step.DeepTube"),
+        P(s, "13",   "Run.Step.AutoCheck"),
+        P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
+        P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
+    };
+
+    private static List<RunStepViewModel> BuildCustom(RunSession s) => new()
+    {
+        P(s, "18",   "Run.Step.SavedPrograms"),
+        P(s, "19",   "Run.Step.PcrPlateSetup"),
+        P(s, "20",   "Run.Step.CustomAssay"),
+        P(s, "06",   "Run.Step.SampleEntry"),
+        P(s, "07.2", "Run.Step.SampleConfirm"),
+        P(s, "21",   "Run.Step.PlateLayout"),
+        P(s, "22",   "Run.Step.BufferVolume"),
+        P(s, "09",   "Run.Step.PlacementHint"),
+        P(s, "11",   "Run.Step.ProgramInfo"),
+        P(s, "12",   "Run.Step.DeepTube"),
+        P(s, "13",   "Run.Step.AutoCheck"),
+        P(s, "14",   "Run.Step.Inspection", nextTextKey: "Run.Start"),
+        P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
+    };
+
+    private static PlaceholderStepViewModel P(RunSession s, string code, string titleKey,
+        string? nextTextKey = null, bool canGoBack = true, bool canGoHome = true)
+        => new(s, code, titleKey, nextTextKey, canGoBack, canGoHome);
+}

@@ -1,0 +1,76 @@
+using TRIO2026.Core.Enums;
+
+namespace TRIO2026.Core.Models;
+
+/// <summary>
+/// 一次實驗設定的暫存資料，從 05（IntelliPlex）或 18（Custom）開始建立，
+/// 一路帶到 15 執行；執行時再寫入 data.db 的 TestRecord / SampleResult。
+///
+/// 回首頁或流程結束時整個丟棄（線框圖 08：回首頁會清除所有設定）。
+/// </summary>
+public class RunSession
+{
+    /// <summary>機台樣本位置數（06 的 24 條試劑條）</summary>
+    public const int SamplePositionCount = 24;
+
+    /// <summary>IntelliPlex 最多可選的檢測套組數（05 便利貼）</summary>
+    public const int MaxDetectionKits = 2;
+
+    public RunSession(RunProgramType programType)
+    {
+        ProgramType = programType;
+        CreatedAt = DateTime.Now;
+        for (int i = 1; i <= SamplePositionCount; i++)
+            Samples.Add(new RunSample(i));
+    }
+
+    /// <summary>流程類型</summary>
+    public RunProgramType ProgramType { get; }
+
+    /// <summary>建立時間</summary>
+    public DateTime CreatedAt { get; }
+
+    // ── 05 套組 ──
+
+    /// <summary>萃取套組名稱（例如 83015 FFPE DNA/RNA）</summary>
+    public string? ExtractionKit { get; set; }
+
+    /// <summary>檢測套組名稱（IntelliPlex 最多 2 個）</summary>
+    public List<string> DetectionKits { get; } = new();
+
+    // ── 環境控制（依套組自動開啟，使用者可在標題列切換） ──
+
+    public bool HepaRequested { get; set; }
+    public bool CoolingRequested { get; set; }
+
+    // ── 06 樣本登錄 ──
+
+    /// <summary>PCR 盤 ID</summary>
+    public string? PcrPlateId { get; set; }
+
+    /// <summary>24 個樣本位置（Position 1–24）</summary>
+    public List<RunSample> Samples { get; } = new();
+
+    /// <summary>已選取的樣本數</summary>
+    public int SelectedSampleCount => Samples.Count(s => s.IsSelected);
+}
+
+/// <summary>
+/// 單一樣本位置（06／07）
+/// </summary>
+public class RunSample
+{
+    public RunSample(int position) => Position = position;
+
+    /// <summary>樣本位置 1–24</summary>
+    public int Position { get; }
+
+    /// <summary>是否已加入本次實驗</summary>
+    public bool IsSelected { get; set; }
+
+    /// <summary>Sample ID（掃描或手動輸入，可為空）</summary>
+    public string? SampleId { get; set; }
+
+    /// <summary>Elution tube ID（必須掃描輸入）</summary>
+    public string? ElutionTubeId { get; set; }
+}
