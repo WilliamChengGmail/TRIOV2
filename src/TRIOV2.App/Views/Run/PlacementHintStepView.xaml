@@ -1,0 +1,189 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.PlacementHintStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters"
+             x:Name="Root">
+
+    <!--
+        09 擺放提示（DataContext = PlacementHintStepViewModel）
+        09 總覽：整個平台的放置區塊（上排 4 格、下排 2 格），點區塊可直接看該項提示
+        10～10.5：左側平台圖標示目前區塊，右側提示卡（X 回總覽；10.4 顯示 PCR 試劑架）
+        逐項切換使用底部列的 Back／Next；Skip 僅在總覽顯示
+        區塊示意圖為暫定，待正式機構圖提供後換成圖片
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- 平台區塊：總覽時為一般樣式；逐項提示時目前區塊加粗藍框、其他淡化 -->
+            <DataTemplate x:Key="ZoneTemplate">
+                <Button Margin="8" Cursor="Hand"
+                        Command="{Binding DataContext.SelectZoneCommand, ElementName=Root}"
+                        CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Title}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="12" BorderThickness="2" Padding="12"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <Grid>
+                                    <TextBlock Text="{Binding Code}" FontSize="16"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" TextAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsActive}" Value="True"/>
+                                        <Condition Binding="{Binding DataContext.IsHintOpen, ElementName=Root}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Bd" Property="BorderThickness" Value="4"/>
+                                </MultiDataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </DataTemplate>
+
+            <ItemsPanelTemplate x:Key="OneRowPanel">
+                <UniformGrid Rows="1"/>
+            </ItemsPanelTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.ColumnSpan="2" FontSize="18" Margin="0,0,0,8" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="{Binding [Run.Hint.Overview], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+        <!-- ═══ 平台總覽 ═══ -->
+        <Border Grid.Row="1" CornerRadius="16" BorderThickness="2" Padding="8"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderDarkBrush}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <ItemsControl ItemsSource="{Binding TopZones}" ItemTemplate="{StaticResource ZoneTemplate}"
+                              ItemsPanel="{StaticResource OneRowPanel}"/>
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding BottomZones}" ItemTemplate="{StaticResource ZoneTemplate}"
+                              ItemsPanel="{StaticResource OneRowPanel}"/>
+            </Grid>
+        </Border>
+
+        <!-- ═══ 10～10.5 提示卡 ═══ -->
+        <Border Grid.Row="1" Grid.Column="1" Width="500" Margin="24,0,0,0"
+                Visibility="{Binding IsHintOpen, Converter={StaticResource BoolToVis}}"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource PrimaryBlueBrush}" BorderThickness="3"
+                CornerRadius="16" Padding="24,16">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top">
+                    <TextBlock Text="{Binding HintProgressText}" FontSize="16" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <Button Width="56" Height="56" HorizontalAlignment="Right" Cursor="Hand"
+                            Command="{Binding CloseHintCommand}"
+                            AutomationProperties.AutomationId="BtnCloseHint"
+                            AutomationProperties.Name="{Binding [Common.Close], Source={x:Static svc:LocalizationService.Instance}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="12" BorderThickness="2"
+                                        Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderDarkBrush}">
+                                    <TextBlock Text="✕" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+
+                <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentHint.Title}" FontSize="26" FontWeight="Bold"
+                           TextWrapping="Wrap" Margin="0,4,0,8"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentHint.Detail}" FontSize="20"
+                           TextWrapping="Wrap" Margin="0,0,0,12"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                <!-- 10.4 PCR 試劑架 -->
+                <ItemsControl ItemsSource="{Binding RackColumnsList}"
+                              Visibility="{Binding CurrentHint.ShowRack, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="4,0" CornerRadius="10" BorderThickness="2" Padding="8,6"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="16" HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ItemsControl ItemsSource="{Binding Wells}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Height="34">
+                                                    <Ellipse Width="22" Height="22" StrokeThickness="2" Margin="0,0,8,0">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}"/>
+                                                                <Setter Property="Fill" Value="Transparent"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsUsed}" Value="True">
+                                                                        <Setter Property="Stroke" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                                                        <Setter Property="Fill" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <TextBlock Text="{Binding Label}" FontSize="16" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

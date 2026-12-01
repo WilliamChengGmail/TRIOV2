@@ -30,6 +30,14 @@ public abstract class RunStepViewModel : ViewModelBase
     /// <summary>「下一步」按鈕文字的多語系鍵值（最後一步可改為 Start 等）</summary>
     public virtual string NextTextKey => "Common.Next";
 
+    /// <summary>
+    /// 「略過」按鈕文字的多語系鍵值；null 表示本步驟不提供略過（例如 09 可 Skip 直接到 11）。
+    /// </summary>
+    public virtual string? SkipTextKey => null;
+
+    /// <summary>按下 Skip 時呼叫，回傳 false 代表留在本步驟</summary>
+    public virtual Task<bool> OnSkipAsync() => Task.FromResult(true);
+
     /// <summary>是否顯示「上一步」按鈕（執行中步驟不允許返回）</summary>
     public virtual bool CanGoBack => true;
 

@@ -37,6 +37,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
         NextCommand = new AsyncRelayCommand(_ => GoNextAsync(), _ => CurrentStep.CanGoNext && !_isExiting);
         BackCommand = new AsyncRelayCommand(_ => GoBackAsync(), _ => CurrentStep.CanGoBack && _currentIndex > 0 && !_isExiting);
+        SkipCommand = new AsyncRelayCommand(_ => SkipAsync(), _ => CurrentStep.SkipTextKey is not null && !_isExiting);
         HomeCommand = new RelayCommand(_ => HomeRequested?.Invoke(this, EventArgs.Empty), _ => CurrentStep.CanGoHome && !_isExiting);
         ToggleHepaCommand = new AsyncRelayCommand(_ => ToggleHepaAsync(), _ => !_isHepaBusy && !_isExiting);
         ToggleCoolingCommand = new AsyncRelayCommand(_ => ToggleCoolingAsync(), _ => !_isCoolingBusy && !_isExiting);
@@ -65,6 +66,9 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
     public string NextText => _loc[CurrentStep.NextTextKey];
 
+    public bool ShowSkip => CurrentStep.SkipTextKey is not null;
+    public string SkipText => CurrentStep.SkipTextKey is { } key ? _loc[key] : string.Empty;
+
     public bool ShowBack => CurrentStep.CanGoBack && _currentIndex > 0;
     public bool ShowHome => CurrentStep.CanGoHome;
 
@@ -75,6 +79,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
 
     public ICommand NextCommand { get; }
     public ICommand BackCommand { get; }
+    public ICommand SkipCommand { get; }
     public ICommand HomeCommand { get; }
     public ICommand ToggleHepaCommand { get; }
     public ICommand ToggleCoolingCommand { get; }
@@ -117,6 +122,14 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         MoveTo(_currentIndex - 1);
     }
 
+    private async Task SkipAsync()
+    {
+        var step = CurrentStep;
+        if (step.SkipTextKey is null || _currentIndex >= Steps.Count - 1) return;
+        if (!await step.OnSkipAsync()) return;
+        MoveTo(_currentIndex + 1);
+    }
+
     /// <summary>由 RunWizardPage 呼叫，讓各步驟可以顯示對話框與觸控鍵盤</summary>
     public void AttachDialogs(IRunDialogs dialogs)
     {
@@ -139,6 +152,8 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
     private void RaiseStepState()
     {
         OnPropertyChanged(nameof(NextText));
+        OnPropertyChanged(nameof(ShowSkip));
+        OnPropertyChanged(nameof(SkipText));
         OnPropertyChanged(nameof(ShowBack));
         OnPropertyChanged(nameof(ShowHome));
         CommandManager.InvalidateRequerySuggested();
@@ -226,6 +241,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(StepTitle));
         OnPropertyChanged(nameof(StepProgress));
         OnPropertyChanged(nameof(NextText));
+        OnPropertyChanged(nameof(SkipText));
     }
 
     public void Dispose()

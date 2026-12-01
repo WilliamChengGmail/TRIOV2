@@ -37,6 +37,9 @@
         <DataTemplate DataType="{x:Type run:BufferVolumeStepViewModel}">
             <steps:BufferVolumeStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:PlacementHintStepViewModel}">
+            <steps:PlacementHintStepView/>
+        </DataTemplate>
 
         <!-- 尚未實作的步驟 -->
         <DataTemplate DataType="{x:Type run:PlaceholderStepViewModel}">
@@ -166,6 +169,10 @@
                         Command="{Binding BackCommand}"
                         Visibility="{Binding ShowBack, Converter={StaticResource BoolToVis}}"
                         Content="{Binding [Common.Back], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Style="{StaticResource RunSecondaryButton}" HorizontalAlignment="Center"
+                        Command="{Binding SkipCommand}"
+                        Visibility="{Binding ShowSkip, Converter={StaticResource BoolToVis}}"
+                        Content="{Binding SkipText}"/>
                 <Button Style="{StaticResource RunPrimaryButton}" HorizontalAlignment="Right"
                         Command="{Binding NextCommand}"
                         Content="{Binding NextText}"/>

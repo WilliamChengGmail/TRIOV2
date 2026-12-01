@@ -1093,6 +1093,55 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Off",
             "Off", "關閉", "关闭", "オフ"));
 
+        // ── 09 擺放提示／10～10.5 逐項提示 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Skip",
+            "Skip", "略過", "跳过", "スキップ"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Overview",
+            "Place each item in its area. Tap Next for step-by-step hints, or Skip if already placed.",
+            "請將各項耗材放到對應區塊。按「下一步」逐項查看提示；已放好可按「略過」。",
+            "请将各项耗材放到对应区块。按“下一步”逐项查看提示；已放好可按“跳过”。",
+            "各消耗品を対応するエリアに配置してください。「次へ」で順番にガイドを表示、配置済みなら「スキップ」。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.ExtractionStrip",
+            "Extraction Strip", "萃取條", "提取条", "抽出ストリップ"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.ExtractionReagent",
+            "Extraction Reagent", "萃取試劑", "提取试剂", "抽出試薬"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.Quantitation",
+            "Quantitation", "定量", "定量", "定量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.Tips",
+            "96 Filtered Tips", "96 濾芯吸頭", "96 滤芯吸头", "96 フィルターチップ"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.PcrReagents",
+            "PCR Reagents", "PCR 試劑", "PCR 试剂", "PCR 試薬"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Zone.PcrPlate",
+            "PCR Plate", "PCR 盤", "PCR 板", "PCR プレート"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.ExtractionStrip",
+            "Place {0} extraction strips in order of odd number.",
+            "依奇數順序放置 {0} 條萃取條。",
+            "按奇数顺序放置 {0} 条提取条。",
+            "抽出ストリップ {0} 本を奇数順に配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.OddOrder",
+            "Place in order of odd number.", "依奇數順序放置。", "按奇数顺序放置。", "奇数順に配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Quantitation",
+            "Place the quantification reagents and assay tubes.",
+            "放置定量試劑與檢測管。",
+            "放置定量试剂与检测管。",
+            "定量試薬とアッセイチューブを配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Tips",
+            "Place a full rack of 96 filtered tips.",
+            "放置一整盒 96 濾芯吸頭。",
+            "放置一整盒 96 滤芯吸头。",
+            "96 フィルターチップをラックごと配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.PcrReagents",
+            "Place your PCR reagents as shown.",
+            "依下圖位置放置 PCR 試劑。",
+            "按下图位置放置 PCR 试剂。",
+            "図の位置に PCR 試薬を配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.PcrPlate",
+            "Place the PCR plate.", "放置 PCR 盤。", "放置 PCR 板。", "PCR プレートを配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.PcrPlateId",
+            "Place PCR plate {0}.", "放置 PCR 盤 {0}。", "放置 PCR 板 {0}。", "PCR プレート {0} を配置してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Hint.Column",
+            "Column {0}", "第 {0} 行", "第 {0} 列", "{0} 列目"));
+
         return seeds;
     }
 
