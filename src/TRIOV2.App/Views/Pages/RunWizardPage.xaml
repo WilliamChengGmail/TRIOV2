@@ -24,7 +24,8 @@
             <Setter Property="Height" Value="64"/>
             <Setter Property="FontSize" Value="22"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="White"/>
+            <!-- TextInverse：淺色主題為白字、深色主題為深藍字，兩者在 PrimaryBlue 上都 ≥ 4.5:1 -->
+            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
