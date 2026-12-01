@@ -36,7 +36,7 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         _loc.PropertyChanged += OnLanguageChanged;
 
         NextCommand = new AsyncRelayCommand(_ => GoNextAsync(), _ => CurrentStep.CanGoNext && !_isExiting);
-        BackCommand = new RelayCommand(_ => GoBack(), _ => CurrentStep.CanGoBack && _currentIndex > 0 && !_isExiting);
+        BackCommand = new AsyncRelayCommand(_ => GoBackAsync(), _ => CurrentStep.CanGoBack && _currentIndex > 0 && !_isExiting);
         HomeCommand = new RelayCommand(_ => HomeRequested?.Invoke(this, EventArgs.Empty), _ => CurrentStep.CanGoHome && !_isExiting);
         ToggleHepaCommand = new AsyncRelayCommand(_ => ToggleHepaAsync(), _ => !_isHepaBusy && !_isExiting);
         ToggleCoolingCommand = new AsyncRelayCommand(_ => ToggleCoolingAsync(), _ => !_isCoolingBusy && !_isExiting);
@@ -110,10 +110,18 @@ public class RunWizardViewModel : ViewModelBase, IDisposable
         MoveTo(_currentIndex + 1);
     }
 
-    private void GoBack()
+    private async Task GoBackAsync()
     {
         if (_currentIndex == 0 || !CurrentStep.CanGoBack) return;
+        if (!await CurrentStep.OnBackAsync()) return;
         MoveTo(_currentIndex - 1);
+    }
+
+    /// <summary>由 RunWizardPage 呼叫，讓各步驟可以顯示對話框與觸控鍵盤</summary>
+    public void AttachDialogs(IRunDialogs dialogs)
+    {
+        foreach (var step in Steps)
+            step.Dialogs = dialogs;
     }
 
     private void MoveTo(int index)

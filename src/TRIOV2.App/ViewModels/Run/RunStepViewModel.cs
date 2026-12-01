@@ -45,6 +45,15 @@ public abstract class RunStepViewModel : ViewModelBase
     /// </summary>
     public virtual Task<bool> OnNextAsync() => Task.FromResult(true);
 
+    /// <summary>
+    /// 按下 Back 時呼叫（例如 06.1：返回會清除樣本資料，需先確認）。
+    /// 回傳 false 代表留在本步驟。
+    /// </summary>
+    public virtual Task<bool> OnBackAsync() => Task.FromResult(true);
+
+    /// <summary>對話框與觸控鍵盤（由 RunWizardPage 提供，View 載入前為 null）</summary>
+    public IRunDialogs? Dialogs { get; internal set; }
+
     /// <summary>進入本步驟時呼叫（含從後面步驟返回）</summary>
     public virtual void OnEntered() { }
 

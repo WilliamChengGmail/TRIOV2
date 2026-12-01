@@ -1,0 +1,322 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.SampleEntryStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services">
+
+    <!--
+        06 樣本登錄（DataContext = SampleEntryStepViewModel）
+        內容區約 1280×552：
+          第 1 列  PCR 盤 ID（點欄位開鍵盤／掃描／清除）＋ Manual scan 開關
+          第 2 列  操作說明、已選數量、錯誤訊息
+          第 3 列  24 條試劑條，排成 2 列 × 12 欄（每條約 92×190，符合觸控尺寸）
+        07 單一樣本視窗以覆蓋層顯示在本畫面上方
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- 輸入欄位外觀的按鈕（點擊開啟觸控鍵盤或掃描） -->
+            <Style x:Key="FieldButton" TargetType="Button">
+                <Setter Property="Height" Value="56"/>
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="2"
+                                    CornerRadius="10" Padding="16,0">
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 欄位旁的小按鈕（掃描／清除），56×56 以上 -->
+            <Style x:Key="FieldActionButton" TargetType="Button" BasedOn="{StaticResource RunSecondaryButton}">
+                <Setter Property="MinWidth" Value="104"/>
+                <Setter Property="Height" Value="56"/>
+                <Setter Property="FontSize" Value="18"/>
+                <Setter Property="Margin" Value="12,0,0,0"/>
+            </Style>
+
+            <!-- S／E 標記圓點：Tag=True 表示已有 ID -->
+            <Style x:Key="IdBadge" TargetType="Border">
+                <Setter Property="Width" Value="40"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="CornerRadius" Value="20"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Opacity" Value="0.45"/>
+                <Setter Property="Margin" Value="0,6,0,0"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                        <Setter Property="Opacity" Value="1"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- S／E 標記文字：標記填色時改用反白字 -->
+            <Style x:Key="IdBadgeText" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid Margin="40,4,40,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ═══ 第 1 列：PCR 盤 ID ＋ Manual scan ═══ -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="360"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,0,16,0"
+                           Text="{Binding [Run.Sample.PcrPlateId], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+                <Button Grid.Column="1" Style="{StaticResource FieldButton}"
+                        Command="{Binding EditPlateIdCommand}"
+                        AutomationProperties.Name="PcrPlateIdField">
+                    <TextBlock Text="{Binding PcrPlateId, TargetNullValue='—'}" TextTrimming="CharacterEllipsis"/>
+                </Button>
+
+                <Button Grid.Column="2" Style="{StaticResource FieldActionButton}"
+                        Command="{Binding ScanPlateIdCommand}"
+                        Content="{Binding [Run.Sample.Scan], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Grid.Column="3" Style="{StaticResource FieldActionButton}"
+                        Command="{Binding ClearPlateIdCommand}"
+                        Content="{Binding [Run.Sample.Clear], Source={x:Static svc:LocalizationService.Instance}}"/>
+
+                <!-- Manual scan 開關 -->
+                <Button Grid.Column="5" Command="{Binding ToggleManualScanCommand}" Height="56" Cursor="Hand"
+                        AutomationProperties.Name="ManualScanToggle">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" Padding="8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border x:Name="Track" Width="64" Height="36" CornerRadius="18"
+                                            Background="{DynamicResource BorderDarkBrush}">
+                                        <Ellipse x:Name="Knob" Width="28" Height="28" Fill="White"
+                                                 HorizontalAlignment="Left" Margin="4,0"/>
+                                    </Border>
+                                    <TextBlock Margin="12,0,0,0" FontSize="20" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               Text="{Binding [Run.Sample.ManualScan], Source={x:Static svc:LocalizationService.Instance}}"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsManualScan}" Value="True">
+                                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+
+            <!-- ═══ 第 2 列：說明、數量、錯誤 ═══ -->
+            <Grid Grid.Row="1" Margin="0,16,0,12">
+                <TextBlock Text="{Binding HintText}" FontSize="18"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="18" Margin="0,0,24,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding SelectedCountText}" FontSize="18" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ═══ 第 3 列：24 條試劑條 ═══ -->
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding Slots}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="2" Columns="12"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding TapCommand}" Margin="4" Cursor="Hand"
+                                AutomationProperties.Name="{Binding Position, StringFormat='Strip{0}'}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" CornerRadius="12" BorderThickness="2"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource TextMutedBrush}">
+                                        <Grid Margin="4,8">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock x:Name="Num" Text="{Binding Position}" FontSize="24" FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <Border Style="{StaticResource IdBadge}" Tag="{Binding HasSampleId}">
+                                                    <TextBlock Text="S" FontSize="18" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Style="{StaticResource IdBadgeText}"/>
+                                                </Border>
+                                                <Border Style="{StaticResource IdBadge}" Tag="{Binding HasElutionId}">
+                                                    <TextBlock Text="E" FontSize="18" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Style="{StaticResource IdBadgeText}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="2" Text="{Binding SampleId}" FontSize="16"
+                                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
+                                            <Setter TargetName="Num" Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+
+        <!-- ═══ 07 單一樣本視窗 ═══ -->
+        <Grid Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="#99000000"/>
+            <Border Width="760" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource PrimaryBlueBrush}" BorderThickness="2"
+                    CornerRadius="16" Padding="32,24">
+                <StackPanel>
+                    <TextBlock Text="{Binding EditorTitle}" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,20"/>
+
+                    <!-- Sample ID：點欄位開鍵盤，或掃描 -->
+                    <TextBlock Text="{Binding [Run.Sample.SampleId], Source={x:Static svc:LocalizationService.Instance}}"
+                               FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource FieldButton}" Command="{Binding EditSampleIdCommand}"
+                                AutomationProperties.Name="SampleIdField">
+                            <TextBlock Text="{Binding EditSampleId, TargetNullValue='—'}" TextTrimming="CharacterEllipsis"/>
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource FieldActionButton}"
+                                Command="{Binding ScanSampleIdCommand}"
+                                AutomationProperties.Name="ScanSampleId"
+                                Content="{Binding [Run.Sample.Scan], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <Button Grid.Column="2" Style="{StaticResource FieldActionButton}"
+                                Command="{Binding ClearSampleIdCommand}"
+                                Content="{Binding [Run.Sample.Delete], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </Grid>
+
+                    <!-- Elution ID：只能掃描（線框圖 06 便利貼第 8 點） -->
+                    <TextBlock FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8">
+                        <Run Text="{Binding [Run.Sample.ElutionId], Source={x:Static svc:LocalizationService.Instance}, Mode=OneWay}"/>
+                        <Run Text="{Binding [Run.Sample.ElutionScanOnly], Source={x:Static svc:LocalizationService.Instance}, Mode=OneWay}"
+                             FontSize="16"/>
+                    </TextBlock>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Height="56" CornerRadius="10" BorderThickness="2" Padding="16,0"
+                                BorderBrush="{DynamicResource BorderDarkBrush}"
+                                Background="{DynamicResource PanelBackgroundBrush}">
+                            <TextBlock Text="{Binding EditElutionId, TargetNullValue='—'}" FontSize="20"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                        <Button Grid.Column="1" Style="{StaticResource FieldActionButton}"
+                                Command="{Binding ScanElutionIdCommand}"
+                                AutomationProperties.Name="ScanElutionId"
+                                Content="{Binding [Run.Sample.Scan], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <Button Grid.Column="2" Style="{StaticResource FieldActionButton}"
+                                Command="{Binding ClearElutionIdCommand}"
+                                Content="{Binding [Run.Sample.Delete], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </Grid>
+
+                    <TextBlock Text="{Binding EditorError}" FontSize="18" FontWeight="SemiBold" MinHeight="28"
+                               Foreground="{DynamicResource ErrorRedBrush}" Margin="0,4,0,12"/>
+
+                    <!-- 移除樣本（已選取時）／取消／確定 -->
+                    <Grid>
+                        <Button Style="{StaticResource RunSecondaryButton}" HorizontalAlignment="Left" MinWidth="180"
+                                Command="{Binding RemoveSampleCommand}"
+                                Visibility="{Binding CanRemoveEditing, Converter={StaticResource BoolToVis}}"
+                                Foreground="{DynamicResource ErrorRedBrush}"
+                                Content="{Binding [Run.Sample.Remove], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource RunSecondaryButton}" MinWidth="160"
+                                    Command="{Binding CancelEditorCommand}"
+                                    Content="{Binding [Common.Cancel], Source={x:Static svc:LocalizationService.Instance}}"/>
+                            <Button Style="{StaticResource RunPrimaryButton}" MinWidth="160" Margin="16,0,0,0"
+                                    Command="{Binding SubmitEditorCommand}"
+                                    Content="{Binding [Common.Confirm], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

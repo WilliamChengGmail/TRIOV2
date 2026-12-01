@@ -89,7 +89,7 @@ public sealed class ScanKitStepViewModel : RunStepViewModel
         StatusMessage = _loc["Run.ScanKit.Scanning"];
         try
         {
-            var raw = await _scanner.ScanAsync();
+            var raw = await _scanner.ScanAsync(ScanTarget.Kit);
             if (string.IsNullOrWhiteSpace(raw))
             {
                 ShowError(_loc["Run.ScanKit.ScanFailed"]);

@@ -1013,6 +1013,56 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Run", "ScanKit.AutoHepa",
             "HEPA turns on automatically", "選取後自動開啟 HEPA", "选取后自动开启 HEPA", "選択すると HEPA が自動でオン"));
 
+        // 06 樣本登錄／07 單一樣本視窗
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.PcrPlateId",
+            "PCR Plate ID", "PCR 盤 ID", "PCR 板 ID", "PCR プレート ID"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.Scan",
+            "Scan", "掃描", "扫描", "スキャン"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.Clear",
+            "Clear", "清除", "清除", "クリア"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.Delete",
+            "Delete", "刪除", "删除", "削除"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.ManualScan",
+            "Manual scan", "手動掃描", "手动扫描", "手動スキャン"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.HintQuick",
+            "Tap a strip to add or remove a sample.", "點試劑條加入或移除樣本。",
+            "点试剂条加入或移除样本。", "ストリップをタップしてサンプルを追加／削除します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.HintManual",
+            "Tap a strip to enter its Sample ID and Elution ID.", "點試劑條輸入 Sample ID 與 Elution ID。",
+            "点试剂条输入 Sample ID 与 Elution ID。", "ストリップをタップして Sample ID と Elution ID を入力します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.SelectedCount",
+            "{0} / {1} samples", "已選 {0} / {1} 個樣本", "已选 {0} / {1} 个样本", "{0} / {1} サンプル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.MaxReached",
+            "Up to {0} samples for this program.", "此程式最多 {0} 個樣本。",
+            "此程序最多 {0} 个样本。", "このプログラムは最大 {0} サンプルです。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.EditorTitle",
+            "Sample {0}", "樣本 {0}", "样本 {0}", "サンプル {0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.SampleId",
+            "Sample ID", "Sample ID", "Sample ID", "Sample ID"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.ElutionId",
+            "Elution tube ID", "Elution tube ID", "Elution tube ID", "Elution tube ID"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.ElutionScanOnly",
+            "  (scan only)", "（僅可掃描）", "（仅可扫描）", "（スキャンのみ）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.Remove",
+            "Remove sample", "移除樣本", "移除样本", "サンプルを削除"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.DuplicateId",
+            "{0} is already used by another sample.", "{0} 已用於其他樣本。",
+            "{0} 已用于其他样本。", "{0} は別のサンプルで使用されています。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.BackWarning.Title",
+            "Warning", "警告", "警告", "警告"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.BackWarning.Message",
+            "Returning to the previous screen will erase all sample information.\nDo you want to proceed?",
+            "返回上一步會清除所有樣本資料。\n確定要繼續嗎？",
+            "返回上一步会清除所有样本资料。\n确定要继续吗？",
+            "前の画面に戻るとすべてのサンプル情報が消去されます。\n続行しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.DeselectWarning.Title",
+            "Warning", "警告", "警告", "警告"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Sample.DeselectWarning.Message",
+            "Deselecting the sample will erase all scanned ID information.\nDo you want to proceed?",
+            "取消選取此樣本會清除已掃描的 ID。\n確定要繼續嗎？",
+            "取消选取此样本会清除已扫描的 ID。\n确定要继续吗？",
+            "このサンプルの選択を解除すると、スキャン済みの ID が消去されます。\n続行しますか？"));
+
         return seeds;
     }
 

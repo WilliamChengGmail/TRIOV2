@@ -20,14 +20,14 @@ public static class RunStepCatalog
     public static List<RunStepViewModel> Build(RunSession session, RunServices services)
     {
         return session.ProgramType == RunProgramType.Custom
-            ? BuildCustom(session)
+            ? BuildCustom(session, services)
             : BuildIntelliPlex(session, services);
     }
 
     private static List<RunStepViewModel> BuildIntelliPlex(RunSession s, RunServices sv) => new()
     {
         new ScanKitStepViewModel(s, sv.Environment, sv.Scanner),
-        P(s, "06",   "Run.Step.SampleEntry"),
+        new SampleEntryStepViewModel(s, sv.Scanner),
         P(s, "07.2", "Run.Step.SampleConfirm"),
         P(s, "08",   "Run.Step.BufferVolume"),
         P(s, "09",   "Run.Step.PlacementHint"),
@@ -38,12 +38,12 @@ public static class RunStepCatalog
         P(s, "15",   "Run.Step.Running", nextTextKey: "Run.Done", canGoBack: false, canGoHome: false),
     };
 
-    private static List<RunStepViewModel> BuildCustom(RunSession s) => new()
+    private static List<RunStepViewModel> BuildCustom(RunSession s, RunServices sv) => new()
     {
         P(s, "18",   "Run.Step.SavedPrograms"),
         P(s, "19",   "Run.Step.PcrPlateSetup"),
         P(s, "20",   "Run.Step.CustomAssay"),
-        P(s, "06",   "Run.Step.SampleEntry"),
+        new SampleEntryStepViewModel(s, sv.Scanner),
         P(s, "07.2", "Run.Step.SampleConfirm"),
         P(s, "21",   "Run.Step.PlateLayout"),
         P(s, "22",   "Run.Step.BufferVolume"),

@@ -28,6 +28,9 @@
         <DataTemplate DataType="{x:Type run:ScanKitStepViewModel}">
             <steps:ScanKitStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:SampleEntryStepViewModel}">
+            <steps:SampleEntryStepView/>
+        </DataTemplate>
 
         <!-- 尚未實作的步驟 -->
         <DataTemplate DataType="{x:Type run:PlaceholderStepViewModel}">
@@ -165,5 +168,8 @@
 
         <!-- ═══ 共用使用者選單（流程中不顯示 Home，改用步驟列的 Home 以便先確認） ═══ -->
         <controls:UserMenuControl x:Name="UserMenu" Grid.RowSpan="4" ShowHomeButton="False"/>
+
+        <!-- ═══ 觸控鍵盤（步驟內的 ID 輸入共用，蓋在步驟視窗之上） ═══ -->
+        <controls:TouchKeyboardOverlay x:Name="TouchKeyboard" Grid.RowSpan="4"/>
     </Grid>
 </UserControl>

@@ -13,7 +13,7 @@ namespace TRIO2026.App.Views.Pages;
 /// 確保上一次的實驗設定不會殘留。
 /// 對話框（回首頁確認、硬體錯誤）在此處理，步驟邏輯在 ViewModel。
 /// </summary>
-public partial class RunWizardPage : UserControl
+public partial class RunWizardPage : UserControl, IRunDialogs
 {
     private readonly RunWizardViewModel _viewModel;
     private readonly OverlayDialog _dialog;
@@ -36,8 +36,24 @@ public partial class RunWizardPage : UserControl
         _viewModel.HomeRequested += OnHomeRequested;
         _viewModel.HardwareSwitchFailed += OnHardwareSwitchFailed;
         _viewModel.Exited += OnExited;
+        _viewModel.AttachDialogs(this);
 
         Unloaded += OnUnloaded;
+    }
+
+    // ═══════ IRunDialogs ═══════
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
+        => _dialog.ShowConfirmAsync(title, message, confirmText, cancelText, OverlayDialogIcon.Warning);
+
+    public Task<string?> InputTextAsync(string title, string initialText)
+    {
+        var tcs = new TaskCompletionSource<string?>();
+        TouchKeyboard.Show(false, initialText,
+            result => tcs.TrySetResult(result),
+            () => tcs.TrySetResult(null),
+            title);
+        return tcs.Task;
     }
 
     /// <summary>流程結束（完成或回首頁），由 AppShell 導回主選單</summary>

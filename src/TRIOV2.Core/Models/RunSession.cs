@@ -53,6 +53,24 @@ public class RunSession
 
     /// <summary>已選取的樣本數</summary>
     public int SelectedSampleCount => Samples.Count(s => s.IsSelected);
+
+    /// <summary>
+    /// 本次最多可選的樣本數。IntelliPlex 為 24；
+    /// Custom 由 19 PCR plate setup 的 Samples 數量決定（線框圖 06 便利貼第 7 點）。
+    /// </summary>
+    public int MaxSampleCount { get; set; } = SamplePositionCount;
+
+    /// <summary>清除所有樣本與 PCR 盤 ID（06.1 返回上一步時）</summary>
+    public void ClearSamples()
+    {
+        PcrPlateId = null;
+        foreach (var s in Samples)
+        {
+            s.IsSelected = false;
+            s.SampleId = null;
+            s.ElutionTubeId = null;
+        }
+    }
 }
 
 /// <summary>
