@@ -16,6 +16,50 @@ namespace TRIO2026.Data.Migrations.AppMainDb
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
 
+            modelBuilder.Entity("TRIO2026.Core.Entities.SavedProgram", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UpdatedAt")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slot")
+                        .IsUnique();
+
+                    b.ToTable("SavedProgram", (string)null);
+                });
+
             modelBuilder.Entity("TRIO2026.Core.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -33,6 +77,12 @@ namespace TRIO2026.Data.Migrations.AppMainDb
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeletedBy")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Department")
@@ -58,6 +108,9 @@ namespace TRIO2026.Data.Migrations.AppMainDb
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IsDeleted")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("LanguagePreference")

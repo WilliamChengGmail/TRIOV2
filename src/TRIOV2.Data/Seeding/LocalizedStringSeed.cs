@@ -1292,6 +1292,34 @@ public static class LocalizedStringSeed
             "按“完成”会关闭冷却与 HEPA 并回到主画面。",
             "「完了」を押すと冷却と HEPA をオフにしてメインメニューに戻ります。"));
 
+        // ── 18 已儲存程式清單 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.Instruction",
+            "Select a saved program to load its settings, or tap Next to create a new program. Sample entry is not saved.",
+            "選擇已儲存的程式以帶入設定，或直接按「下一步」建立新程式。樣本登錄資料不會儲存。",
+            "选择已保存的程序以带入设置，或直接按“下一步”建立新程序。样本登录数据不会保存。",
+            "保存済みプログラムを選んで設定を読み込むか、「次へ」で新しいプログラムを作成します。サンプル登録は保存されません。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.Slot",
+            "Saved Program {0}", "已儲存程式 {0}", "已保存程序 {0}", "保存プログラム {0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.Empty",
+            "Empty", "（空）", "（空）", "（空き）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.SavedAt",
+            "Saved {0}", "儲存於 {0}", "保存于 {0}", "保存日時 {0}"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.Selected",
+            "Selected: {0}. Its settings will be filled in on the next pages for you to confirm.",
+            "已選擇：{0}，後續頁面會帶入其設定，請逐頁確認。",
+            "已选择：{0}，后续页面会带入其设置，请逐页确认。",
+            "選択中：{0}。次の画面以降に設定が反映されます。各画面で確認してください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.NewProgram",
+            "No program selected: a new program will be created.",
+            "未選擇程式：將建立新程式。",
+            "未选择程序：将建立新程序。",
+            "プログラム未選択：新しいプログラムを作成します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Saved.LoadFailed",
+            "Could not load saved programs. You can still create a new program.",
+            "無法讀取已儲存的程式，仍可建立新程式。",
+            "无法读取已保存的程序，仍可建立新程序。",
+            "保存済みプログラムを読み込めませんでした。新しいプログラムは作成できます。"));
+
         return seeds;
     }
 

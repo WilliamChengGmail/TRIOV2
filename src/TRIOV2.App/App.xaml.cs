@@ -219,6 +219,7 @@ public partial class App : Application
             services.AddSingleton<IBarcodeScannerService, MockBarcodeScannerService>();
             services.AddSingleton<IDeckInspectionService, MockDeckInspectionService>();
             services.AddSingleton<IRunExecutionService, MockRunExecutionService>();
+            services.AddSingleton<ISavedProgramStore, SavedProgramStore>();
             services.AddSingleton<LocalizationService>();
             services.AddSingleton<EventLogService>();
             services.AddSingleton<EventLogArchiveService>();

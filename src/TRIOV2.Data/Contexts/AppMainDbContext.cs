@@ -20,6 +20,9 @@ public class AppMainDbContext : DbContext
 
     public DbSet<User> Users { get; set; } = null!;
 
+    /// <summary>已儲存的 Custom program（線框圖 18）</summary>
+    public DbSet<SavedProgram> SavedPrograms { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -54,6 +57,19 @@ public class AppMainDbContext : DbContext
             entity.HasIndex(e => e.EmployeeId);
             entity.HasIndex(e => e.RoleLevel);
             entity.HasIndex(e => e.IsActive);
+        });
+
+        modelBuilder.Entity<SavedProgram>(entity =>
+        {
+            entity.ToTable("SavedProgram");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.SettingsJson).IsRequired();
+            entity.Property(e => e.CreatedAt).IsRequired().HasMaxLength(32);
+            entity.Property(e => e.CreatedBy).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.UpdatedAt).HasMaxLength(32);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(64);
+            entity.HasIndex(e => e.Slot).IsUnique();
         });
     }
 }

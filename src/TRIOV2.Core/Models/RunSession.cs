@@ -30,6 +30,20 @@ public class RunSession
     /// <summary>建立時間</summary>
     public DateTime CreatedAt { get; }
 
+    // ── 18 已儲存程式（Custom） ──
+
+    /// <summary>從 18 選取的已儲存程式槽位；null 代表建立新程式</summary>
+    public int? SavedProgramSlot { get; set; }
+
+    /// <summary>選取的已儲存程式名稱（顯示用）</summary>
+    public string? SavedProgramName { get; set; }
+
+    /// <summary>
+    /// Custom 設定（19～21 編輯）。選取已儲存程式時以其內容帶入，
+    /// 使用者在各頁仍需確認（18 便利貼第 3 點）。
+    /// </summary>
+    public CustomProgramSettings CustomSettings { get; set; } = new();
+
     // ── 05 套組 ──
 
     /// <summary>萃取套組（例如 83015 FFPE DNA/RNA）與批號</summary>

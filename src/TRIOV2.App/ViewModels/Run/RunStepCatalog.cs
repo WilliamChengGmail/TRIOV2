@@ -9,7 +9,8 @@ public sealed record RunServices(
     IEnvironmentControlService Environment,
     IBarcodeScannerService Scanner,
     IDeckInspectionService Inspection,
-    IRunExecutionService Execution);
+    IRunExecutionService Execution,
+    ISavedProgramStore SavedPrograms);
 
 /// <summary>
 /// 依流程類型建立步驟清單（對應 ref_doc 線框圖的畫面順序）。
@@ -42,7 +43,7 @@ public static class RunStepCatalog
 
     private static List<RunStepViewModel> BuildCustom(RunSession s, RunServices sv) => new()
     {
-        P(s, "18",   "Run.Step.SavedPrograms"),
+        new SavedProgramsStepViewModel(s, sv.SavedPrograms),
         P(s, "19",   "Run.Step.PcrPlateSetup"),
         P(s, "20",   "Run.Step.CustomAssay"),
         new SampleEntryStepViewModel(s, sv.Scanner),

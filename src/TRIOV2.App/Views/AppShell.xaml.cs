@@ -331,7 +331,8 @@ public partial class AppShell : Window
             _serviceProvider.GetRequiredService<IEnvironmentControlService>(),
             _serviceProvider.GetRequiredService<IBarcodeScannerService>(),
             _serviceProvider.GetRequiredService<IDeckInspectionService>(),
-            _serviceProvider.GetRequiredService<IRunExecutionService>());
+            _serviceProvider.GetRequiredService<IRunExecutionService>(),
+            _serviceProvider.GetRequiredService<ISavedProgramStore>());
         var vm = new ViewModels.Run.RunWizardViewModel(programType, services);
         var page = new RunWizardPage(vm, _sessionService, DialogOverlay, LoginOverlayHost,
             _authService, _tokenService, _systemSettings);
