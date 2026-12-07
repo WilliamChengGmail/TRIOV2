@@ -48,16 +48,21 @@ public sealed class DeviceProfile
         ? $"{OsName} ({OsVersion})"
         : OsName;
 
+    /// <summary>
+    /// 設備分組鍵：只用硬體身分 (裝置名稱、CPU 型號、已安裝記憶體)。
+    /// 不納入作業系統名稱：記錄器讀取的 WMI Caption 會依執行帳號的顯示語言本地化
+    /// (例如「Windows 10 专业版」與「Windows 10 Pro」)，同一台機器切換語言後會被誤拆成兩台。
+    /// </summary>
     public string ComputeDeviceKey()
     {
         if (HasRefTxt && !string.Equals(MachineName, "未知設備", StringComparison.OrdinalIgnoreCase))
         {
-            return $"REF|{MachineName}|{CpuModel}|{MemoryInstalledGb:0.#}|{OsName}";
+            return $"REF|{MachineName}|{CpuModel}|{MemoryInstalledGb:0.#}";
         }
 
         if (HasRefTxt)
         {
-            return $"HW|{CpuModel}|{MemoryInstalledGb:0.#}|{OsName}";
+            return $"HW|{CpuModel}|{MemoryInstalledGb:0.#}";
         }
 
         return $"NOREF|{MemoryInstalledGb:0.#}GB";
