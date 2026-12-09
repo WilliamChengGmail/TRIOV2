@@ -133,6 +133,8 @@ public sealed class SampleEntryStepViewModel : RunStepViewModel
 
     public override void OnEntered()
     {
+        // 上次離開前的錯誤訊息（例如超過 19 設定的樣本上限）不再適用
+        StatusMessage = null;
         foreach (var slot in Slots) slot.Refresh();
         OnPropertyChanged(nameof(PcrPlateId));
         OnPropertyChanged(nameof(HintText));

@@ -1320,6 +1320,43 @@ public static class LocalizedStringSeed
             "无法读取已保存的程序，仍可建立新程序。",
             "保存済みプログラムを読み込めませんでした。新しいプログラムは作成できます。"));
 
+        // ── 19 PCR plate setup／19.1 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.CustomPcr",
+            "Custom PCR Reaction", "Custom PCR 反應", "Custom PCR 反应", "カスタム PCR 反応"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.CustomPcrHint",
+            "Clear to skip Custom PCR and tap Next.", "不做 Custom PCR 請取消勾選後按「下一步」。",
+            "不做 Custom PCR 请取消勾选后按“下一步”。", "カスタム PCR を行わない場合はチェックを外して「次へ」。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.PositiveControl",
+            "Positive Control", "陽性對照", "阳性对照", "陽性コントロール"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.NegativeControl",
+            "Negative Control", "陰性對照", "阴性对照", "陰性コントロール"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.Samples",
+            "Samples", "樣本", "样本", "サンプル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.Mastermixes",
+            "Mastermixes / Sample", "Mastermix／樣本", "Mastermix／样本", "マスターミックス／サンプル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.Load",
+            "Load", "排列方式", "排列方式", "配置方法"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.AutoFill",
+            "Auto Fill", "自動排列", "自动排列", "自動配置"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.ManualLoad",
+            "Manual Load", "手動排列", "手动排列", "手動配置"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.Capacity",
+            "Wells needed {0} / available {1}", "需要 {0} 孔／可用 {1} 孔", "需要 {0} 孔／可用 {1} 孔", "必要 {0} ウェル／使用可能 {1} ウェル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.InsufficientTitle",
+            "Insufficient well capacity", "孔位不足", "孔位不足", "ウェル数不足"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.InsufficientMessage",
+            "This setup needs {0} wells, but only {1} are available after reserving 24 wells for diluent. Reduce the counts and try again.",
+            "此設定需要 {0} 孔，扣除 diluent 的 24 孔後只剩 {1} 孔可用，請減少數量後再試。",
+            "此设置需要 {0} 孔，扣除 diluent 的 24 孔后只剩 {1} 孔可用，请减少数量后再试。",
+            "この設定には {0} ウェルが必要ですが、希釈液用の 24 ウェルを除くと {1} ウェルしかありません。数を減らしてください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.ClearSamplesTitle",
+            "Sample count changed", "樣本數已變更", "样本数已变更", "サンプル数の変更"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Pcr.ClearSamplesMessage",
+            "{0} samples are already entered, more than the new limit of {1}. Continuing will clear all entered samples.",
+            "已登錄 {0} 個樣本，超過新上限 {1} 個。繼續將清除所有已登錄的樣本。",
+            "已登录 {0} 个样本，超过新上限 {1} 个。继续将清除所有已登录的样本。",
+            "すでに {0} 件のサンプルが登録されており、新しい上限 {1} 件を超えています。続行すると登録済みサンプルがすべて消去されます。"));
+
         return seeds;
     }
 

@@ -44,7 +44,7 @@ public static class RunStepCatalog
     private static List<RunStepViewModel> BuildCustom(RunSession s, RunServices sv) => new()
     {
         new SavedProgramsStepViewModel(s, sv.SavedPrograms),
-        P(s, "19",   "Run.Step.PcrPlateSetup"),
+        new PcrPlateSetupStepViewModel(s),
         P(s, "20",   "Run.Step.CustomAssay"),
         new SampleEntryStepViewModel(s, sv.Scanner),
         new SampleConfirmStepViewModel(s),

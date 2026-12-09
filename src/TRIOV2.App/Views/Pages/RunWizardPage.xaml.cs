@@ -46,6 +46,9 @@ public partial class RunWizardPage : UserControl, IRunDialogs
     public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
         => _dialog.ShowConfirmAsync(title, message, confirmText, cancelText, OverlayDialogIcon.Warning);
 
+    public Task AlertAsync(string title, string message, string okText)
+        => _dialog.ShowAsync(title, message, okText, OverlayDialogIcon.Warning);
+
     public Task<string?> InputTextAsync(string title, string initialText)
     {
         var tcs = new TaskCompletionSource<string?>();
