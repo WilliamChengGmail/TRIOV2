@@ -1390,6 +1390,36 @@ public static class LocalizedStringSeed
             "每个样本需要 {0} µL 洗脱液，但套组只洗脱 {1} µL。请减少定量体积、NanoDrop、PCR 样本体积或 Mastermix 数。",
             "サンプルあたり {0} µL の溶出液が必要ですが、キットの溶出量は {1} µL です。定量量、NanoDrop、PCR サンプル量または Mastermix 数を減らしてください。"));
 
+        // ── 21 PCR plate setup（Auto-fill） ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.Orientation",
+            "Sample Orientation", "樣本排列方向", "样本排列方向", "サンプルの並び方向"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.Vertical",
+            "Vertical", "縱向（Vertical）", "纵向（Vertical）", "縦（Vertical）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.Horizontal",
+            "Horizontal", "橫向（Horizontal）", "横向（Horizontal）", "横（Horizontal）"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.Legend",
+            "Corresponding Mastermix color", "對應 Mastermix 顏色", "对应 Mastermix 颜色", "対応する Mastermix の色"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.LabelHint",
+            "S = Sample, N = Negative control, P = Positive control, D = Diluent",
+            "S＝樣本、N＝陰性對照、P＝陽性對照、D＝Diluent",
+            "S＝样本、N＝阴性对照、P＝阳性对照、D＝Diluent",
+            "S＝サンプル、N＝陰性コントロール、P＝陽性コントロール、D＝Diluent"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.Summary",
+            "Sample {0} · NC {1} · PC {2} · Diluent {3} wells",
+            "樣本 {0}、NC {1}、PC {2}、Diluent {3} 孔",
+            "样本 {0}、NC {1}、PC {2}、Diluent {3} 孔",
+            "サンプル {0}・NC {1}・PC {2}・Diluent {3} ウェル"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.NoCustomPcr",
+            "Custom PCR is not selected in PCR plate setup, so no plate layout is needed. Tap Confirm to continue.",
+            "PCR plate setup 未選擇 Custom PCR，不需排列 PCR 盤，請按「確認」繼續。",
+            "PCR plate setup 未选择 Custom PCR，不需排列 PCR 板，请按“确认”继续。",
+            "PCR plate setup で Custom PCR が未選択のため、プレート配置は不要です。「確認」で続行します。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Layout.ManualPending",
+            "Manual Load (screens 23/24) is not available yet. The auto-fill layout is shown for now.",
+            "手動排列（畫面 23／24）尚未提供，暫以自動排列顯示。",
+            "手动排列（画面 23／24）尚未提供，暂以自动排列显示。",
+            "手動配置（画面 23／24）はまだ使用できません。暫定で自動配置を表示しています。"));
+
         return seeds;
     }
 

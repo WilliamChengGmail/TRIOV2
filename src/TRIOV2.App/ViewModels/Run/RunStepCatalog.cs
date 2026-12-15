@@ -48,7 +48,7 @@ public static class RunStepCatalog
         new CustomAssayStepViewModel(s, sv.Environment, sv.Scanner),
         new SampleEntryStepViewModel(s, sv.Scanner),
         new SampleConfirmStepViewModel(s),
-        P(s, "21",   "Run.Step.PlateLayout"),
+        new PlateLayoutStepViewModel(s),
         P(s, "22",   "Run.Step.BufferVolume"),
         new PlacementHintStepViewModel(s),
         new ProgramInfoStepViewModel(s),

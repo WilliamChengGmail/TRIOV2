@@ -115,6 +115,19 @@ public class PcrPlateSetup
     public int MastermixesPerSample { get; set; } = 1;
 
     public PcrLoadMode LoadMode { get; set; } = PcrLoadMode.AutoFill;
+
+    /// <summary>21 Auto-fill 的樣本排列方向（預設 Vertical）</summary>
+    public PlateOrientation Orientation { get; set; } = PlateOrientation.Vertical;
+}
+
+/// <summary>21 樣本排列方向</summary>
+public enum PlateOrientation
+{
+    /// <summary>縱向：A1→H1→A2…（逐行往下）</summary>
+    Vertical,
+
+    /// <summary>橫向：A1→A12→B1…（逐列往右）</summary>
+    Horizontal
 }
 
 /// <summary>

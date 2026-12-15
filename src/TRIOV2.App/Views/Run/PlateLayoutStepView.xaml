@@ -1,0 +1,236 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.PlateLayoutStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters"
+             xmlns:core="clr-namespace:TRIO2026.Core.Models;assembly=TRIOV2.Core">
+
+    <!--
+        21 PCR plate setup — Auto-fill（DataContext = PlateLayoutStepViewModel）
+        左：Sample Orientation（Vertical／Horizontal，高 60）、Mastermix 顏色圖例、孔數摘要
+        右：96 孔盤（每孔 42 × 42），孔內標示 S1／N1／P1／D，底色為對應 Mastermix
+        Mastermix 色票為固定色（淺／深色主題皆搭配深色字），Control 加粗外框
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- Mastermix 色票（暫定，待配合儀器端顯示確認） -->
+            <SolidColorBrush x:Key="Mm1Brush" Color="#7EB6FF"/>
+            <SolidColorBrush x:Key="Mm2Brush" Color="#FFC56B"/>
+            <SolidColorBrush x:Key="Mm3Brush" Color="#7FD8A6"/>
+            <SolidColorBrush x:Key="Mm4Brush" Color="#D2A8FF"/>
+            <SolidColorBrush x:Key="MmTextBrush" Color="#1A1A1A"/>
+
+            <!-- 分段按鈕：Tag=True 為目前選取 -->
+            <Style x:Key="SegmentButton" TargetType="Button">
+                <Setter Property="Height" Value="60"/>
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="Margin" Value="0,0,0,8"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="12" BorderThickness="2"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Tag" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 色塊：依 Mastermix 編號上色 -->
+            <Style x:Key="MmSwatch" TargetType="Border">
+                <Setter Property="Background" Value="Transparent"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Mastermix}" Value="1">
+                        <Setter Property="Background" Value="{StaticResource Mm1Brush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Mastermix}" Value="2">
+                        <Setter Property="Background" Value="{StaticResource Mm2Brush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Mastermix}" Value="3">
+                        <Setter Property="Background" Value="{StaticResource Mm3Brush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Mastermix}" Value="4">
+                        <Setter Property="Background" Value="{StaticResource Mm4Brush}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══ 左：方向、圖例、摘要 ═══ -->
+        <StackPanel>
+            <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,0,0,8"
+                       Text="{Binding [Run.Layout.Orientation], Source={x:Static svc:LocalizationService.Instance}}"/>
+            <Button Command="{Binding SetOrientationCommand}" CommandParameter="Vertical"
+                    AutomationProperties.AutomationId="BtnVertical"
+                    Content="{Binding [Run.Layout.Vertical], Source={x:Static svc:LocalizationService.Instance}}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                        <Setter Property="Tag" Value="True"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsHorizontal}" Value="True">
+                                <Setter Property="Tag" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Command="{Binding SetOrientationCommand}" CommandParameter="Horizontal"
+                    AutomationProperties.AutomationId="BtnHorizontal"
+                    Content="{Binding [Run.Layout.Horizontal], Source={x:Static svc:LocalizationService.Instance}}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                        <Setter Property="Tag" Value="False"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsHorizontal}" Value="True">
+                                <Setter Property="Tag" Value="True"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+
+            <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,12,0,8"
+                       Text="{Binding [Run.Layout.Legend], Source={x:Static svc:LocalizationService.Instance}}"/>
+            <ItemsControl ItemsSource="{Binding Legend}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Border Width="28" Height="28" CornerRadius="14" Style="{StaticResource MmSwatch}"/>
+                            <TextBlock Text="{Binding Title}" FontSize="18" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock FontSize="16" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding [Run.Layout.LabelHint], Source={x:Static svc:LocalizationService.Instance}}"/>
+            <TextBlock Text="{Binding SummaryText}" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+            <!-- 未做 Custom PCR／Manual Load 提示 -->
+            <TextBlock FontSize="16" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding [Run.Layout.NoCustomPcr], Source={x:Static svc:LocalizationService.Instance}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCustomPcr}" Value="False">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock FontSize="16" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Foreground="{DynamicResource ErrorRedBrush}"
+                       Visibility="{Binding IsManualLoad, Converter={StaticResource BoolToVis}}"
+                       Text="{Binding [Run.Layout.ManualPending], Source={x:Static svc:LocalizationService.Instance}}"/>
+        </StackPanel>
+
+        <!-- ═══ 右：96 孔盤 ═══ -->
+        <Border Grid.Column="2" CornerRadius="16" BorderThickness="2" Padding="16,12"
+                VerticalAlignment="Top" HorizontalAlignment="Left"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderDarkBrush}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="28"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 行號 1～12 -->
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding ColumnLabels}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Width="46" FontSize="16" TextAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 列號 A～H -->
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding RowLabels}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Height="46" FontSize="16" Padding="0,12,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 孔 -->
+                <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Wells}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="8" Columns="12"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Well" Width="42" Height="42" Margin="2" CornerRadius="21"
+                                    BorderThickness="1.5" BorderBrush="{DynamicResource BorderDarkBrush}"
+                                    Style="{StaticResource MmSwatch}"
+                                    AutomationProperties.Name="{Binding AccessibleName}">
+                                <TextBlock x:Name="Text" Text="{Binding Label}" FontSize="14" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{StaticResource MmTextBrush}"/>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsControl}" Value="True">
+                                    <Setter TargetName="Well" Property="BorderThickness" Value="3.5"/>
+                                    <Setter TargetName="Well" Property="BorderBrush" Value="{StaticResource MmTextBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:PlateWellKind.Diluent}">
+                                    <Setter TargetName="Well" Property="Background" Value="{DynamicResource PanelBackgroundBrush}"/>
+                                    <Setter TargetName="Well" Property="BorderBrush" Value="{DynamicResource TextMutedBrush}"/>
+                                    <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                    <Setter TargetName="Text" Property="FontWeight" Value="Normal"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
