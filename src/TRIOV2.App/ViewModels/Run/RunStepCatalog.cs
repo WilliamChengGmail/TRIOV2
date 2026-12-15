@@ -45,7 +45,7 @@ public static class RunStepCatalog
     {
         new SavedProgramsStepViewModel(s, sv.SavedPrograms),
         new PcrPlateSetupStepViewModel(s),
-        P(s, "20",   "Run.Step.CustomAssay"),
+        new CustomAssayStepViewModel(s, sv.Environment, sv.Scanner),
         new SampleEntryStepViewModel(s, sv.Scanner),
         new SampleConfirmStepViewModel(s),
         P(s, "21",   "Run.Step.PlateLayout"),

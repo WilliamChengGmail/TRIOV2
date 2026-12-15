@@ -58,6 +58,9 @@
         <DataTemplate DataType="{x:Type run:SavedProgramsStepViewModel}">
             <steps:SavedProgramsStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:CustomAssayStepViewModel}">
+            <steps:CustomAssayStepView/>
+        </DataTemplate>
         <DataTemplate DataType="{x:Type run:PcrPlateSetupStepViewModel}">
             <steps:PcrPlateSetupStepView/>
         </DataTemplate>

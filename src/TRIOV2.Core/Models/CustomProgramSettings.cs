@@ -13,6 +13,72 @@ public class CustomProgramSettings
 
     /// <summary>19 PCR plate setup</summary>
     public PcrPlateSetup PcrSetup { get; set; } = new();
+
+    /// <summary>20 Custom assay assignment</summary>
+    public CustomAssaySettings Assay { get; set; } = new();
+}
+
+/// <summary>
+/// 20 Custom assay assignment。
+/// 線框圖 20：選擇萃取流程（掃描或下拉）、BR／HS 定量與體積、NanoDrop；
+/// 做 Custom PCR（19）時另輸入核酸量、PCR 樣本體積與 Mastermix 體積。
+/// PCR 欄位的範圍與預設值為暫定，待正式規格確認。
+/// </summary>
+public class CustomAssaySettings
+{
+    public const int MinNucleicAcidNg = 1;
+    public const int MaxNucleicAcidNg = 200;
+    public const int MinPcrSampleVolumeUl = 1;
+    public const int MaxPcrSampleVolumeUl = 20;
+    public const int MinMastermixVolumeUl = 5;
+    public const int MaxMastermixVolumeUl = 50;
+
+    /// <summary>每個樣本可選的定量體積 µL（線框圖 20：2 µL／5 µL）</summary>
+    public static IReadOnlyList<int> QuantificationVolumes { get; } = new[] { 2, 5 };
+
+    /// <summary>NanoDrop 每次量測用量 µL（暫定）</summary>
+    public const int NanoDropVolumeUl = 2;
+
+    /// <summary>萃取套組產品編碼（只存編碼；批號每次由掃描帶入）</summary>
+    public string? ExtractionKitCode { get; set; }
+
+    /// <summary>定量方式：Broad Range／High Sensitivity 二選一</summary>
+    public QuantificationMode QuantificationMode { get; set; } = QuantificationMode.BroadRange;
+
+    /// <summary>每個樣本的定量體積 µL（2 或 5）</summary>
+    public int QuantificationVolumeUl { get; set; } = 2;
+
+    /// <summary>是否做 NanoDrop 量測</summary>
+    public bool NanoDropEnabled { get; set; }
+
+    // ── PCR（19 確定做 Custom PCR 時才使用） ──
+
+    /// <summary>Total nucleic acid input（ng）</summary>
+    public int NucleicAcidInputNg { get; set; } = 10;
+
+    /// <summary>每個反應的 PCR 樣本體積 µL</summary>
+    public int PcrSampleVolumeUl { get; set; } = 5;
+
+    /// <summary>每個反應的 Mastermix 體積 µL</summary>
+    public int MastermixVolumeUl { get; set; } = 15;
+}
+
+/// <summary>
+/// 20 的溶出液體積檢查（20 便利貼邏輯 4：檢查體積是否足夠，不足顯示 20.1）。
+///
+/// 暫定：每個樣本需要的溶出液 = 定量體積 + NanoDrop 用量（有勾選時）
+///   + Custom PCR 時 PCR 樣本體積 × 每個樣本的 Mastermix 數；
+/// 需 ≤ 萃取套組的溶出體積。套組未定義溶出體積時不檢查。
+/// </summary>
+public static class ElutionVolumeCheck
+{
+    public static int RequiredUl(CustomAssaySettings assay, PcrPlateSetup pcr)
+        => assay.QuantificationVolumeUl
+           + (assay.NanoDropEnabled ? CustomAssaySettings.NanoDropVolumeUl : 0)
+           + (pcr.CustomPcrEnabled ? assay.PcrSampleVolumeUl * pcr.MastermixesPerSample : 0);
+
+    public static bool IsSufficient(CustomAssaySettings assay, PcrPlateSetup pcr, int? elutionVolumeUl)
+        => elutionVolumeUl is not int available || RequiredUl(assay, pcr) <= available;
 }
 
 /// <summary>PCR 盤排列方式（19 Load）</summary>

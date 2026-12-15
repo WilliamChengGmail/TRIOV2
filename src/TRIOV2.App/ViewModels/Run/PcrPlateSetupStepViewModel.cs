@@ -139,16 +139,27 @@ public sealed class CounterViewModel : ViewModelBase
     private int _value;
     private bool _isEnabled = true;
 
-    public CounterViewModel(string titleKey, int min, int max, Action changed)
+    public CounterViewModel(string titleKey, int min, int max, Action changed, int step = 1, string? unit = null)
     {
         TitleKey = titleKey;
         Min = min;
         Max = max;
+        Step = step;
+        Unit = unit;
         _changed = changed;
         _value = min;
-        DecreaseCommand = new RelayCommand(_ => Set(Value - 1), _ => IsEnabled && Value > Min);
-        IncreaseCommand = new RelayCommand(_ => Set(Value + 1), _ => IsEnabled && Value < Max);
+        DecreaseCommand = new RelayCommand(_ => Set(Value - Step), _ => IsEnabled && Value > Min);
+        IncreaseCommand = new RelayCommand(_ => Set(Value + Step), _ => IsEnabled && Value < Max);
     }
+
+    /// <summary>每按一次增減的量</summary>
+    public int Step { get; }
+
+    /// <summary>單位（例如 "µL"、"ng"），null 表示無單位</summary>
+    public string? Unit { get; }
+
+    /// <summary>數值與單位，例如「5 µL」</summary>
+    public string ValueText => Unit is null ? Value.ToString() : $"{Value} {Unit}";
 
     public string TitleKey { get; }
     public string Title => LocalizationService.Instance[TitleKey];
@@ -158,7 +169,10 @@ public sealed class CounterViewModel : ViewModelBase
     public int Value
     {
         get => _value;
-        private set => SetProperty(ref _value, value);
+        private set
+        {
+            if (SetProperty(ref _value, value)) OnPropertyChanged(nameof(ValueText));
+        }
     }
 
     public bool IsEnabled

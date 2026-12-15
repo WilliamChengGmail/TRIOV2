@@ -1,0 +1,402 @@
+<UserControl x:Class="TRIO2026.App.Views.Run.CustomAssayStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services"
+             xmlns:conv="clr-namespace:TRIO2026.App.Converters"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             x:Name="Root">
+
+    <!--
+        20 Custom assay assignment（DataContext = CustomAssayStepViewModel）
+        左：萃取套組（下拉改為觸控卡片，也可用底部 Scan 掃描）、定量 BR／HS 與 2／5 µL、NanoDrop、HEPA
+        右：萃取樣本體積／溶出體積、PCR（19 做 Custom PCR 才開啟）、Cooling、溶出液體積檢查
+        觸控尺寸：分段按鈕與勾選列高 60，−／+ 56 × 56
+    -->
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Run/RunStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderDarkBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="CornerRadius" Value="16"/>
+                <Setter Property="Padding" Value="20,14"/>
+            </Style>
+
+            <Style x:Key="Label" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            </Style>
+
+            <!-- 分段按鈕：Tag=True 為目前選取 -->
+            <Style x:Key="SegmentButton" TargetType="Button">
+                <Setter Property="Height" Value="60"/>
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="12" BorderThickness="2" Margin="0,0,8,0"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Tag" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 勾選列（NanoDrop／HEPA／Cooling）：Tag=True 為開啟，Content 為標題 -->
+            <Style x:Key="ToggleRow" TargetType="Button">
+                <Setter Property="Height" Value="60"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="12" BorderThickness="2" Padding="16,0"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border x:Name="Box" Width="32" Height="32" CornerRadius="8" BorderThickness="3"
+                                            BorderBrush="{DynamicResource BorderDarkBrush}" Background="Transparent">
+                                        <TextBlock x:Name="Tick" Text="✓" FontSize="20" FontWeight="Bold" Visibility="Collapsed"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                    <ContentPresenter Margin="14,0,0,0" VerticalAlignment="Center"
+                                                      TextElement.FontSize="20" TextElement.FontWeight="SemiBold"
+                                                      TextElement.Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <!-- Tag 綁定 bool：觸發值須為 Boolean（字串 "True" 不會相等） -->
+                                <Trigger Property="Tag">
+                                    <Trigger.Value>
+                                        <sys:Boolean>True</sys:Boolean>
+                                    </Trigger.Value>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                    <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- −／+ 方形按鈕 -->
+            <Style x:Key="StepButton" TargetType="Button">
+                <Setter Property="Width" Value="56"/>
+                <Setter Property="Height" Value="56"/>
+                <Setter Property="FontSize" Value="28"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="12" BorderThickness="2"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderDarkBrush}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- PCR 數值：標題 + [−] 數值 [+] -->
+            <DataTemplate x:Key="CounterTemplate">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="Title" Text="{Binding Title}" FontSize="18" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <Button Grid.Column="1" Style="{StaticResource StepButton}" Content="−"
+                            Command="{Binding DecreaseCommand}"
+                            AutomationProperties.Name="{Binding Title, StringFormat={}{0} −}"/>
+                    <TextBlock x:Name="Val" Grid.Column="2" Text="{Binding ValueText}" FontSize="22" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <Button Grid.Column="3" Style="{StaticResource StepButton}" Content="+"
+                            Command="{Binding IncreaseCommand}"
+                            AutomationProperties.Name="{Binding Title, StringFormat={}{0} +}"/>
+                </Grid>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                        <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                        <Setter TargetName="Val" Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="20"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══ 左 ═══ -->
+        <StackPanel>
+            <!-- 萃取套組 -->
+            <Grid Margin="0,0,0,6">
+                <TextBlock Style="{StaticResource RunSectionTitle}"
+                           Text="{Binding [Run.ScanKit.Extraction], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Text="{Binding LotText}" FontSize="16" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ExtractionKits}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Height="72" Margin="0,0,8,0" Cursor="Hand"
+                                Command="{Binding DataContext.SelectKitCommand, ElementName=Root}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Code}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" CornerRadius="12" BorderThickness="2" Padding="10,4"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource BorderDarkBrush}">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Code}" FontSize="18" FontWeight="Bold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="16" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="4"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding StatusMessage}" FontSize="16" Margin="0,6,0,0" MinHeight="22" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBlueBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- 定量 -->
+            <TextBlock Style="{StaticResource RunSectionTitle}" Margin="0,6,0,6"
+                       Text="{Binding [Run.Buffer.Quantification], Source={x:Static svc:LocalizationService.Instance}}"/>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Command="{Binding SetQuantModeCommand}" CommandParameter="BR"
+                        AutomationProperties.AutomationId="BtnBroadRange"
+                        Content="{Binding [Run.Buffer.BroadRange], Source={x:Static svc:LocalizationService.Instance}}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                            <Setter Property="Tag" Value="True"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHighSensitivity}" Value="True">
+                                    <Setter Property="Tag" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Grid.Column="1" Command="{Binding SetQuantModeCommand}" CommandParameter="HS"
+                        AutomationProperties.AutomationId="BtnHighSensitivity"
+                        Content="{Binding [Run.Buffer.HighSensitivity], Source={x:Static svc:LocalizationService.Instance}}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                            <Setter Property="Tag" Value="False"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHighSensitivity}" Value="True">
+                                    <Setter Property="Tag" Value="True"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock FontSize="18" VerticalAlignment="Center" Margin="0,0,14,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           Text="{Binding [Run.Assay.Volume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Grid.Column="1" Command="{Binding SetQuantVolumeCommand}" CommandParameter="2"
+                        AutomationProperties.AutomationId="BtnQuant2" Content="2 µL">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                            <Setter Property="Tag" Value="True"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsVolume5}" Value="True">
+                                    <Setter Property="Tag" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Grid.Column="2" Command="{Binding SetQuantVolumeCommand}" CommandParameter="5"
+                        AutomationProperties.AutomationId="BtnQuant5" Content="5 µL">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+                            <Setter Property="Tag" Value="False"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsVolume5}" Value="True">
+                                    <Setter Property="Tag" Value="True"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+
+            <!-- NanoDrop／HEPA -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Style="{StaticResource ToggleRow}" Margin="0,0,8,0" Tag="{Binding IsNanoDropEnabled}"
+                        Command="{Binding ToggleNanoDropCommand}"
+                        AutomationProperties.AutomationId="BtnNanoDrop" Content="NanoDrop"/>
+                <Button Grid.Column="1" Style="{StaticResource ToggleRow}" Margin="0,0,8,0" Tag="{Binding IsHepaOn}"
+                        Command="{Binding ToggleHepaCommand}"
+                        AutomationProperties.AutomationId="BtnAssayHepa"
+                        Content="{Binding [Run.Hepa], Source={x:Static svc:LocalizationService.Instance}}"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- ═══ 右 ═══ -->
+        <DockPanel Grid.Column="2">
+            <!-- 萃取體積 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Run.Info.ExtractionVolume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Text="{Binding ExtractionSampleVolumeText}" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Run.Info.ElutionVolume], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Text="{Binding ElutionVolumeText}" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 溶出液體積檢查 -->
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding VolumeCheckText}" FontSize="18" FontWeight="SemiBold"
+                       Margin="4,10,0,0" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsVolumeSufficient}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- PCR -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Style="{StaticResource RunSectionTitle}" Text="PCR"/>
+                        <TextBlock FontSize="16" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Text="{Binding [Run.Assay.PcrDisabled], Source={x:Static svc:LocalizationService.Instance}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomPcr}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <ContentControl Content="{Binding NucleicAcidInput}" ContentTemplate="{StaticResource CounterTemplate}" Focusable="False"/>
+                    <ContentControl Content="{Binding PcrSampleVolume}" ContentTemplate="{StaticResource CounterTemplate}" Focusable="False"/>
+                    <ContentControl Content="{Binding MastermixVolume}" ContentTemplate="{StaticResource CounterTemplate}" Focusable="False"/>
+                    <Button Style="{StaticResource ToggleRow}" Margin="0,4,0,0" Tag="{Binding IsCoolingOn}"
+                            Command="{Binding ToggleCoolingCommand}"
+                            AutomationProperties.AutomationId="BtnAssayCooling"
+                            Content="{Binding [Run.Cooling], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </StackPanel>
+            </Border>
+        </DockPanel>
+    </Grid>
+</UserControl>

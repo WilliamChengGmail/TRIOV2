@@ -1357,6 +1357,39 @@ public static class LocalizedStringSeed
             "已登录 {0} 个样本，超过新上限 {1} 个。继续将清除所有已登录的样本。",
             "すでに {0} 件のサンプルが登録されており、新しい上限 {1} 件を超えています。続行すると登録済みサンプルがすべて消去されます。"));
 
+        // ── 20 Custom assay assignment／20.1 溶出液不足 ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.Volume",
+            "Volume", "體積", "体积", "容量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.NucleicAcidInput",
+            "Total Nucleic Acid Input", "核酸總量", "核酸总量", "核酸総量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.PcrSampleVolume",
+            "PCR Sample Volume", "PCR 樣本體積", "PCR 样本体积", "PCR サンプル量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.MastermixVolume",
+            "Mastermix Volume", "Mastermix 體積", "Mastermix 体积", "Mastermix 量"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.PcrDisabled",
+            "Custom PCR not selected in PCR plate setup", "PCR plate setup 未選擇 Custom PCR",
+            "PCR plate setup 未选择 Custom PCR", "PCR plate setup で Custom PCR が未選択"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.NotExtractionKit",
+            "{0} is not an extraction kit. Please scan an IntelliPrep extraction kit.",
+            "{0} 不是萃取套組，請掃描 IntelliPrep 萃取套組。",
+            "{0} 不是提取套组，请扫描 IntelliPrep 提取套组。",
+            "{0} は抽出キットではありません。IntelliPrep 抽出キットをスキャンしてください。"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.VolumeCheck",
+            "Elution needed per sample: {0} µL / kit elution: {1} µL",
+            "每個樣本需要溶出液 {0} µL／套組溶出體積 {1} µL",
+            "每个样本需要洗脱液 {0} µL／套组洗脱体积 {1} µL",
+            "サンプルあたりの必要溶出液 {0} µL／キット溶出量 {1} µL"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.VolumeRequired",
+            "Elution needed per sample: {0} µL", "每個樣本需要溶出液 {0} µL",
+            "每个样本需要洗脱液 {0} µL", "サンプルあたりの必要溶出液 {0} µL"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.InsufficientTitle",
+            "Insufficient elution sample volume", "溶出樣本體積不足", "洗脱样本体积不足", "溶出サンプル量が不足しています"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Assay.InsufficientMessage",
+            "Each sample needs {0} µL of elution, but the kit elutes only {1} µL. Reduce the quantification volume, NanoDrop, PCR sample volume or mastermix count.",
+            "每個樣本需要 {0} µL 溶出液，但套組只溶出 {1} µL。請減少定量體積、NanoDrop、PCR 樣本體積或 Mastermix 數。",
+            "每个样本需要 {0} µL 洗脱液，但套组只洗脱 {1} µL。请减少定量体积、NanoDrop、PCR 样本体积或 Mastermix 数。",
+            "サンプルあたり {0} µL の溶出液が必要ですが、キットの溶出量は {1} µL です。定量量、NanoDrop、PCR サンプル量または Mastermix 数を減らしてください。"));
+
         return seeds;
     }
 
