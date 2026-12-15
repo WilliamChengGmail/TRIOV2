@@ -64,6 +64,9 @@
         <DataTemplate DataType="{x:Type run:PlateLayoutStepViewModel}">
             <steps:PlateLayoutStepView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type run:CustomBufferVolumeStepViewModel}">
+            <steps:CustomBufferVolumeStepView/>
+        </DataTemplate>
         <DataTemplate DataType="{x:Type run:PcrPlateSetupStepViewModel}">
             <steps:PcrPlateSetupStepView/>
         </DataTemplate>

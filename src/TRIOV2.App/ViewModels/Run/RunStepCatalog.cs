@@ -49,7 +49,7 @@ public static class RunStepCatalog
         new SampleEntryStepViewModel(s, sv.Scanner),
         new SampleConfirmStepViewModel(s),
         new PlateLayoutStepViewModel(s),
-        P(s, "22",   "Run.Step.BufferVolume"),
+        new CustomBufferVolumeStepViewModel(s, sv.Environment),
         new PlacementHintStepViewModel(s),
         new ProgramInfoStepViewModel(s),
         new DeepTubeStepViewModel(s),

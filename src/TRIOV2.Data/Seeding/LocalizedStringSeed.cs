@@ -1420,6 +1420,25 @@ public static class LocalizedStringSeed
             "手动排列（画面 23／24）尚未提供，暂以自动排列显示。",
             "手動配置（画面 23／24）はまだ使用できません。暫定で自動配置を表示しています。"));
 
+        // ── 22 緩衝液用量提醒（Custom） ──
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.NanoDrop",
+            "NanoDrop", "NanoDrop", "NanoDrop", "NanoDrop"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.NanoDropBlank",
+            "Blank", "Blank", "Blank", "ブランク"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.NotUsed",
+            "Not used", "未使用", "未使用", "使用しない"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.PcrSetup",
+            "Custom PCR setup", "Custom PCR 試劑", "Custom PCR 试剂", "Custom PCR 試薬"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.Container",
+            "Container", "容器", "容器", "容器"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.EluteSample",
+            "Each elute sample", "每個溶出樣本", "每个洗脱样本", "溶出サンプルごと"));
+        seeds.AddRange(CreateGroup(ref id, "Run", "Buffer.NoCustomPcr",
+            "Custom PCR is not selected, so no PCR reagents are needed.",
+            "未選擇 Custom PCR，不需準備 PCR 試劑。",
+            "未选择 Custom PCR，不需准备 PCR 试剂。",
+            "Custom PCR が未選択のため、PCR 試薬は不要です。"));
+
         return seeds;
     }
 

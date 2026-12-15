@@ -11,7 +11,7 @@ namespace TRIO2026.App.ViewModels.Run;
 ///
 /// 線框圖 08：Prepare respective volume for each required buffer as instructed，
 /// 顯示定量方式與各緩衝液用量，以及本次 Cooling／HEPA 狀態（便利貼：確認 quantification 資訊）。
-/// Custom 版（22）另含 NanoDrop 與 Custom PCR setup 表，之後另做。
+/// Custom 版（22）另含 NanoDrop 與 Custom PCR setup 表，見 CustomBufferVolumeStepViewModel。
 /// </summary>
 public sealed class BufferVolumeStepViewModel : RunStepViewModel
 {
