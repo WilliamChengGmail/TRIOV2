@@ -30,15 +30,6 @@ public static class SystemSettingSeed
             // ══════════════════════════════════════
             new()
             {
-                Id = 1,
-                Category = "AccountMgmt",
-                Key = "account_lock_enabled",
-                Value = "0",
-                Description = "是否啟用帳號手動鎖定/解鎖功能（0=按鈕隱藏；1=啟用）",
-                Remark = "✅ 已實作 — AccountManagementPage 控制鎖定/解鎖按鈕可見性"
-            },
-            new()
-            {
                 Id = 2,
                 Category = "AccountMgmt",
                 Key = "user_detail_visible_fields",
@@ -83,66 +74,12 @@ public static class SystemSettingSeed
             // ══════════════════════════════════════
             new()
             {
-                Id = 6,
-                Category = "Auth",
-                Key = "login_required",
-                Value = "0",
-                Description = "是否啟動帳號密碼檢查（0=免登入, 1=需登入）",
-                Remark = "✅ 已實作 — AppShell.cs 讀取決定起始頁面"
-            },
-            new()
-            {
                 Id = 7,
                 Category = "Auth",
                 Key = "init_wait_seconds",
                 Value = "2",
                 Description = "Init 畫面等待秒數",
                 Remark = "✅ 已實作 — InitPage.cs 讀取控制倒數秒數"
-            },
-            new()
-            {
-                Id = 8,
-                Category = "Auth",
-                Key = "default_role_level",
-                Value = "1",
-                Description = "免登入時預設角色等級（1=Operator, 2=Service, 3=Admin）",
-                Remark = "✅ 已實作 — AppShell.cs 免登入模式設定 Guest Session"
-            },
-            new()
-            {
-                Id = 9,
-                Category = "Auth",
-                Key = "guest_account_username",
-                Value = "local_operator",
-                Description = "免登入模式專用帳號的 username（對應 main.db User 表）",
-                Remark = "✅ 已實作 — AppShell.cs 免登入模式從 DB 載入此帳號"
-            },
-            new()
-            {
-                Id = 10,
-                Category = "Auth",
-                Key = "guest_account_display_name",
-                Value = "Local Operator",
-                Description = "免登入模式右上角顯示的名稱",
-                Remark = "✅ 已實作 — SessionService + UserMenuControl 讀取顯示"
-            },
-            new()
-            {
-                Id = 37,
-                Category = "Auth",
-                Key = "guest_login_enabled",
-                Value = "0",
-                Description = "是否啟用 Guest 免密碼帳號登入（0=停用, 1=啟用；啟用時 guest 帳號可免密碼登入）",
-                Remark = "✅ 已實作 — LoginViewModel + LoginPage 控制免密碼登入流程"
-            },
-            new()
-            {
-                Id = 38,
-                Category = "Auth",
-                Key = "guest_multilanguage_enabled",
-                Value = "0",
-                Description = "Guest 登入後是否允許切換語系（0=使用預設語系, 1=可切換語系）",
-                Remark = "✅ 已實作 — UserMenuControl 控制 Guest 語系按鈕可見性"
             },
 
             // ══════════════════════════════════════
@@ -201,163 +138,10 @@ public static class SystemSettingSeed
             // ══════════════════════════════════════
             // LoginUI — 登入介面
             // ══════════════════════════════════════
-            new()
-            {
-                Id = 16,
-                Category = "LoginUI",
-                Key = "show_user_dropdown",
-                Value = "0",
-                Description = "登入頁面是否顯示使用者下拉清單（0=停用, 1=啟用）",
-                Remark = "✅ 已實作 — LoginPage 根據此設定切換帳號文字框/下拉選單"
-            },
-            new()
-            {
-                Id = 17,
-                Category = "LoginUI",
-                Key = "remember_password_enabled",
-                Value = "0",
-                Description = "是否允許記住密碼功能（0=停用, 1=啟用）",
-                Remark = "✅ 已實作 — LoginPage/ViewModel 根據此開關控制 CheckBox 與 credentials 存取"
-            },
-            new()
-            {
-                Id = 18,
-                Category = "LoginUI",
-                Key = "max_failed_attempts",
-                Value = "5",
-                Description = "最大連續登入失敗次數（超過後鎖定帳號）",
-                Remark = "✅ 已實作 — AuthService 從 DB 讀取"
-            },
-            new()
-            {
-                Id = 19,
-                Category = "LoginUI",
-                Key = "lockout_minutes",
-                Value = "15",
-                Description = "帳號鎖定持續時間（分鐘）",
-                Remark = "✅ 已實作 — AuthService 從 DB 讀取"
-            },
-            new()
-            {
-                Id = 20,
-                Category = "LoginUI",
-                Key = "session_timeout_minutes",
-                Value = "15",
-                Description = "Session 閒置逾時（分鐘，0=不逾時）",
-                Remark = "✅ 已實作 — IdleTimerService 讀取"
-            },
 
             // ══════════════════════════════════════
             // PasswordPolicy — 密碼原則
             // ══════════════════════════════════════
-            new()
-            {
-                Id = 21,
-                Category = "PasswordPolicy",
-                Key = "enabled",
-                Value = "1",
-                Description = "密碼原則是否啟用（0=不檢查，任何密碼都放行；1=依角色規則驗證）",
-                Remark = "✅ 已實作 — PasswordPolicyService.Validate() 讀取"
-            },
-            new()
-            {
-                Id = 22,
-                Category = "PasswordPolicy",
-                Key = "operator_min_length",
-                Value = "6",
-                Description = "Operator 最短密碼長度",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 23,
-                Category = "PasswordPolicy",
-                Key = "operator_max_length",
-                Value = "20",
-                Description = "Operator 最大密碼長度",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 24,
-                Category = "PasswordPolicy",
-                Key = "operator_require_mixed",
-                Value = "0",
-                Description = "Operator 是否要求英數混合（0=允許純數字 PIN；1=需含英文字母+數字）",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 25,
-                Category = "PasswordPolicy",
-                Key = "operator_require_special",
-                Value = "0",
-                Description = "Operator 是否要求含特殊符號（預設停用）",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 26,
-                Category = "PasswordPolicy",
-                Key = "admin_min_length",
-                Value = "10",
-                Description = "Admin/Service 最短密碼長度",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 27,
-                Category = "PasswordPolicy",
-                Key = "admin_max_length",
-                Value = "64",
-                Description = "Admin/Service 最大密碼長度（BCrypt 72B 安全範圍內，保留 8B 餘裕）",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 28,
-                Category = "PasswordPolicy",
-                Key = "admin_require_upper",
-                Value = "1",
-                Description = "Admin/Service 是否要求含大寫字母",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 29,
-                Category = "PasswordPolicy",
-                Key = "admin_require_lower",
-                Value = "1",
-                Description = "Admin/Service 是否要求含小寫字母",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 30,
-                Category = "PasswordPolicy",
-                Key = "admin_require_digit",
-                Value = "1",
-                Description = "Admin/Service 是否要求含數字",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 31,
-                Category = "PasswordPolicy",
-                Key = "admin_require_special",
-                Value = "0",
-                Description = "Admin/Service 是否要求含特殊符號（預設停用）",
-                Remark = "✅ 已實作 — PasswordPolicyService"
-            },
-            new()
-            {
-                Id = 32,
-                Category = "PasswordPolicy",
-                Key = "numeric_keypad_only",
-                Value = "0",
-                Description = "[密碼格式為數字]僅限動態數字鍵盤輸入密碼（0=停用, 1=啟用；啟用時自動忽略複雜度規則，僅保留長度限制）",
-                Remark = "✅ 已實作 — LoginPage 動態數字鍵盤 + PasswordPolicyService 規則過濾"
-            },
 
             // ══════════════════════════════════════
             // System — 系統全域設定
@@ -541,51 +325,6 @@ public static class SystemSettingSeed
             // ══════════════════════════════════════
             // LoginUI — Session Lock（閒置鎖定）
             // ══════════════════════════════════════
-            new()
-            {
-                Id = 37,
-                Category = "LoginUI",
-                Key = "session_timeout_action",
-                Value = "lock",
-                Description = "Session 超時動作（lock=鎖定畫面 / logout=完整登出）",
-                Remark = "✅ 已實作 — AppShell 讀取控制超時行為"
-            },
-            new()
-            {
-                Id = 38,
-                Category = "LoginUI",
-                Key = "session_timeout_warning_seconds",
-                Value = "60",
-                Description = "鎖定前倒數警告秒數（0=不預警）",
-                Remark = "✅ 已實作 — IdleTimerService 觸發 WarningTriggered"
-            },
-            new()
-            {
-                Id = 39,
-                Category = "LoginUI",
-                Key = "lock_screen_switch_user_enabled",
-                Value = "0",
-                Description = "鎖定畫面是否顯示『Admin 介入』按鈕（0=隱藏, 1=顯示，需 Admin 帳密驗證）",
-                Remark = "✅ 已實作 — LockScreenOverlay 控制按鈕顯示，需 Admin 驗證"
-            },
-            new()
-            {
-                Id = 40,
-                Category = "LoginUI",
-                Key = "session_timeout_countdown_visible",
-                Value = "0",
-                Description = "是否在底部狀態列顯示 Session Timeout 倒數（0=隱藏, 1=顯示）",
-                Remark = "✅ 已實作 — MenuPage / UvPage 底部列倒數顯示"
-            },
-            new()
-            {
-                Id = 41,
-                Category = "LoginUI",
-                Key = "lock_screen_admin_action",
-                Value = "logout",
-                Description = "Admin 鎖定畫面驗證後動作（logout=強制登出回登入頁, unlock=代理解鎖繼續操作）",
-                Remark = "✅ 已實作 — LockScreenOverlay 依此設定決定 Admin 介入後行為"
-            },
 
             // ══════════════════════════════════════
             // UsbSecurity — USB 資安專碟專用

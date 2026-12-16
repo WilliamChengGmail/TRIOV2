@@ -217,80 +217,13 @@ public class SystemSettingService
         => GetLiveString("AppClose", "alt_f4_enabled", "0") == "1";
 
     // ═══════════════════════════════════════
-    // Login UI 設定（轉移自 trio240plus_config.db）
-    // ═══════════════════════════════════════
-
-    /// <summary>登入頁面是否顯示使用者下拉清單</summary>
-    public bool ShowUserDropdown
-        => GetLiveString("LoginUI", "show_user_dropdown", "0") == "1";
-
-    /// <summary>是否允許記住密碼</summary>
-    public bool RememberPasswordEnabled
-        => GetLiveString("LoginUI", "remember_password_enabled", "1") == "1";
-
-    /// <summary>最大連續登入失敗次數</summary>
-    public int MaxFailedAttempts
-        => GetLiveInt("LoginUI", "max_failed_attempts", 5);
-
-    /// <summary>帳號鎖定時間（分鐘）</summary>
-    public int LockoutMinutes
-        => GetLiveInt("LoginUI", "lockout_minutes", 15);
-
-    /// <summary>Session 閒置逾時（分鐘，0=不逾時）</summary>
-    public int SessionTimeoutMinutes
-        => GetLiveInt("LoginUI", "session_timeout_minutes", 15);
-
-    /// <summary>Session 超時動作（lock=鎖定畫面 / logout=完整登出）</summary>
-    public string SessionTimeoutAction
-        => GetLiveString("LoginUI", "session_timeout_action", "lock");
-
-    /// <summary>鎖定前倒數警告秒數（0=不預警）</summary>
-    public int SessionTimeoutWarningSeconds
-        => GetLiveInt("LoginUI", "session_timeout_warning_seconds", 60);
-
-    /// <summary>鎖定畫面是否顯示 Admin 介入按鈕</summary>
-    public bool LockScreenSwitchUserEnabled
-        => GetLiveString("LoginUI", "lock_screen_switch_user_enabled", "0") == "1";
-
-    /// <summary>Admin 鎖定畫面操作：logout=強制登出, unlock=代理解鎖</summary>
-    public string LockScreenAdminAction
-        => GetLiveString("LoginUI", "lock_screen_admin_action", "logout");
-
-    /// <summary>底部狀態列是否顯示 Session Timeout 倒數</summary>
-    public bool SessionTimeoutCountdownVisible
-        => GetLiveString("LoginUI", "session_timeout_countdown_visible", "0") == "1";
-
-    // ═══════════════════════════════════════
     // Auth 設定（轉移自 trio240plus_config.db）
+    // 登入、密碼、鎖定規則依 SRS 已改為程式常數，見 TRIO2026.Core.Security.SecurityPolicy
     // ═══════════════════════════════════════
-
-    /// <summary>是否啟動帳號密碼檢查（預設 false = 免登入）</summary>
-    public bool LoginRequired
-        => GetLiveString("Auth", "login_required", "0") == "1";
 
     /// <summary>Init 畫面等待秒數（預設 2）</summary>
     public int InitWaitSeconds
         => GetLiveInt("Auth", "init_wait_seconds", 2);
-
-    /// <summary>免登入時預設角色等級（預設 1 = Operator）</summary>
-    public int DefaultRoleLevel
-        => GetLiveInt("Auth", "default_role_level", 1);
-
-    /// <summary>免登入帳號的 username（預設 local_operator）</summary>
-    public string GuestAccountUsername
-        => GetLiveString("Auth", "guest_account_username", "local_operator");
-
-    /// <summary>免登入時顯示的名稱（預設 Local Operator）</summary>
-    public string GuestAccountDisplayName
-        => GetLiveString("Auth", "guest_account_display_name", "Local Operator");
-
-    /// <summary>是否啟用 Guest 免密碼帳號登入（預設 false）</summary>
-    public bool GuestLoginEnabled
-        => GetLiveString("Auth", "guest_login_enabled", "0") == "1";
-
-    /// <summary>Guest 登入後是否允許切換語系（預設 false）</summary>
-    public bool GuestMultiLanguageEnabled
-        => GetLiveString("Auth", "guest_multilanguage_enabled", "0") == "1";
 
     // ═══════════════════════════════════════
     // Device 設定
@@ -316,68 +249,8 @@ public class SystemSettingService
     }
 
     // ═══════════════════════════════════════
-    // PasswordPolicy 設定（密碼原則）
-    // ═══════════════════════════════════════
-
-    /// <summary>密碼原則是否啟用</summary>
-    public bool PasswordPolicyEnabled
-        => GetLiveString("PasswordPolicy", "enabled", "1") == "1";
-
-    /// <summary>Operator 最短密碼長度</summary>
-    public int OperatorMinLength
-        => GetLiveInt("PasswordPolicy", "operator_min_length", 6);
-
-    /// <summary>Operator 最大密碼長度</summary>
-    public int OperatorMaxLength
-        => GetLiveInt("PasswordPolicy", "operator_max_length", 20);
-
-    /// <summary>Operator 是否要求英數混合（0=允許純數字）</summary>
-    public bool OperatorRequireMixed
-        => GetLiveString("PasswordPolicy", "operator_require_mixed", "0") == "1";
-
-    /// <summary>Operator 是否要求含特殊符號</summary>
-    public bool OperatorRequireSpecial
-        => GetLiveString("PasswordPolicy", "operator_require_special", "0") == "1";
-
-    /// <summary>Admin/Service 最短密碼長度</summary>
-    public int AdminMinLength
-        => GetLiveInt("PasswordPolicy", "admin_min_length", 10);
-
-    /// <summary>Admin/Service 最大密碼長度</summary>
-    public int AdminMaxLength
-        => GetLiveInt("PasswordPolicy", "admin_max_length", 64);
-
-    /// <summary>Admin/Service 是否要求含大寫字母</summary>
-    public bool AdminRequireUpper
-        => GetLiveString("PasswordPolicy", "admin_require_upper", "1") == "1";
-
-    /// <summary>Admin/Service 是否要求含小寫字母</summary>
-    public bool AdminRequireLower
-        => GetLiveString("PasswordPolicy", "admin_require_lower", "1") == "1";
-
-    /// <summary>Admin/Service 是否要求含數字</summary>
-    public bool AdminRequireDigit
-        => GetLiveString("PasswordPolicy", "admin_require_digit", "1") == "1";
-
-    /// <summary>Admin/Service 是否要求含特殊符號</summary>
-    public bool AdminRequireSpecial
-        => GetLiveString("PasswordPolicy", "admin_require_special", "0") == "1";
-
-    /// <summary>
-    /// 是否啟用「僅限動態數字鍵盤輸入密碼」模式。
-    /// 啟用時：密碼只能透過隨機排列的數字鍵盤輸入，
-    /// 且自動忽略複雜度規則（[使用數字當作密碼]僅保留長度限制）。
-    /// </summary>
-    public bool NumericKeypadOnly
-        => PasswordPolicyEnabled && GetLiveString("PasswordPolicy", "numeric_keypad_only", "0") == "1";
-
-    // ═══════════════════════════════════════
     // AccountMgmt 設定
     // ═══════════════════════════════════════
-
-    /// <summary>是否啟用帳號手動鎖定/解鎖功能（控制 UI 按鈕可見性）</summary>
-    public bool AccountLockEnabled
-        => GetLiveString("AccountMgmt", "account_lock_enabled", "0") == "1";
 
     /// <summary>
     /// 帳號詳細資料要顯示的欄位 key 集合。

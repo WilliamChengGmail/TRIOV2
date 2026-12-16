@@ -189,14 +189,9 @@ public partial class AccountManagementPage : UserControl
                 AddActionButton("✅", loc["AccountMgmt.Enable"], OnEnableClick, "#4CAF50");
         }
 
-        // 鎖定/解鎖（依 DB 設定控制可見性）
-        if (!isSelf && _systemSettings.AccountLockEnabled)
-        {
-            if (string.IsNullOrEmpty(_selectedUser.LockedUntil))
-                AddActionButton("🔒", loc["AccountMgmt.Lock"], OnLockClick, "#FFB74D");
-            else
-                AddActionButton("🔓", loc["AccountMgmt.Unlock"], OnUnlockClick, "#4FC3F7");
-        }
+        // 解鎖：帳號因登入失敗被鎖定時，Admin 可立即解鎖（SRS TBD-011）；不提供手動鎖定
+        if (!isSelf && !string.IsNullOrEmpty(_selectedUser.LockedUntil))
+            AddActionButton("🔓", loc["AccountMgmt.Unlock"], OnUnlockClick, "#4FC3F7");
 
         // 重設密碼
         if (!isSelf && !isService)
@@ -346,38 +341,6 @@ public partial class AccountManagementPage : UserControl
         }
     }
 
-    private async void OnLockClick(object sender, RoutedEventArgs e)
-    {
-        if (_selectedUser == null) return;
-        var loc = LocalizationService.Instance;
-
-        var confirmed = await DialogOverlay.ShowConfirmAsync(
-            loc["AccountMgmt.Lock"],
-            loc["AccountMgmt.ConfirmLock"],
-            loc["Common.Confirm"], loc["Common.Cancel"],
-            OverlayDialogIcon.Warning);
-        if (!confirmed) return;
-
-        var operatorName = _sessionService.CurrentUser?.Username ?? "SYSTEM";
-        var (success, error) = await _accountService.LockUserAsync(_selectedUser.Id, operatorName);
-
-        if (success)
-        {
-            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AccountLocked,
-                "Account Locked",
-                $"Username={_selectedUser.Username}, By={operatorName}");
-
-            await DialogOverlay.ShowAsync(loc["AccountMgmt.Lock"],
-                loc["AccountMgmt.SuccessLocked"], loc["Common.OK"], OverlayDialogIcon.Success);
-
-            await LoadUsersAsync();
-            ShowSelectPrompt();
-        }
-        else
-        {
-            await ShowOperationError(error);
-        }
-    }
 
     private async void OnUnlockClick(object sender, RoutedEventArgs e)
     {

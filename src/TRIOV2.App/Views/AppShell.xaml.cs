@@ -7,6 +7,7 @@ using TRIO2026.App.Controls;
 using TRIO2026.App.Services;
 using TRIO2026.App.Views.Pages;
 using TRIO2026.Core;
+using TRIO2026.Core.Security;
 using TRIO2026.Core.Entities;
 using TRIO2026.Core.Enums;
 using TRIO2026.Core.Interfaces;
@@ -31,7 +32,6 @@ public partial class AppShell : Window
 
     // 頁面實例（預先建立，hide/show 切換）
     private LoginPage? _loginPage;
-    private InitPage? _initPage;
     private MenuPage? _menuPage;
     private UvDecontaminationPage? _uvPage;
     private ServiceModePage? _serviceModePage;
@@ -182,11 +182,8 @@ public partial class AppShell : Window
     {
         base.OnContentRendered(e);
 
-        // 根據設定決定起始頁面（讀取 system_config.db）
-        if (_systemSettings.LoginRequired)
-            NavigateTo("login");
-        else
-            NavigateTo("init");
+        // 一律需要登入（SRS：每筆 Data 須歸屬登入帳號）
+        NavigateTo("login");
     }
 
     // ═══════ 頁面切換（對應舊系統 slotswitchpage） ═══════
@@ -227,10 +224,6 @@ public partial class AppShell : Window
                 PageHost.Content = _loginPage;
                 break;
 
-            case "init":
-                _initPage ??= CreateInitPage();
-                PageHost.Content = _initPage;
-                break;
 
             case "menu":
                 _menuPage ??= CreateMenuPage();
@@ -284,12 +277,6 @@ public partial class AppShell : Window
         return page;
     }
 
-    private InitPage CreateInitPage()
-    {
-        var page = new InitPage(_systemSettings);
-        page.CountdownCompleted += OnInitCompleted;
-        return page;
-    }
 
     private MenuPage CreateMenuPage()
     {
@@ -405,60 +392,13 @@ public partial class AppShell : Window
         StartIdleTimerIfNeeded();
     }
 
-    private void OnInitCompleted(object? sender, EventArgs e)
-    {
-        // Init 倒數結束 → 從 DB 載入免登入帳號 → 進入選單
-        var guestUser = LoadGuestUser();
-        _sessionService.SetGuestSession(guestUser, _systemSettings.GuestAccountDisplayName);
-        _menuPage = null;
-        NavigateTo("menu");
-    }
 
     private void OnCloseRequested(object? sender, EventArgs e)
     {
         Application.Current.Shutdown();
     }
 
-    // ═══════ Guest User 載入 ═══════
 
-    /// <summary>從 main.db 載入免登入專用帳號</summary>
-    private User LoadGuestUser()
-    {
-        try
-        {
-            using var scope = _serviceProvider.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppMainDbContext>();
-            var username = _systemSettings.GuestAccountUsername;
-            var user = db.Users.FirstOrDefault(u => u.Username == username);
-            if (user != null) return user;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[AppShell] LoadGuestUser failed: {ex.Message}");
-        }
-
-        // Fallback: DB 中無此帳號，建構最小化物件
-        return new User
-        {
-            Id = 0,
-            Username = _systemSettings.GuestAccountUsername,
-            DisplayName = _systemSettings.GuestAccountDisplayName,
-            RoleLevel = (int)RoleLevel.Operator,
-            IsActive = 1,
-            PasswordHash = "",
-            CreatedAt = DateTime.UtcNow.ToString("o"),
-            CreatedBy = "SYSTEM"
-        };
-    }
-
-    /// <summary>恢復免登入模式的 Guest Session（Service Mode 退出時使用）</summary>
-    public void RestoreGuestSession()
-    {
-        var guestUser = LoadGuestUser();
-        _sessionService.SetGuestSession(guestUser, _systemSettings.GuestAccountDisplayName);
-        _menuPage = null; // 重新建立以刷新使用者資訊
-        _dataListPage = null; // 重新建立以反映權限變更
-    }
 
     /// <summary>
     /// 顯示密碼變更 Overlay（由 UserMenuControl 呼叫）
@@ -505,8 +445,7 @@ public partial class AppShell : Window
         // Guest 不需要 timeout
         if (_sessionService.IsGuestLogin || _sessionService.IsGuestMode) return;
 
-        var timeoutMin = _systemSettings.SessionTimeoutMinutes;
-        if (timeoutMin <= 0) return;
+        const int timeoutMin = SecurityPolicy.IdleLockMinutes;
 
         // 掛載事件
         _idleTimer.WarningTriggered -= OnIdleWarning;
@@ -518,7 +457,7 @@ public partial class AppShell : Window
         _idleTimer.CountdownTick += OnCountdownTick;
         _idleTimer.TimerReset += OnTimerReset;
 
-        _idleTimer.Start(timeoutMin, _systemSettings.SessionTimeoutWarningSeconds);
+        _idleTimer.Start(timeoutMin, SecurityPolicy.IdleWarningSeconds);
 
         // 初始顯示倒數
         UpdateCountdownDisplay(timeoutMin * 60);
@@ -537,24 +476,8 @@ public partial class AppShell : Window
     {
         await Dispatcher.InvokeAsync(async () =>
         {
-            var action = _systemSettings.SessionTimeoutAction;
-            if (action == "logout")
-            {
-                // 完整登出
-                EventLogService.Instance?.LogInfo("Auth", "AppShell",
-                    ErrorCodes.SessionLocked, "Session Timeout - Logout",
-                    $"User={_sessionService.CurrentUser?.Username}");
-                await ApplyLoginScreenLanguageAsync();
-                _idleTimer.Stop();
-                _sessionService.ClearSession();
-                _loginPage = null;
-                NavigateTo("login");
-            }
-            else
-            {
-                // 鎖定畫面
-                await HandleLockScreenAsync();
-            }
+            // 閒置逾時只鎖定畫面、不登出（SRS TBD-012）
+            await HandleLockScreenAsync();
         });
     }
 
@@ -568,15 +491,16 @@ public partial class AppShell : Window
 
         EventLogService.Instance?.LogInfo("Auth", "AppShell",
             ErrorCodes.SessionLocked, "Session Locked",
-            $"User={user.Username}, TimeoutMin={_systemSettings.SessionTimeoutMinutes}");
+            $"User={user.Username}, TimeoutMin={SecurityPolicy.IdleLockMinutes}");
 
         var result = await LockScreenHost.ShowAsync(
             user, _sessionService.LockedAt ?? DateTime.Now,
-            _authService, _systemSettings);
+            _authService, _systemSettings,
+            allowForceLogout: !IsRunInProgress());
 
         if (result == Controls.LockScreenResult.SwitchUser)
         {
-            // Admin 強制登出 → 完整登出
+            // 鎖定畫面強制登出 → 完整登出
             _sessionService.UnlockSession();
             await ApplyLoginScreenLanguageAsync();
             _idleTimer.Stop();
@@ -606,6 +530,13 @@ public partial class AppShell : Window
             // 處理鎖定期間累積的訊息
             await ProcessPendingMessagesAsync();
         }
+    }
+
+    /// <summary>機台是否正在執行實驗（實驗中不可從鎖定畫面強制登出）</summary>
+    private bool IsRunInProgress()
+    {
+        var state = _serviceProvider.GetRequiredService<IRunExecutionService>().Current.State;
+        return state is not (RunExecutionState.Idle or RunExecutionState.Completed or RunExecutionState.Stopped);
     }
 
     /// <summary>處理鎖定期間累積的待處理訊息</summary>
@@ -647,22 +578,11 @@ public partial class AppShell : Window
         Dispatcher.Invoke(() => UpdateCountdownDisplay(_idleTimer.RemainingSeconds));
     }
 
-    /// <summary>更新當前頁面的底部列倒數顯示</summary>
+    /// <summary>更新當前頁面的底部列倒數顯示（目前固定隱藏）</summary>
     private void UpdateCountdownDisplay(int remainingSeconds)
     {
-        if (!_systemSettings.SessionTimeoutCountdownVisible)
-        {
-            SetPageCountdownVisibility(false, "");
-            return;
-        }
-
-        var minutes = remainingSeconds / 60;
-        var seconds = remainingSeconds % 60;
-        var timeStr = $"{minutes:D2}:{seconds:D2}";
-        var loc = LocalizationService.Instance;
-        var text = string.Format(loc["Lock.CountdownLabel"], timeStr);
-
-        SetPageCountdownVisibility(true, text);
+        // 依決策不顯示閒置倒數（SecurityPolicy.IdleCountdownVisible = false），只在鎖定前 60 秒提醒
+        SetPageCountdownVisibility(false, "");
     }
 
     /// <summary>尋找當前頁面的 CountdownText 並更新</summary>

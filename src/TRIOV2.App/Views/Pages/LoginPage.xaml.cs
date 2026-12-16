@@ -43,11 +43,6 @@ public partial class LoginPage : UserControl
                 var storyboard = (Storyboard)FindResource("ShakeAnimation");
                 storyboard.Begin(LoginCard);
             }
-            // Guest 帳號狀態變更時更新密碼框
-            if (e.PropertyName == nameof(LoginViewModel.IsGuestUser))
-            {
-                UpdateGuestPasswordState();
-            }
         };
 
         // 關閉按鈕（受 DB 控制 — 讀取 system_config.db）
@@ -55,46 +50,13 @@ public partial class LoginPage : UserControl
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        // 使用者下拉選單（受 DB 控制 — show_user_dropdown）
-        _viewModel.ShowUserDropdown = _settings.ShowUserDropdown;
-
-        // 記住密碼開關（受 DB 控制 — remember_password_enabled）
-        ChkRemember.Visibility = _settings.RememberPasswordEnabled
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        _viewModel.RememberPasswordEnabled = _settings.RememberPasswordEnabled;
-
         // 多語系
         ApplyLocalization();
 
-        // 載入記住的密碼 + 使用者清單
-        Loaded += async (s, e) =>
+        Loaded += (s, e) =>
         {
-            if (!string.IsNullOrEmpty(_viewModel.Password))
-            {
-                PasswordBox.Password = _viewModel.Password;
-            }
-
-            if (_viewModel.ShowUserDropdown)
-            {
-                await _viewModel.LoadUsersAsync();
-                // 如果有記住的帳號，自動選中對應的使用者
-                if (!string.IsNullOrEmpty(_viewModel.Username))
-                {
-                    var match = _viewModel.UserList
-                        .FirstOrDefault(u => u.Username == _viewModel.Username);
-                    if (match != null)
-                        _viewModel.SelectedUser = match;
-                }
-
-                // 聚焦帳號下拉選單，讓使用者先確認帳號
-                UserDropdown.Focus();
-            }
-            else
-            {
-                // 聚焦到登入卡片本身（不聚焦帳號框以避免觸控鍵盤自動彈出）
-                LoginCard.Focus();
-            }
+            // 聚焦到登入卡片本身（不聚焦帳號框以避免觸控鍵盤自動彈出）
+            LoginCard.Focus();
 
             // 密碼框阻擋實體鍵盤（強制透過觸控鍵盤/數字鍵盤輸入）
             PasswordBox.PreviewKeyDown += InputBox_PreviewKeyDown_Block;
@@ -131,26 +93,10 @@ public partial class LoginPage : UserControl
         var loc = LocalizationService.Instance;
         LblUsername.Text = loc["Login.Username"];
         LblPassword.Text = loc["Login.Password"];
-        ChkRemember.Content = loc["Login.RememberPassword"];
         BtnLogin.Content = loc["Login.Submit"];
         CloseButton.ToolTip = loc["Login.Close"];
     }
 
-    /// <summary>下拉選單選擇變更 — 不自動聚焦密碼框（由使用者主動點選）</summary>
-    private void UserDropdown_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (UserDropdown.SelectedItem != null)
-        {
-            PasswordBox.Password = "";
-            var selectedUser = UserDropdown.SelectedItem?.ToString() ?? "";
-            EventLogService.Instance?.LogInfo("Auth", "LoginPage",
-                ErrorCodes.UiInput, "UserDropdown Changed",
-                $"SelectedUser={selectedUser}");
-
-            // Guest 帳號檢查
-            UpdateGuestPasswordState();
-        }
-    }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
@@ -176,25 +122,8 @@ public partial class LoginPage : UserControl
 
         if (isPassword)
         {
-            // === 密碼框：依設定決定鍵盤類型 ===
-            if (_settings.NumericKeypadOnly)
+            // === 密碼框：一般觸控鍵盤（密碼模式；密碼須含英文，不提供純數字鍵盤） ===
             {
-                // 數字鍵盤
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    LoginCard.Focus();
-                    NumericKeypad.Show(
-                        password =>
-                        {
-                            PasswordBox.Password = password;
-                            _viewModel.Password = password;
-                        },
-                        () => { });
-                }));
-            }
-            else
-            {
-                // 一般觸控鍵盤（密碼模式）
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     LoginCard.Focus();
@@ -218,8 +147,6 @@ public partial class LoginPage : UserControl
                     result =>
                     {
                         _viewModel.Username = result;
-                        // 觸控鍵盤關閉後檢查 Guest 狀態
-                        UpdateGuestPasswordState();
                     },
                     () => { });
             }));
@@ -262,35 +189,4 @@ public partial class LoginPage : UserControl
         LoginSucceeded?.Invoke(this, EventArgs.Empty);
     }
 
-    // ═══════════════════════════════════════
-    // Guest 帳號密碼框控制
-    // ═══════════════════════════════════════
-
-    /// <summary>
-    /// 檢查當前帳號是否為 Guest，並控制密碼框啟用/停用狀態
-    /// - Guest + GuestLoginEnabled: 密碼框 disable，清空密碼
-    /// - 其他: 密碼框 enable
-    /// </summary>
-    private void UpdateGuestPasswordState()
-    {
-        bool isGuest = _viewModel.IsGuestUser && _settings.GuestLoginEnabled;
-        PasswordBox.IsEnabled = !isGuest;
-        ChkRemember.IsEnabled = !isGuest;
-
-        // Guest 提示文字
-        GuestHintText.Visibility = isGuest ? Visibility.Visible : Visibility.Collapsed;
-        if (isGuest)
-        {
-            GuestHintText.Text = LocalizationService.Instance["Login.GuestHint"];
-
-            PasswordBox.Password = "";
-            _viewModel.Password = "";
-            ChkRemember.IsChecked = false;
-
-            EventLogService.Instance?.LogInfo("UI", "LoginPage",
-                ErrorCodes.GuestRestrictionApplied,
-                "Guest Password Bypass",
-                "PasswordBox=Disabled, Password=Cleared, RememberMe=Disabled");
-        }
-    }
 }

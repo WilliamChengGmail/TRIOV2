@@ -36,7 +36,8 @@ public partial class LockScreenOverlay : UserControl
         User lockedUser,
         DateTime lockedAt,
         AuthService authService,
-        SystemSettingService settings)
+        SystemSettingService settings,
+        bool allowForceLogout)
     {
         _lockedUser = lockedUser;
         _authService = authService;
@@ -47,7 +48,7 @@ public partial class LockScreenOverlay : UserControl
         TitleText.Text = loc["Lock.Title"];
         LblPassword.Text = loc["Login.Password"];
         UnlockButton.Content = loc["Lock.Unlock"];
-        SwitchUserButton.Content = loc["Lock.SwitchUser"];
+        SwitchUserButton.Content = loc["Lock.ForceLogout"];
 
         // 使用者資訊
         UserInfoText.Text = $"👤 {lockedUser.DisplayName} ({lockedUser.Username})";
@@ -57,8 +58,8 @@ public partial class LockScreenOverlay : UserControl
         PasswordBox.Password = "";
         ErrorText.Visibility = Visibility.Collapsed;
 
-        // 切換使用者按鈕（設定控制）
-        SwitchUserButton.Visibility = settings.LockScreenSwitchUserEnabled
+        // 強制登出按鈕：機台沒有進行實驗時才顯示（SRS TBD-012）
+        SwitchUserButton.Visibility = allowForceLogout
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -158,37 +159,19 @@ public partial class LockScreenOverlay : UserControl
         ShowAppropriateKeyboard();
     }
 
-    /// <summary>依據設定決定顯示數字鍵盤或全鍵盤</summary>
+    /// <summary>顯示觸控全鍵盤（密碼須含英文，不提供純數字鍵盤）</summary>
     private void ShowAppropriateKeyboard()
     {
-        var useNumeric = _settings != null
-            && _settings.NumericKeypadOnly
-            && !_settings.LockScreenSwitchUserEnabled;
-
-        if (useNumeric)
-        {
-            NumericKeypad.Show(
-                password =>
-                {
-                    PasswordBox.Password = password;
-                    NumericKeypad.Hide();
-                    AttemptUnlock();
-                },
-                () => NumericKeypad.Hide());
-        }
-        else
-        {
-            TouchKeyboard.Show(
-                isPassword: true,
-                initialText: "",
-                onConfirm: password =>
-                {
-                    PasswordBox.Password = password;
-                    TouchKeyboard.Hide();
-                    AttemptUnlock();
-                },
-                onCancel: () => TouchKeyboard.Hide());
-        }
+        TouchKeyboard.Show(
+            isPassword: true,
+            initialText: "",
+            onConfirm: password =>
+            {
+                PasswordBox.Password = password;
+                TouchKeyboard.Hide();
+                AttemptUnlock();
+            },
+            onCancel: () => TouchKeyboard.Hide());
     }
 
     private void AttemptUnlock()
@@ -230,7 +213,7 @@ public partial class LockScreenOverlay : UserControl
 
     private void SwitchUserButton_Click(object sender, RoutedEventArgs e)
     {
-        // Admin 介入 — 彈出全鍵盤要求輸入 Admin 帳密
+        // 強制登出 — 任何帳號輸入帳密確認身份（SRS TBD-012）
         TouchKeyboard.Show(
             isPassword: false,
             initialText: "",
@@ -247,15 +230,15 @@ public partial class LockScreenOverlay : UserControl
                         _ = VerifyAdminAndActAsync(adminUsername, adminPassword);
                     },
                     onCancel: () => TouchKeyboard.Hide(),
-                    customTitle: LocalizationService.Instance["Lock.AdminPasswordPrompt"]);
+                    customTitle: LocalizationService.Instance["Lock.VerifyPasswordPrompt"]);
             },
             onCancel: () => TouchKeyboard.Hide(),
-            customTitle: LocalizationService.Instance["Lock.AdminUsernamePrompt"]);
+            customTitle: LocalizationService.Instance["Lock.VerifyUsernamePrompt"]);
     }
 
     private async Task VerifyAdminAndActAsync(string adminUsername, string adminPassword)
     {
-        if (_authService == null || _settings == null || _lockedUser == null) return;
+        if (_authService == null || _lockedUser == null) return;
 
         var loc = LocalizationService.Instance;
 
@@ -275,43 +258,14 @@ public partial class LockScreenOverlay : UserControl
             return;
         }
 
-        // 檢查是否為 Admin 等級
-        if (adminUser!.RoleLevel < 3)
-        {
-            EventLogService.Instance?.LogWarning("Auth", "LockScreen",
-                ErrorCodes.LockAdminAuthFailed,
-                "Lock Screen - Admin Auth Failed (Insufficient Role)",
-                $"AttemptUser={adminUsername}, RoleLevel={adminUser.RoleLevel}, LockedUser={_lockedUser.Username}, Reason=InsufficientRole");
-
-            ShowError(loc["Lock.AdminInsufficientRole"]);
-            PlayShakeAnimation();
-            return;
-        }
-
-        // Admin 驗證成功
-        var action = _settings.LockScreenAdminAction; // "logout" or "unlock"
-
+        // 身份驗證成功（任何角色皆可）→ 顯示強制登出確認面板
         EventLogService.Instance?.LogInfo("Auth", "LockScreen",
             ErrorCodes.LockAdminAuthSuccess,
-            "Lock Screen - Admin Auth Success",
-            $"AdminUser={adminUsername}, LockedUser={_lockedUser.Username}, Action={action}");
+            "Lock Screen - Force Logout Auth Success",
+            $"VerifiedUser={adminUser!.Username}, RoleLevel={adminUser.RoleLevel}, LockedUser={_lockedUser?.Username}");
 
-        if (action == "unlock")
-        {
-            // 代理解鎖
-            EventLogService.Instance?.LogWarning("Auth", "LockScreen",
-                ErrorCodes.LockAdminProxyUnlock,
-                "Lock Screen - Admin Proxy Unlock",
-                $"AdminUser={adminUsername}, UnlockedUser={_lockedUser.Username}");
-
-            Hide(LockScreenResult.AdminProxyUnlock);
-        }
-        else
-        {
-            // 強制登出 — 先顯示確認面板
-            _pendingAdminUsername = adminUsername;
-            ShowLogoutConfirmation();
-        }
+        _pendingAdminUsername = adminUser!.Username;
+        ShowLogoutConfirmation();
     }
 
     /// <summary>暫存 Admin 帳號（確認面板用）</summary>

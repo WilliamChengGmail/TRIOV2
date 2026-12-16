@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using TRIO2026.Core.Entities;
+using TRIO2026.Core.Security;
 using TRIO2026.Data.Contexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,13 +81,8 @@ public partial class AccountManagementService
         if (exists)
             return (false, "USERNAME_EXISTS", null);
 
-        // 根據密碼規則產生隨機臨時密碼
-        var isNumericOnly = _systemSettings.NumericKeypadOnly;
-        var minLength = roleLevel == 1
-            ? _systemSettings.OperatorMinLength
-            : _systemSettings.AdminMinLength;
-        var passwordLength = Math.Max(minLength, 6);
-        var tempPassword = GenerateRandomPassword(passwordLength, isNumericOnly);
+        // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
+        var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
         var now = DateTime.UtcNow.ToString("O");
 
         var user = new User
@@ -196,31 +192,6 @@ public partial class AccountManagementService
         return (true, null);
     }
 
-    /// <summary>鎖定帳號（LockedUntil = 9999-12-31，永久直到手動解鎖）</summary>
-    public async Task<(bool Success, string? Error)>
-        LockUserAsync(int userId, string operatorUsername)
-    {
-        _db.ChangeTracker.Clear();
-
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
-        if (user == null)
-            return (false, "User not found.");
-
-        // 安全守衛：不可鎖定自己
-        if (user.Username == operatorUsername)
-            return (false, "ERROR_SELF");
-
-        // 安全守衛：不可鎖定系統特殊帳號
-        if (user.Username is "guest" or "local_operator")
-            return (false, "ERROR_SYSTEM_ACCOUNT");
-
-        user.LockedUntil = "9999-12-31T23:59:59.0000000+00:00";
-        user.UpdatedAt = DateTime.UtcNow.ToString("O");
-        user.UpdatedBy = operatorUsername;
-        await _db.SaveChangesAsync();
-
-        return (true, null);
-    }
 
     /// <summary>解鎖帳號（LockedUntil = null, FailedLoginCount = 0）</summary>
     public async Task<(bool Success, string? Error)>
@@ -249,10 +220,7 @@ public partial class AccountManagementService
     /// Admin 重設指定帳號密碼，回傳臨時密碼明文（只呼叫一次）
     /// 同時設定 ForcePasswordChange=1，清除 LockedUntil / FailedLoginCount
     /// 
-    /// 密碼產生規則：
-    ///   - numeric_keypad_only=1 → 純數字密碼
-    ///   - 否則 → 英數混合密碼
-    ///   - 長度依角色的 min_length 設定（至少 6 碼）
+    /// 密碼產生規則：英數混合、長度 = SecurityPolicy.PasswordMinLength
     /// </summary>
     public async Task<(bool Success, string? Error, string? TempPassword)>
         ResetPasswordAsync(int userId, string operatorUsername)
@@ -267,14 +235,8 @@ public partial class AccountManagementService
         if (user.Username is "guest" or "local_operator")
             return (false, "ERROR_SYSTEM_ACCOUNT", null);
 
-        // 根據角色和密碼規則決定臨時密碼長度與格式
-        var isNumericOnly = _systemSettings.NumericKeypadOnly;
-        var minLength = user.RoleLevel == 1
-            ? _systemSettings.OperatorMinLength
-            : _systemSettings.AdminMinLength;
-        var passwordLength = Math.Max(minLength, 6); // 至少 6 碼
-
-        var tempPassword = GenerateRandomPassword(passwordLength, isNumericOnly);
+        // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
+        var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
 
         user.PasswordHash = AuthService.HashPassword(tempPassword);
         user.ForcePasswordChange = 1;
@@ -316,22 +278,12 @@ public partial class AccountManagementService
     /// </summary>
     /// <param name="length">密碼長度</param>
     /// <param name="numericOnly">true=僅數字（動態鍵盤模式），false=英數混合</param>
-    private static string GenerateRandomPassword(int length, bool numericOnly = false)
+    private static string GenerateRandomPassword(int length)
     {
         var rng = RandomNumberGenerator.Create();
         var bytes = new byte[length];
         rng.GetBytes(bytes);
 
-        if (numericOnly)
-        {
-            // 純數字密碼（0-9）
-            const string digits = "0123456789";
-            var result = new char[length];
-            for (int i = 0; i < length; i++)
-                result[i] = digits[bytes[i] % digits.Length];
-            return new string(result);
-        }
-        else
         {
             // 英數混合密碼
             const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";  // 排除 I, O 避免混淆

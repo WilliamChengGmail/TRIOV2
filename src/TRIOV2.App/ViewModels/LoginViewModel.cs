@@ -31,14 +31,9 @@ public class LoginViewModel : ViewModelBase
 
         LoginCommand = new AsyncRelayCommand(ExecuteLoginAsync, _ => CanLogin);
 
-        // 嘗試載入記住的密碼（由 LoginPage 設定 RememberPasswordEnabled 後再決定是否生效）
-        LoadRememberedCredentials();
+        // 不提供記住密碼（資安決策）：清除舊版本可能留下的記憶資料
+        _tokenService.ClearRememberedCredentials();
     }
-
-    // ===== 系統設定 =====
-
-    /// <summary>記住密碼功能是否啟用（由 LoginPage 從 SystemSettingService 注入）</summary>
-    public bool RememberPasswordEnabled { get; set; }
 
     // ===== 繫結屬性 =====
 
@@ -46,7 +41,7 @@ public class LoginViewModel : ViewModelBase
     public string Username
     {
         get => _username;
-        set { SetProperty(ref _username, value); OnPropertyChanged(nameof(CanLogin)); OnPropertyChanged(nameof(IsGuestUser)); }
+        set { SetProperty(ref _username, value); OnPropertyChanged(nameof(CanLogin)); }
     }
 
     private string _password = string.Empty;
@@ -56,12 +51,6 @@ public class LoginViewModel : ViewModelBase
         set { SetProperty(ref _password, value); OnPropertyChanged(nameof(CanLogin)); }
     }
 
-    private bool _rememberMe;
-    public bool RememberMe
-    {
-        get => _rememberMe;
-        set => SetProperty(ref _rememberMe, value);
-    }
 
     private string _errorMessage = string.Empty;
     public string ErrorMessage
@@ -93,58 +82,8 @@ public class LoginViewModel : ViewModelBase
         set => SetProperty(ref _avatarImage, value);
     }
 
-    // ===== 使用者下拉清單 =====
-
-    private bool _showUserDropdown;
-    /// <summary>是否顯示使用者下拉選單（由 DB 設定控制）</summary>
-    public bool ShowUserDropdown
-    {
-        get => _showUserDropdown;
-        set => SetProperty(ref _showUserDropdown, value);
-    }
-
-    /// <summary>使用者清單（下拉選單資料來源）</summary>
-    public ObservableCollection<User> UserList { get; } = new();
-
-    private User? _selectedUser;
-    /// <summary>下拉選單選中的使用者</summary>
-    public User? SelectedUser
-    {
-        get => _selectedUser;
-        set
-        {
-            if (SetProperty(ref _selectedUser, value) && value != null)
-            {
-                Username = value.Username;
-            }
-        }
-    }
-
-    /// <summary>從 DB 載入使用者清單（供下拉選單使用）</summary>
-    public async Task LoadUsersAsync()
-    {
-        try
-        {
-            // Guest 啟用時，下拉選單包含 guest 帳號
-            var users = _systemSettings.GuestLoginEnabled
-                ? await _authService.GetAllUsersWithGuestAsync()
-                : await _authService.GetAllUsersAsync();
-            UserList.Clear();
-            foreach (var u in users)
-                UserList.Add(u);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[LoginVM] LoadUsersAsync failed: {ex.Message}");
-        }
-    }
-
-    /// <summary>當前輸入的帳號是否為已啟用的 Guest 帳號</summary>
-    public bool IsGuestUser => _systemSettings.GuestLoginEnabled
-        && Username?.Trim().Equals("guest", StringComparison.OrdinalIgnoreCase) == true;
-
     public bool CanLogin => !string.IsNullOrWhiteSpace(Username) &&
-                            (IsGuestUser || !string.IsNullOrWhiteSpace(Password)) &&
+                            !string.IsNullOrWhiteSpace(Password) &&
                             !IsLoading;
 
     // ===== Commands =====
@@ -176,38 +115,6 @@ public class LoginViewModel : ViewModelBase
 
         try
         {
-            // Guest 免密碼登入
-            if (IsGuestUser)
-            {
-                // 資安檢查：必須 GuestLoginEnabled 才允許免密碼登入
-                if (!_systemSettings.GuestLoginEnabled)
-                {
-                    ErrorMessage = LocalizationService.Instance["Login.InvalidCredentials"];
-                    EventLogService.Instance?.LogAuth("GuestLogin", "guest", false,
-                        "Reason=GuestLoginDisabled (SystemSetting)");
-                    TriggerShake();
-                    return;
-                }
-
-                var guestUser = await _authService.GetUserByUsernameAsync("guest");
-                if (guestUser != null && guestUser.IsActive == 1)
-                {
-                    _sessionService.SetCurrentUser(guestUser);
-                    EventLogService.Instance?.LogAuth("GuestLogin", "guest", true, "PasswordBypass");
-
-                    // Guest 不記憶密碼
-                    _tokenService.ClearRememberedCredentials();
-
-                    LoginSucceeded?.Invoke(this, EventArgs.Empty);
-                }
-                else
-                {
-                    ErrorMessage = LocalizationService.Instance["Login.AccountDisabled"];
-                    EventLogService.Instance?.LogAuth("GuestLogin", "guest", false, "Reason=GuestAccountDisabledOrNotFound");
-                    TriggerShake();
-                }
-                return;
-            }
 
             var (result, user, detail) = await _authService.LoginAsync(Username, Password);
 
@@ -216,10 +123,7 @@ public class LoginViewModel : ViewModelBase
                 case AuthResult.Success:
                     _sessionService.SetCurrentUser(user!);
 
-                    if (RememberPasswordEnabled && RememberMe)
-                        _tokenService.SaveRememberedCredentials(Username, Password);
-                    else
-                        _tokenService.ClearRememberedCredentials();
+                    _tokenService.ClearRememberedCredentials();
 
                     // 操作追蹤：登入成功
                     EventLogService.Instance.LogAuth("Login", Username, true,
@@ -268,22 +172,6 @@ public class LoginViewModel : ViewModelBase
         }
     }
 
-    private void LoadRememberedCredentials()
-    {
-        if (!RememberPasswordEnabled)
-        {
-            _tokenService.ClearRememberedCredentials();
-            return;
-        }
-
-        var saved = _tokenService.LoadRememberedCredentials();
-        if (saved.HasValue)
-        {
-            Username = saved.Value.Username;
-            Password = saved.Value.Password;
-            RememberMe = true;
-        }
-    }
 
     private async void TriggerShake()
     {

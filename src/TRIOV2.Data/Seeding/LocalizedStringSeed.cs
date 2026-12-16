@@ -1439,6 +1439,16 @@ public static class LocalizedStringSeed
             "未选择 Custom PCR，不需准备 PCR 试剂。",
             "Custom PCR が未選択のため、PCR 試薬は不要です。"));
 
+        // ── SRS 帳號分級：密碼政策與鎖定畫面強制登出 ──
+        seeds.AddRange(CreateGroup(ref id, "PasswordUI", "RuleRequireLetter",
+            "Contains a letter", "包含英文字母", "包含英文字母", "英字を含む"));
+        seeds.AddRange(CreateGroup(ref id, "Lock", "ForceLogout",
+            "Force Logout", "強制登出", "强制登出", "強制ログアウト"));
+        seeds.AddRange(CreateGroup(ref id, "Lock", "VerifyUsernamePrompt",
+            "Enter your username to verify", "請輸入您的帳號以確認身份", "请输入您的账号以确认身份", "本人確認のためアカウントを入力"));
+        seeds.AddRange(CreateGroup(ref id, "Lock", "VerifyPasswordPrompt",
+            "Enter your password", "請輸入您的密碼", "请输入您的密码", "パスワードを入力"));
+
         return seeds;
     }
 

@@ -212,6 +212,51 @@ public static class DatabaseInitializer
                     log?.Info("DbInit", $"[{dbFile}] 已完成 {migratedCount} 筆硬體/OS 偵測資料的 Id 遷移（54~65 → 901~912）");
             }
 
+            // 移除已依 SRS 改為程式常數的設定（TRIO2026.Core.Security.SecurityPolicy）
+            // 決策紀錄：docs/SRS-設定落實程式碼-執行計劃.md
+            {
+                var retired = new (string Category, string Key)[]
+                {
+                    ("AccountMgmt", "account_lock_enabled"),
+                    ("Auth", "default_role_level"),
+                    ("Auth", "guest_account_display_name"),
+                    ("Auth", "guest_account_username"),
+                    ("Auth", "guest_login_enabled"),
+                    ("Auth", "guest_multilanguage_enabled"),
+                    ("Auth", "login_required"),
+                    ("LoginUI", "lock_screen_admin_action"),
+                    ("LoginUI", "lock_screen_switch_user_enabled"),
+                    ("LoginUI", "lockout_minutes"),
+                    ("LoginUI", "max_failed_attempts"),
+                    ("LoginUI", "remember_password_enabled"),
+                    ("LoginUI", "session_timeout_action"),
+                    ("LoginUI", "session_timeout_countdown_visible"),
+                    ("LoginUI", "session_timeout_minutes"),
+                    ("LoginUI", "session_timeout_warning_seconds"),
+                    ("LoginUI", "show_user_dropdown"),
+                    ("PasswordPolicy", "admin_max_length"),
+                    ("PasswordPolicy", "admin_min_length"),
+                    ("PasswordPolicy", "admin_require_digit"),
+                    ("PasswordPolicy", "admin_require_lower"),
+                    ("PasswordPolicy", "admin_require_special"),
+                    ("PasswordPolicy", "admin_require_upper"),
+                    ("PasswordPolicy", "enabled"),
+                    ("PasswordPolicy", "numeric_keypad_only"),
+                    ("PasswordPolicy", "operator_max_length"),
+                    ("PasswordPolicy", "operator_min_length"),
+                    ("PasswordPolicy", "operator_require_mixed"),
+                    ("PasswordPolicy", "operator_require_special")
+                };
+                var removedCount = 0;
+                foreach (var (category, key) in retired)
+                {
+                    removedCount += await context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM SystemSetting WHERE Category = {0} AND Key = {1}", category, key);
+                }
+                if (removedCount > 0)
+                    log?.Info("DbInit", $"[{dbFile}] 已移除 {removedCount} 筆改由程式常數控制的設定（SRS）");
+            }
+
             // 植入 SystemSetting 系統設定（增量：只補入缺少的 key）
             {
                 var settingSeeds = SystemSettingSeed.GetSeedData();

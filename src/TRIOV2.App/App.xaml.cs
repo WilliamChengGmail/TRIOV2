@@ -291,21 +291,16 @@ public partial class App : Application
             {
                 defaultLang = "en";
             }
-            else if (sysSettings.LoginRequired)
+            else
             {
-                // 需要登入 → 根據 login_screen_language_mode 決定登入頁語系
+                // 一律需要登入（SRS）→ 根據 login_screen_language_mode 決定登入頁語系
                 if (sysSettings.LoginScreenLanguageMode == "last_user")
                     defaultLang = sysSettings.LastUserLanguage ?? sysSettings.DefaultLanguage;
                 else
                     defaultLang = sysSettings.DefaultLanguage;
             }
-            else
-            {
-                // 不需要登入 → 讀取 local_operator 的語系偏好
-                defaultLang = GetGuestUserLanguage(sysSettings) ?? sysSettings.DefaultLanguage;
-            }
             var langDebug = $"[{DateTime.Now:HH:mm:ss}] MultiLang={sysSettings.MultiLanguageEnabled}, " +
-                $"LoginRequired={sysSettings.LoginRequired}, Mode={sysSettings.LoginScreenLanguageMode}, " +
+                $"Mode={sysSettings.LoginScreenLanguageMode}, " +
                 $"LastUserLang={sysSettings.LastUserLanguage ?? "(null)"}, DefaultLang={sysSettings.DefaultLanguage}, " +
                 $"Result={defaultLang}";
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "language_debug.txt"), langDebug);
@@ -549,22 +544,4 @@ public partial class App : Application
         }
     }
 
-    /// <summary>
-    /// 查詢免登入帳號（local_operator）的語系偏好
-    /// </summary>
-    private string? GetGuestUserLanguage(SystemSettingService sysSettings)
-    {
-        try
-        {
-            using var scope = _serviceProvider!.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppMainDbContext>();
-            var username = sysSettings.GuestAccountUsername;
-            var user = db.Users.FirstOrDefault(u => u.Username == username);
-            return string.IsNullOrEmpty(user?.LanguagePreference) ? null : user.LanguagePreference;
-        }
-        catch
-        {
-            return null;
-        }
-    }
 }

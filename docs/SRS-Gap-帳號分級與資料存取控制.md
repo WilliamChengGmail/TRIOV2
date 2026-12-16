@@ -1,0 +1,204 @@
+# 差異報告：2026.09.22 SRS「帳號分級與資料存取控制」vs. TRIOV2 現行系統
+
+- 報告日期：2026-12-16
+- 比對基準：分支 `feature/run-program-wizard`（commit 621978d）之 `src/`
+- 方法：靜態閱讀程式碼與種子資料，未執行實機驗證；標「未發現」表示搜尋範圍內找不到。
+- 圖例：✅ 已符合　⚠️ 部分符合／行為不同　❌ 未實作
+
+---
+
+## 0. 摘要
+
+| 面向 | 狀態 | 最主要差異 |
+|---|---|---|
+| 角色模型 | ❌ | 現行 3 級（Operator=1、Service=2、Admin=3），**沒有 Root**；SRS 要 4 級 Root／Service／Admin／User |
+| 出廠帳號 | ⚠️ | 現有 admin／service／operator／guest／local_operator；無 `plexbio_root`；多了 operator、guest |
+| 帳號名稱大小寫 | ❌ | 登入比對大小寫敏感；SRS 要求 root／service 忽略大小寫 |
+| 密碼政策 | ⚠️ | 依角色分兩套（Operator 6 碼、Admin/Service 10 碼＋複雜度）；SRS 定案「全角色共用 8 碼、英文＋數字」 |
+| 失敗鎖定 | ✅ | 5 次鎖 15 分鐘已實作（需確認 `account_lock_enabled=0` 是否關掉此功能） |
+| 閒置處理 | ✅ | 15 分鐘鎖定、不登出（session_timeout_action=lock） |
+| 暫時密碼／首登強制改密碼 | ⚠️ | 有 ForcePasswordChange 與隨機暫時密碼；無有效期限、無「固定字串」機制、未確認登入時強制 |
+| Admin 唯一性 | ❌ | 允許多個 Admin，只擋「最後一個 Admin」被移除；SRS 要「至多一個 Active Admin」並在登出後轉移 |
+| 升降級 | ❌ | `UpdateUserProfileAsync` 未實作，無 User↔Admin 升降級 |
+| User 上限 100 | ❌ | 未發現上限檢查 |
+| 同名帳號 | ❌ | 現行連已刪除帳號也不可同名；SRS 允許與已刪除帳號同名，並以唯一識別碼區隔 |
+| 權限強制層 | ❌ | 檢查散落在 UI；`AccountManagementService` 不驗呼叫者角色；`HasPermission` 無人呼叫 |
+| Data 隔離 | ⚠️ | 資料列表已依 OperatorUserId 過濾，但只在 UI 層；匯出未確認 |
+| Data 90 天自動刪除 | ❌ | 未發現；只有事件 Log 的封存（非刪除） |
+| 稽核 | ⚠️ | 有 system_event.db 記登入、鎖定等；缺 Data 檢視/匯出稽核、自動刪除紀錄、Root 歷程 |
+| Service 密碼復原 | ❌ | 只有開發用 `Tools/AccountTool`（不部署、無簽章）；有安裝 UUID 可作基礎 |
+
+---
+
+## 1. 帳號角色（SRS §3）
+
+| SRS | 現行 | 狀態 |
+|---|---|---|
+| 4 角色：Root／Service／Admin／User | `Core/Enums/RoleLevel.cs`：Operator=1、Service=2、Admin=3 | ❌ 缺 Root |
+| User 改稱 | 現行稱 Operator | ⚠️ 命名不同，UI 與多語字串需調整 |
+| 角色出廠數量：Root 1、Service 1、Admin 1、User ≤100 | `Data/Seeding/UserSeed.cs`：admin、service、operator、guest(99)、local_operator(100) | ⚠️ |
+
+**另需決策**：guest（免密碼訪客）、local_operator（免登入模式）不在 SRS 四角色內。SRS TBD-005 提到「需視角色設定(Guest)」，應決定保留或移除，並寫入權限矩陣。
+
+---
+
+## 2. Root 帳號（SRS §4.1）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-ROOT-001 最高權限帳號 | 無 | ❌ |
+| FR-ROOT-002 固定名稱 `plexbio_root`、忽略大小寫 | 無；登入比對為大小寫敏感（`AuthService.cs:58-59`） | ❌ |
+| FR-ROOT-003 密碼僅 PlexBio 掌握、不可經一般 UI 變更 | 無；且「修改密碼」按鈕對所有角色開放（`UserMenuControl.xaml.cs:232-234`） | ❌ |
+| FR-ROOT-004 複雜度（16 碼以上 vs Larry 8 碼，[check]） | 無 | ❌（需先定案） |
+| FR-ROOT-005 稽核、不出現在帳號列表 | 無 | ❌ |
+| FR-ROOT-006 Root 功能：管理所有帳號、依 UUID 產生 Service 密碼／帳號、出廠自檢、清空 User（假刪除）、Root 歷程查詢、檢視安裝 Admin 資料 | 全部未實作 | ❌ |
+
+---
+
+## 3. Service 帳號（SRS §4.2）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-SVC-001 出廠自動建立 1 組 | `UserSeed` 建立 service（Id 2） | ✅ |
+| FR-SVC-002 名稱 `service`、忽略大小寫 | 名稱相同，但登入大小寫敏感 | ⚠️ |
+| FR-SVC-002 初始密碼隨機、首登強制修改、唯一一組 | `SeedCredentialProvider` 產生 16 碼隨機密碼、ForcePasswordChange=1；UI 不能建立 Service，刪除也擋 Service | ⚠️ 初始密碼目前印在 console，交付方式待定 |
+| FR-SVC-003 維護設定、Log／Setting 檢視、帳號管理 | Service 登入後進 ServiceModePage（`AppShell.xaml.cs:391-400`）；**帳號管理按鈕只對 Admin 顯示**（`UserMenuControl.xaml.cs:236-239`） | ⚠️ Service 無法管理帳號 |
+| FR-SVC-004 建立/改密碼/刪除 Admin 與 User、升降級 | 無（升降級整體未實作） | ❌ |
+| FR-SVC-005 Service Mode 不顯示 Program、Data | Service 直接進 Service Mode、隱藏 Home | ✅（需實機確認無其他入口） |
+| FR-SVC-006/007 不得執行實驗、不得看 Data，只能看/匯出 Log、Setting | UI 導向上成立；無資料層強制 | ⚠️ |
+| FR-SVC-008 權限需由控制層強制，不得只靠隱藏 UI | 未實作 | ❌ |
+
+---
+
+## 4. Admin 帳號（SRS §4.3）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-ADM-001 安裝時建立驗證用 Admin，出廠自檢後假刪除、資料永久保存僅 Root 可查 | 有種子 admin，但無「出廠自檢後假刪除」流程，也無「僅 Root 可查」 | ❌ |
+| FR-ADM-001 任何時刻僅一組 Active Admin | 允許多個 Admin；`CountActiveAdminsAsync` 只防止移除最後一個 Admin | ❌ 規則相反 |
+| FR-ADM-002 具 User 全部功能 | Admin 進 MenuPage，可執行 Program | ✅ |
+| FR-ADM-003 建 User 不得與 Active 帳號同名、**可與已刪除帳號同名** | 建立時連已刪除帳號都視為重複；保留字含 `admin` | ❌ |
+| FR-ADM-003 修改密碼後須首登強制變更 | 重設密碼設 ForcePasswordChange=1（`AccountManagementService.cs:257-289`） | ✅（登入端是否強制待確認） |
+| FR-ADM-003 刪除不可恢復（假刪除） | 軟刪除，UI 無恢復功能 | ✅ |
+| FR-ADM-003 User 升為 Admin | 未實作（`UpdateUserProfileAsync` 拋 NotImplementedException） | ❌ |
+| FR-ADM-004 Admin 不能自降、允許零 Admin、開機無 Admin 提醒、登出後轉移 | 全部未實作 | ❌ |
+| FR-ADM-005 檢視所有 User Data | 資料列表 Admin 可選 My／All／Custom（`DataListPage.xaml.cs:125-147`） | ✅ |
+| FR-ADM-006 使用者查詢（含已刪除、刪除時間、刪除者、唯一識別碼、90 天內資料） | 列表只列未刪除帳號；User 無 UUID 欄位（只有 int Id） | ❌ 進階查詢缺 |
+| FR-ADM-007 帳號資訊：帳號、密碼、備註 | 有 Notes；另有 DisplayName、EmployeeId、Email、Department | ⚠️ 欄位比 SRS 多，需確認是否保留 |
+| FR-ADM-008 Data 存取稽核 | 未發現檢視/匯出 Data 的稽核紀錄 | ❌ |
+
+---
+
+## 5. User 帳號（SRS §4.4）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-USR-001 最多 100 組 Active，達上限顯示錯誤 | 未發現上限 | ❌ |
+| FR-USR-002 執行授權的 Program | Operator 可進 MenuPage | ✅ |
+| FR-USR-003 只看自己的 Data | 非 Admin 依 `OperatorUserId == 自己` 過濾 | ✅ |
+| FR-USR-004 由後端/資料層強制 | 過濾寫在 `DataListPage` code-behind | ❌ |
+| FR-USR-005/006 匯出自身 Log 與 Setting，不得取得他人資料 | 未確認有 User 自身 Log／Setting 匯出；資料匯出的權限未檢查 | ⚠️ 待確認 |
+| FR-USR-007 帳號資訊 | 同 FR-ADM-007 | ⚠️ |
+| FR-USR-008 匯出稽核（含雜湊） | 未發現 | ❌ |
+
+---
+
+## 6. 權限矩陣（SRS §5）
+
+現行**沒有集中式權限矩陣**，判斷散落在 `AppShell`、`UserMenuControl`、`DataListPage` 等 UI 程式；`SessionService.HasPermission` 沒有呼叫端。
+
+| 功能 | SRS（Root/Svc/Adm/User） | 現行（Svc/Adm/Operator） | 差異 |
+|---|---|---|---|
+| 實驗操作、執行 Program | ✕/✕/✓/✓ | ✕/✓/✓ | ✅ |
+| 檢視自身 Data | ✕/✕/✓/✓ | –/✓/✓ | ✅ |
+| 檢視所有 User Data | ✕/✕/✓/✕ | –/✓/✕ | ✅ |
+| 檢視/匯出所有使用者 Log | ✓/✓/✓/✕ | 未發現 Log 頁的角色限制 | ⚠️ |
+| 建立／改密碼／刪除 User | ✓/✓/✓/✕ | ✕/✓/✕ | ❌ Service 不行 |
+| User↔Admin 升降級 | ✓/✓/✓(只升)/✕ | 無此功能 | ❌ |
+| 儀器維護 | ✕/✓/✕/✕ | Service Mode 限 RoleLevel==2 | ✅ |
+| 關機 | ✓/✓/✓/待確認（Larry：User 可） | 需 RoleLevel ≥ 2 重新登入 | ⚠️ Operator 不可關機；**Admin 須重新登入** |
+
+---
+
+## 7. 資料保存（SRS §6）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-DATA-001/002 實驗 Data 保存 90 天後自動刪除（產生日 +91 天刪除） | 未發現 | ❌ |
+| FR-DATA-004 自動刪除紀錄；安裝後第一組 Admin 資料永久保存 | 未發現 | ❌ |
+| FR-DATA-005 刪除不可由一般 UI 復原 | 無刪除功能，不適用 | – |
+| 事件 Log | `EventLogArchiveService` 按月封存至 `system_event_{period}.db`，是封存非刪除 | ⚠️ 與 SRS 期限規則需對齊 |
+
+---
+
+## 8. 登入與登出（SRS §7）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-AUTH-001~004 帳號提示（最常用 5~10 組） | **SRS TBD-010 定案「無帳號提示」**；現行登入頁有使用者下拉清單（`LoginViewModel.cs:98-107`），但 DB 預設 `show_user_dropdown=0` 為關閉 | ⚠️ 預設符合；設定可被打開 |
+| FR-AUTH-003 不顯示敏感角色資訊 | 若打開下拉清單會列出 service、admin | ⚠️ |
+| FR-AUTH-005 登出清除工作階段 | `AppShell.xaml.cs:385-388` | ✅ |
+| FR-AUTH-006 / TBD-012 閒置 15 分鐘鎖定、不登出；未實驗時任何帳號可驗證後強制登出 | 閒置 15 分鐘鎖定 ✅；鎖定畫面的「切換使用者」預設關閉，Admin 介入預設「登出」 | ⚠️ SRS 要「任何帳號」驗證後可強制登出，現行限 Admin；且未檢查「機台是否實驗中」 |
+| FR-AUTH-007 / TBD-011 失敗 5 次鎖 15 分鐘、Admin 可立即解鎖 | `AuthService.cs:106-118`、`AccountManagementService.cs:226-242` | ✅（需確認 `account_lock_enabled=0` 的作用） |
+| login_required | 預設 0，可免登入以 guest 使用 | ⚠️ SRS 未提及免登入模式，需決策 |
+
+---
+
+## 9. 密碼修改與管控（SRS §8）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-PWD-001 / TBD-014 admin+service → user 重設採「固定字串」，可在 Service 介面逐台設定、不顯示於機台 | 現行為**隨機**暫時密碼，並顯示給操作者 | ❌ |
+| FR-PWD-001 root → service 經小程式寫入 DB、提供明碼 init password | 無 | ❌ |
+| FR-PWD-002 首次登入強制修改，完成前不得進入功能頁 | 有 ForcePasswordChange 旗標；登入端強制流程未確認 | ⚠️ 需實機驗證 |
+| FR-PWD-003 / TBD-015 暫時密碼有效期限（Larry 5 分鐘；表格寫 1 天，兩者矛盾） | 無有效期限 | ❌（期限需先定案） |
+| FR-PWD-004 全角色共用：最少 8 碼、英文＋數字 | Operator 最少 6、Admin/Service 最少 10＋大小寫＋特殊字元；`numeric_keypad_only` 可限純數字 | ❌ 與定案不符 |
+| 密碼不寫入 Log | EventLogService 未見密碼值 | ✅（未逐一稽核呼叫端） |
+
+---
+
+## 10. Service 密碼復原（SRS §9、§10）
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| FR-REC-001 以 UUID 的專用工具重設 Service 密碼 | `Tools/AccountTool` 為開發用、不部署；重設後 ForcePasswordChange=0（與 SRS 要求相反） | ❌ |
+| FR-REC-002 UUID 驗證、TBD-016 需 PlexBio 簽章 | 有 `InstallationUuidService`（installation_uuid ＋ BIOS UUID 快照，存在 system_config.db）可作基礎；無簽章驗證 | ⚠️ |
+| FR-REC-003 一次性、不可跨機、不可改時間繞過 | 無 | ❌ |
+| FR-REC-004/005 復原後首登改密、稽核 | 無 | ❌ |
+| NFR-SEC-001 禁止共用固定密碼 | 種子密碼每台隨機產生 | ✅ |
+| NFR-SEC-002 密碼不可逆保存 | BCrypt work factor 12 | ✅ |
+| §10 禁止明文固定密碼 | `Database/seed_credentials.json` 可放明文，讀取後覆寫刪除；未注入 hasher 時有 `$2a$12$PLACEHOLDER_{pwd}` 後備（內含明文） | ⚠️ 建議移除 placeholder 後備 |
+
+---
+
+## 11. 非功能安全需求
+
+| 需求 | 現行 | 狀態 |
+|---|---|---|
+| NFR-SEC-003 高權限操作不可竄改稽核 | 有 system_event.db，但無防竄改（簽章/雜湊鏈） | ⚠️ |
+| NFR-SEC-004 最小權限 | 角色限制只在 UI | ⚠️ |
+| NFR-SEC-005 權限檢查套用到 UI、服務、資料層、匯出 | 只有 UI；服務層不驗角色 | ❌ |
+| NFR-SEC-006 認證資訊不入 Log/匯出/截圖 | 首次啟動把種子密碼印在 console；使用者 CSV 匯出不含密碼 | ⚠️ |
+
+---
+
+## 12. 建議實作順序
+
+1. **權限模型重構**（基礎）：新增 Root 角色、改名 Operator→User，建立集中的權限矩陣與服務層檢查，`AccountManagementService` 改為驗證呼叫者角色。
+2. **帳號規則**：單一 Active Admin 與登出後轉移、User↔Admin 升降級、100 組上限、可與已刪除帳號同名、User 加唯一識別碼（GUID）、帳號名稱忽略大小寫。
+3. **密碼政策統一**：8 碼英數共用政策；暫時密碼改固定字串＋有效期限；確認登入端強制改密碼。
+4. **登入頁**：移除帳號下拉提示程式碼（預設已關閉）；鎖定畫面的強制登出改為「任何帳號、非實驗中」。
+5. **Service 權限**：開放 Service 帳號管理（含 Admin）；Service 不得看 Data 改由資料層強制。
+6. **資料保存**：90 天自動刪除排程＋刪除紀錄、首組 Admin 資料永久保存。
+7. **Root 與復原工具**：Root 功能頁、出廠自檢、UUID＋簽章的一次性 Service 密碼復原工具。
+8. **稽核**：Data 檢視/匯出、自動刪除、Root 操作的稽核事件。
+
+## 13. SRS 本身需釐清的矛盾
+
+- **Root 密碼長度**：FR-ROOT-004 建議 16 碼以上，但 Larry 意見與 FR-PWD-004 為全角色 8 碼。
+- **暫時密碼有效期限**：FR-PWD-003 為 5 分鐘，TBD-015 為一天。
+- **使用者重設方式**：FR-PWD-001 寫「產生暫時密碼提供給 Service」，TBD-014 寫採「固定字串」。
+- **Admin 降級**：權限矩陣寫 Admin 不可降級為 User；TBD-002 寫「可以升降級 Admin Role」。
+- **Service 修改 Admin 密碼**：權限矩陣與 §13 都寫可以，但 FR-SVC-004 只列「修改自己與使用者密碼」。
+- **Guest 與免登入模式**：系統目前已有 guest 與 local_operator，SRS 未定義。
+- **保存期限**：§13 寫「產生日期 +91 天為刪除日期」，與「90 天」的邊界日需寫清楚。

@@ -194,10 +194,9 @@ public partial class UserMenuControl : UserControl
                 BtnHome.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
                 HomeSeparator.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
 
-                // 語系切換：由 guest_multilanguage_enabled 控制
-                var guestLangEnabled = _systemSettings?.GuestMultiLanguageEnabled ?? false;
-                BtnSwitchLanguage.Visibility = guestLangEnabled ? Visibility.Visible : Visibility.Collapsed;
-                LangSeparator.Visibility = guestLangEnabled ? Visibility.Visible : Visibility.Collapsed;
+                // 語系切換：Guest 不可切換
+                BtnSwitchLanguage.Visibility = Visibility.Collapsed;
+                LangSeparator.Visibility = Visibility.Collapsed;
             }
             else if (_sessionService.IsGuestMode)
             {
@@ -492,92 +491,54 @@ public partial class UserMenuControl : UserControl
 
         var loc = LocalizationService.Instance;
 
-        if (_systemSettings != null && _systemSettings.LoginRequired)
+        var currentUser = _sessionService?.CurrentUser;
+        var roleLevel = currentUser?.RoleLevel ?? 0;
+
+        if (roleLevel > 1)
         {
-            var currentUser = _sessionService?.CurrentUser;
-            var roleLevel = currentUser?.RoleLevel ?? 0;
+            var choice = await _dialogOverlay.ShowTripleAsync(
+                loc["UserMenu.LogoutConfirmTitle"],
+                loc["UserMenu.LogoutConfirmMessage"],
+                loc["UserMenu.Logout"],
+                loc["UserMenu.LogoutAndClose"],
+                loc["Common.Cancel"],
+                OverlayDialogIcon.Warning);
 
-            if (roleLevel > 1)
+            switch (choice)
             {
-                var choice = await _dialogOverlay.ShowTripleAsync(
-                    loc["UserMenu.LogoutConfirmTitle"],
-                    loc["UserMenu.LogoutConfirmMessage"],
-                    loc["UserMenu.Logout"],
-                    loc["UserMenu.LogoutAndClose"],
-                    loc["Common.Cancel"],
-                    OverlayDialogIcon.Warning);
-
-                switch (choice)
-                {
-                    case 0:
-                        EventLogService.Instance.LogAuth("Logout",
-                            _sessionService?.CurrentUser?.Username, true);
-                        await shell.ApplyLoginScreenLanguageAsync();
-                        _sessionService?.ClearSession();
-                        shell.NavigateTo("login");
-                        break;
-                    case 1:
-                        EventLogService.Instance.LogAuth("Logout",
-                            _sessionService?.CurrentUser?.Username, true, "WithAppClose");
-                        _sessionService?.ClearSession();
-                        Application.Current.Shutdown();
-                        break;
-                }
-            }
-            else
-            {
-                var confirmed = await _dialogOverlay.ShowConfirmAsync(
-                    loc["UserMenu.LogoutConfirmTitle"],
-                    loc["UserMenu.LogoutConfirmMessage"],
-                    loc["UserMenu.Logout"],
-                    loc["Common.Cancel"],
-                    OverlayDialogIcon.Warning);
-                if (confirmed)
-                {
+                case 0:
                     EventLogService.Instance.LogAuth("Logout",
                         _sessionService?.CurrentUser?.Username, true);
                     await shell.ApplyLoginScreenLanguageAsync();
                     _sessionService?.ClearSession();
                     shell.NavigateTo("login");
-                }
+                    break;
+                case 1:
+                    EventLogService.Instance.LogAuth("Logout",
+                        _sessionService?.CurrentUser?.Username, true, "WithAppClose");
+                    _sessionService?.ClearSession();
+                    Application.Current.Shutdown();
+                    break;
             }
         }
         else
         {
-            // 免登入模式
-            if (_sessionService != null && !_sessionService.IsGuestMode)
+            var confirmed = await _dialogOverlay.ShowConfirmAsync(
+                loc["UserMenu.LogoutConfirmTitle"],
+                loc["UserMenu.LogoutConfirmMessage"],
+                loc["UserMenu.Logout"],
+                loc["Common.Cancel"],
+                OverlayDialogIcon.Warning);
+            if (confirmed)
             {
-                // 當前是 Service Mode（已提權登入）→ 退出回到 Guest Session
-                var confirmed = await _dialogOverlay.ShowConfirmAsync(
-                    loc["UserMenu.ExitServiceModeTitle"],
-                    loc["UserMenu.ExitServiceModeMessage"],
-                    loc["Common.Confirm"],
-                    loc["Common.Cancel"],
-                    OverlayDialogIcon.Warning);
-                if (confirmed)
-                {
-                    EventLogService.Instance.LogAuth("ExitServiceMode",
-                        _sessionService.CurrentUser?.Username, true);
-                    // 恢復 Guest Session
-                    shell.RestoreGuestSession();
-                    shell.NavigateTo("menu");
-                }
-            }
-            else
-            {
-                // 一般免登入模式 → 關閉應用
-                var confirmed = await _dialogOverlay.ShowConfirmAsync(
-                    loc["UserMenu.CloseConfirmTitle"],
-                    loc["UserMenu.CloseConfirmMessage"],
-                    loc["Common.Confirm"],
-                    loc["Common.Cancel"],
-                    OverlayDialogIcon.Warning);
-                if (confirmed)
-                {
-                    await VerifyAndClose();
-                }
+                EventLogService.Instance.LogAuth("Logout",
+                    _sessionService?.CurrentUser?.Username, true);
+                await shell.ApplyLoginScreenLanguageAsync();
+                _sessionService?.ClearSession();
+                shell.NavigateTo("login");
             }
         }
+    
     }
 
     private async Task VerifyAndClose()

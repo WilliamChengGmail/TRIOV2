@@ -1,5 +1,6 @@
 using TRIO2026.Core.Entities;
 using TRIO2026.Core.Enums;
+using TRIO2026.Core.Security;
 using TRIO2026.Data.Contexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,15 +17,12 @@ public class AuthService
 {
     private readonly AppMainDbContext _db;
     private readonly PasswordPolicyService? _passwordPolicy;
-    private readonly SystemSettingService? _systemSettings;
 
-    /// <summary>最大連續登入失敗次數（從 DB 讀取，預設 5）</summary>
-    private int MaxFailedAttempts
-        => _systemSettings?.MaxFailedAttempts ?? 5;
+    /// <summary>最大連續登入失敗次數（SRS TBD-011）</summary>
+    private const int MaxFailedAttempts = SecurityPolicy.MaxFailedAttempts;
 
-    /// <summary>帳號鎖定持續分鐘數（從 DB 讀取，預設 15）</summary>
-    private int LockoutMinutes
-        => _systemSettings?.LockoutMinutes ?? 15;
+    /// <summary>帳號鎖定持續分鐘數（SRS TBD-011）</summary>
+    private const int LockoutMinutes = SecurityPolicy.LockoutMinutes;
 
     public AuthService(AppMainDbContext db)
     {
@@ -35,14 +33,6 @@ public class AuthService
     {
         _db = db;
         _passwordPolicy = passwordPolicy;
-    }
-
-    public AuthService(AppMainDbContext db, PasswordPolicyService passwordPolicy,
-        SystemSettingService systemSettings)
-    {
-        _db = db;
-        _passwordPolicy = passwordPolicy;
-        _systemSettings = systemSettings;
     }
 
     /// <summary>
