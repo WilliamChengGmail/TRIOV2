@@ -212,6 +212,16 @@ public partial class AppShell : Window
             return;
         }
 
+        // 權限守衛：帳號管理僅限可管理帳號的角色（服務層另有檢查）
+        if (page == "accountMgmt" &&
+            !_serviceProvider.GetRequiredService<AccessControlService>().CanManageAccounts)
+        {
+            EventLogService.Instance?.LogWarning("Auth", "AppShell",
+                ErrorCodes.AccessDenied, "Navigation denied",
+                $"From={fromPage ?? "None"}, Blocked={page}, User={_sessionService.CurrentUser?.Username}");
+            return;
+        }
+
         switch (page)
         {
             case "login":

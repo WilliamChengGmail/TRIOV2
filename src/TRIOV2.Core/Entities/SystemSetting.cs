@@ -11,7 +11,7 @@ namespace TRIO2026.Core.Entities;
 ///   - System         系統全域設定（多語系、預設語系）
 ///   - EventLog       事件日誌歸檔設定
 ///   - LoginUI        登入介面設定
-///   - Auth           認證設定（登入要求、免登入帳號）
+///   - Auth           認證設定（登入、密碼、鎖定規則已改為 SecurityPolicy 常數）
 ///   - AppClose       關閉控制設定（ESC / Alt+F4 / 按鈕）
 ///   - Device         裝置運作模式設定
 ///   - PasswordPolicy 密碼原則設定（複雜度、長度）

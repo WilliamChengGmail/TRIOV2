@@ -123,10 +123,12 @@ public partial class DataListPage : UserControl
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataDbContext>();
 
-            var query = db.TestRecords.AsQueryable();
+            // 權限範圍由服務層決定（User 只看自己，Admin 看全部；SRS FR-USR-003、FR-ADM-005）
+            var access = _serviceProvider.GetRequiredService<AccessControlService>();
+            var query = access.ScopeTestRecords(db.TestRecords.AsQueryable());
 
-            // 權限篩選
-            if (_sessionService.CurrentRole == RoleLevel.Admin)
+            // Admin 額外的操作者篩選（畫面選項）
+            if (access.IsAdmin)
             {
                 if (_operatorFilterMode == OperatorFilterMode.My)
                 {
@@ -139,11 +141,6 @@ public partial class DataListPage : UserControl
                     query = query.Where(r => r.OperatorUserId.HasValue && selectedIds.Contains(r.OperatorUserId.Value));
                 }
                 // All 模式不加篩選（含 NULL）
-            }
-            else
-            {
-                var userId = _sessionService.CurrentUser?.Id ?? 0;
-                query = query.Where(r => r.OperatorUserId == userId);
             }
 
             // 舊有篩選條件（保留相容性）
@@ -1008,7 +1005,8 @@ public partial class DataListPage : UserControl
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataDbContext>();
 
-            var operators = db.TestRecords
+            var access = _serviceProvider.GetRequiredService<AccessControlService>();
+            var operators = access.ScopeTestRecords(db.TestRecords.AsQueryable())
                 .Where(r => r.OperatorUserId.HasValue)
                 .Select(r => new { Id = r.OperatorUserId!.Value, Name = r.OperatorUsername })
                 .Distinct().ToList();
@@ -1349,7 +1347,7 @@ public partial class DataListPage : UserControl
             {
                 await _dialogOverlay.ShowAsync(
                     loc["Data.DownloadFail"],
-                    result.ErrorMessage ?? "Unknown error",
+                    result.IsPermissionDenied ? loc["Data.ErrorPermission"] : result.ErrorMessage ?? "Unknown error",
                     loc["Common.OK"],
                     OverlayDialogIcon.Error);
             }

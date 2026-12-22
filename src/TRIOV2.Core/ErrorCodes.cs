@@ -85,6 +85,7 @@ public static class ErrorCodes
     public const string LockAdminAuthFailed = "WRN-9012";     // Admin 驗證失敗（密碼錯誤/權限不足）
     public const string LockAdminForceLogout = "WRN-9013";    // Admin 強制登出另一使用者
     public const string LockAdminProxyUnlock = "WRN-9014";    // Admin 代理解鎖另一使用者的 Session
+    public const string AccessDenied = "WRN-9015";            // 服務層權限檢查拒絕（SRS NFR-SEC-005）
 
     // ── 4xxx USB Cybersecurity ──
     public const string UsbDeviceInserted = "INF-4010";       // USB 儲存裝置插入偵測

@@ -206,6 +206,7 @@ public partial class App : Application
 
             // Services
             services.AddSingleton<SessionService>();
+            services.AddSingleton<AccessControlService>();
             services.AddSingleton<TokenService>();
             services.AddSingleton<SystemSettingService>();
             services.AddTransient<AuthService>();

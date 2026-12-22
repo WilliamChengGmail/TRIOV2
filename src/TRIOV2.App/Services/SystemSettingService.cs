@@ -93,7 +93,7 @@ public class SystemSettingService
     }
 
     /// <summary>
-    /// 系統預設語系（當未登入或 login_required=0 時使用）
+    /// 系統預設語系（登入頁語系模式為 default，或使用者未設定偏好語系時使用）
     /// 預設為 "en"
     /// </summary>
     public string DefaultLanguage

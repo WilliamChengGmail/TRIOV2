@@ -161,8 +161,8 @@ public static class SystemSettingSeed
                 Category = "System",
                 Key = "default_language",
                 Value = "en",
-                Description = "系統預設語系（當未登入或免登入模式時使用，例: en, zh-TW）",
-                Remark = "✅ 已實作 — App.xaml.cs 啟動時初始化 + UserMenuControl 免登入模式切換語系時寫入"
+                Description = "系統預設語系（登入頁或使用者未設定偏好語系時使用，例: en, zh-TW）",
+                Remark = "✅ 已實作 — App.xaml.cs 啟動時初始化登入頁語系"
             },
             new()
             {

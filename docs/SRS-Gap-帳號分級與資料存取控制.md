@@ -202,3 +202,13 @@
 - **Service 修改 Admin 密碼**：權限矩陣與 §13 都寫可以，但 FR-SVC-004 只列「修改自己與使用者密碼」。
 - **Guest 與免登入模式**：系統目前已有 guest 與 local_operator，SRS 未定義。
 - **保存期限**：§13 寫「產生日期 +91 天為刪除日期」，與「90 天」的邊界日需寫清楚。
+
+---
+
+## 進度更新（2026-12-16）：服務層權限檢查（FR-SVC-008、FR-USR-004、NFR-SEC-005）
+
+- 新增 `TRIOV2.App/Services/AccessControlService.cs`：權限一律以登入 Session 判斷，拒絕時寫入稽核 Log（`WRN-9015 AccessDenied`）。
+- `AccountManagementService`：所有寫入操作先檢查可管理帳號（目前僅 Admin），不足回傳 `ERROR_PERMISSION`；查詢不足拋出 `UnauthorizedAccessException`。操作者改取自 Session，不再信任呼叫端傳入的帳號名稱。
+- Data：列表、操作者篩選清單、明細頁、匯出（`DataExportService`）全部經 `AccessControlService` 限定範圍；匯出時任一筆非本人 Data 即整批拒絕。
+- `AppShell` 導航：非 Admin 無法進入帳號管理頁。
+- 模擬器驗證：Admin 帳號管理／建立／刪除正常、Data 顯示全部 38 筆；新建 User 只看到自己的 0 筆、選單無帳號管理。權限拒絕路徑因畫面本身已隱藏入口，未能從畫面觸發。

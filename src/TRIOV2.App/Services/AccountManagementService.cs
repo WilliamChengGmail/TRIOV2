@@ -9,14 +9,16 @@ namespace TRIO2026.App.Services;
 
 /// <summary>
 /// 帳號管理服務 — Admin 專用
-/// 所有方法須確認呼叫者為 Admin (RoleLevel=3)
+/// 所有方法在服務層透過 AccessControlService 確認登入者可管理帳號（SRS FR-SVC-008、NFR-SEC-005），
+/// 權限不足回傳 ERROR_PERMISSION（查詢則拋出 UnauthorizedAccessException）。
+/// 操作者一律取自登入 Session，參數中的 operatorUsername / createdBy 僅保留相容、不作授權依據。
 /// 
 /// 功能：
 ///   - 查詢帳號列表（排除 local_operator 和已刪除帳號）
 ///   - 新增帳號（Operator / Admin，產生臨時密碼）
 ///   - 假刪除帳號（Soft Delete）
 ///   - 停用 / 啟用帳號
-///   - 鎖定 / 解鎖帳號
+///   - 解鎖帳號
 ///   - 重設帳號密碼（產生臨時密碼）
 /// 
 /// 製作者: Office of William
@@ -24,12 +26,15 @@ namespace TRIO2026.App.Services;
 public partial class AccountManagementService
 {
     private readonly AppMainDbContext _db;
-    private readonly SystemSettingService _systemSettings;
+    private readonly AccessControlService _access;
 
-    public AccountManagementService(AppMainDbContext db, SystemSettingService systemSettings)
+    /// <summary>權限不足錯誤碼</summary>
+    public const string ErrorPermission = "ERROR_PERMISSION";
+
+    public AccountManagementService(AppMainDbContext db, AccessControlService access)
     {
         _db = db;
-        _systemSettings = systemSettings;
+        _access = access;
     }
 
     // ═══════════════════════════════════════
@@ -42,6 +47,7 @@ public partial class AccountManagementService
     /// </summary>
     public async Task<List<User>> GetAllManagedUsersAsync()
     {
+        _access.DemandAccountManagement(nameof(GetAllManagedUsersAsync));
         _db.ChangeTracker.Clear();
         return await _db.Users
             .Where(u => u.IsDeleted == 0 && u.Username != "local_operator")
@@ -61,6 +67,10 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error, string? TempPassword)>
         CreateUserAsync(string username, string? displayName, int roleLevel, string createdBy)
     {
+        if (!_access.TryDemandAccountManagement(nameof(CreateUserAsync), out var op))
+            return (false, ErrorPermission, null);
+        createdBy = op.Username;
+
         _db.ChangeTracker.Clear();
 
         // 驗證 username 格式（英數字 + 底線，3~20 字元）
@@ -116,6 +126,10 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error)>
         DeleteUserAsync(int userId, string operatorUsername)
     {
+        if (!_access.TryDemandAccountManagement(nameof(DeleteUserAsync), out var op))
+            return (false, ErrorPermission);
+        operatorUsername = op.Username;
+
         _db.ChangeTracker.Clear();
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
@@ -162,6 +176,10 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error)>
         SetActiveAsync(int userId, bool active, string operatorUsername)
     {
+        if (!_access.TryDemandAccountManagement(nameof(SetActiveAsync), out var op))
+            return (false, ErrorPermission);
+        operatorUsername = op.Username;
+
         _db.ChangeTracker.Clear();
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
@@ -197,6 +215,10 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error)>
         UnlockUserAsync(int userId, string operatorUsername)
     {
+        if (!_access.TryDemandAccountManagement(nameof(UnlockUserAsync), out var op))
+            return (false, ErrorPermission);
+        operatorUsername = op.Username;
+
         _db.ChangeTracker.Clear();
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
@@ -225,6 +247,10 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error, string? TempPassword)>
         ResetPasswordAsync(int userId, string operatorUsername)
     {
+        if (!_access.TryDemandAccountManagement(nameof(ResetPasswordAsync), out var op))
+            return (false, ErrorPermission, null);
+        operatorUsername = op.Username;
+
         _db.ChangeTracker.Clear();
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);

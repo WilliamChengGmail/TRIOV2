@@ -46,6 +46,9 @@ public class DataExportService
     /// <param name="targetDrive">目標 USB 碟（如 E:\）</param>
     /// <param name="cancellationToken">取消權杖</param>
     /// <returns>匯出結果</returns>
+    /// <summary>權限不足錯誤碼（SRS FR-USR-004：User 只能匯出自己的 Data）</summary>
+    public const string ErrorPermission = "ERROR_PERMISSION";
+
     /// <summary>批次匯出上限（防 DoS）</summary>
     private const int MaxBatchSize = 1000;
 
@@ -78,6 +81,21 @@ public class DataExportService
         {
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataDbContext>();
+
+            // ── 服務層權限檢查：任一筆不可存取即整批拒絕 ──
+            var access = _serviceProvider.GetRequiredService<AccessControlService>();
+            var owners = await db.TestRecords
+                .Where(r => recordIds.Contains(r.Id))
+                .Select(r => new { r.Id, r.OperatorUserId })
+                .ToListAsync(cancellationToken);
+            var denied = owners.FirstOrDefault(o => !access.CanAccessRecord(o.OperatorUserId));
+            if (denied != null || access.CurrentUser == null)
+            {
+                try { access.DemandRecordAccess(denied?.Id ?? 0, denied?.OperatorUserId, "ExportData"); }
+                catch (UnauthorizedAccessException) { /* 已寫入稽核 Log */ }
+                result.ErrorMessage = ErrorPermission;
+                return result;
+            }
 
             for (int i = 0; i < recordIds.Count; i++)
             {
@@ -316,4 +334,5 @@ public class ExportResult
 
     public bool IsSuccess => CompletedCount == TotalCount && ErrorMessage == null && !WasCancelled;
     public bool IsUsbRemoved => ErrorMessage == "USB_REMOVED";
+    public bool IsPermissionDenied => ErrorMessage == DataExportService.ErrorPermission;
 }

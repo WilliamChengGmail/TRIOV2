@@ -1449,6 +1449,14 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Lock", "VerifyPasswordPrompt",
             "Enter your password", "請輸入您的密碼", "请输入您的密码", "パスワードを入力"));
 
+        // ── SRS 服務層權限檢查 ──
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorPermission",
+            "You do not have permission to perform this action.", "您沒有執行此操作的權限。",
+            "您没有执行此操作的权限。", "この操作を行う権限がありません。"));
+        seeds.AddRange(CreateGroup(ref id, "Data", "ErrorPermission",
+            "You do not have permission to access this data.", "您沒有存取此資料的權限。",
+            "您没有访问此数据的权限。", "このデータにアクセスする権限がありません。"));
+
         return seeds;
     }
 

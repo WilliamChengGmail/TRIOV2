@@ -93,7 +93,14 @@ public partial class AccountManagementPage : UserControl
 
     private async Task LoadUsersAsync()
     {
-        _userList = await _accountService.GetAllManagedUsersAsync();
+        try
+        {
+            _userList = await _accountService.GetAllManagedUsersAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _userList = new List<User>(); // 服務層拒絕（已寫入稽核 Log）
+        }
 
         var loc = LocalizationService.Instance;
         var displayList = _userList.Select(u => new UserListItem
@@ -530,6 +537,7 @@ public partial class AccountManagementPage : UserControl
             "ERROR_LAST_ADMIN" => loc["AccountMgmt.ErrorLastAdmin"],
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],
             "ERROR_SYSTEM_ACCOUNT" => loc["AccountMgmt.ErrorSystemAccount"],
+            AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],
             _ => error ?? "Unknown error"
         };
 

@@ -77,6 +77,18 @@ public partial class DataDetailPage : UserControl
                 return;
             }
 
+            // 服務層權限檢查：User 只能看自己的 Data（SRS FR-USR-003/004）
+            var access = _serviceProvider.GetRequiredService<AccessControlService>();
+            if (!access.CanAccessRecord(_record.OperatorUserId))
+            {
+                try { access.DemandRecordAccess(_record.Id, _record.OperatorUserId, "ViewDataDetail"); }
+                catch (UnauthorizedAccessException) { /* 已寫入稽核 Log */ }
+                _record = null;
+                TxtRunId.Text = LocalizationService.Instance["Data.ErrorPermission"];
+                BtnDownloadSingle.IsEnabled = false;
+                return;
+            }
+
             TxtRunId.Text = _record.RunId;
 
             // 狀態列
@@ -511,7 +523,8 @@ public partial class DataDetailPage : UserControl
             else
             {
                 await _dialogOverlay.ShowAsync(
-                    loc["Data.DownloadFail"], result.ErrorMessage ?? "Unknown error",
+                    loc["Data.DownloadFail"],
+                    result.IsPermissionDenied ? loc["Data.ErrorPermission"] : result.ErrorMessage ?? "Unknown error",
                     loc["Common.OK"], OverlayDialogIcon.Error);
             }
         }

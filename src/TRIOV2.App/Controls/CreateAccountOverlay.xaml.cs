@@ -157,6 +157,7 @@ public partial class CreateAccountOverlay : UserControl
                 "RESERVED_USERNAME" => loc["AccountMgmt.ReservedUsername"],
                 "USERNAME_EXISTS" => loc["AccountMgmt.UsernameExists"],
                 "INVALID_ROLE" => loc["AccountMgmt.ErrorServiceAdd"],
+                AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],
                 _ => error ?? "Unknown error"
             };
             ErrorText.Text = msg;
