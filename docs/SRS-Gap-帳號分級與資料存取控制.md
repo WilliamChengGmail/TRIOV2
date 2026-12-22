@@ -212,3 +212,11 @@
 - Data：列表、操作者篩選清單、明細頁、匯出（`DataExportService`）全部經 `AccessControlService` 限定範圍；匯出時任一筆非本人 Data 即整批拒絕。
 - `AppShell` 導航：非 Admin 無法進入帳號管理頁。
 - 模擬器驗證：Admin 帳號管理／建立／刪除正常、Data 顯示全部 38 筆；新建 User 只看到自己的 0 筆、選單無帳號管理。權限拒絕路徑因畫面本身已隱藏入口，未能從畫面觸發。
+
+## 進度更新（2026-12-22）：帳號名稱忽略大小寫（FR-ROOT-002、FR-SVC-002）
+
+- 新增 `UserQueryExtensions.WhereUsername`（SQLite NOCASE）；登入、鎖定畫面驗證、帳號查詢、建立帳號重名檢查皆改用。密碼仍區分大小寫。
+- `main.db` 啟動時建立唯一索引 `IX_User_Username_NoCase`；若舊 DB 已有僅大小寫不同的帳號，則略過並寫警告 Log，登入時以完全相符者優先。
+- 種子補入、「不可刪除／停用自己」檢查、`AccountTool` 同步改為忽略大小寫。
+- 驗證：以 DB 副本直接呼叫服務，18 項全數通過，含上次未驗證的權限拒絕（未登入／Operator 呼叫帳號管理、存取他人 Data）。尚未驗證稽核 Log 是否寫入。
+- **已修正**：`AuthService.LoginAsync` 原將 `LockedUntil` 解析為本地時間卻與 UTC 比較，UTC+8 機台實際鎖定約 8 小時 15 分；改為明確以 UTC 解析，符合 FR-AUTH-007 的 15 分鐘。先前「鎖 15 分鐘已驗證」只確認了 DB 寫入值；本次於 UTC+8 以 DB 副本驗證鎖定、到期前仍鎖定、到期後可登入並重新計次（到期以改寫 DB 時間模擬）。

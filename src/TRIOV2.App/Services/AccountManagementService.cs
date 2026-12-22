@@ -1,3 +1,4 @@
+using TRIO2026.Data.Extensions;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using TRIO2026.Core.Entities;
@@ -86,8 +87,8 @@ public partial class AccountManagementService
         if (reserved.Any(r => string.Equals(r, username, StringComparison.OrdinalIgnoreCase)))
             return (false, "RESERVED_USERNAME", null);
 
-        // 檢查 Username 唯一性（含已刪除帳號）
-        var exists = await _db.Users.AnyAsync(u => u.Username == username);
+        // 檢查 Username 唯一性（忽略大小寫，含已刪除帳號）
+        var exists = await _db.Users.WhereUsername(username).AnyAsync();
         if (exists)
             return (false, "USERNAME_EXISTS", null);
 
@@ -141,7 +142,7 @@ public partial class AccountManagementService
             return (false, "ERROR_SELF");
 
         // 安全守衛：不可刪除自己
-        if (user.Username == operatorUsername)
+        if (SecurityPolicy.UsernameComparer.Equals(user.Username, operatorUsername))
             return (false, "ERROR_SELF");
 
         // 安全守衛：Service 帳號不可從 UI 刪除
@@ -187,7 +188,7 @@ public partial class AccountManagementService
             return (false, "User not found.");
 
         // 安全守衛：不可停用自己
-        if (!active && user.Username == operatorUsername)
+        if (!active && SecurityPolicy.UsernameComparer.Equals(user.Username, operatorUsername))
             return (false, "ERROR_SELF");
 
         // 安全守衛：不可停用系統特殊帳號

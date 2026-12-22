@@ -548,11 +548,33 @@ public static class DatabaseInitializer
                 }
             }
 
+            // 帳號名稱唯一性忽略大小寫（SRS FR-ROOT-002、FR-SVC-002）
+            {
+                var duplicates = context.Users.Select(u => u.Username).AsEnumerable()
+                    .GroupBy(n => n, TRIO2026.Core.Security.SecurityPolicy.UsernameComparer)
+                    .Where(g => g.Count() > 1)
+                    .Select(g => string.Join("/", g))
+                    .ToList();
+
+                if (duplicates.Count > 0)
+                {
+                    // 不可因舊資料導致無法開機：保留原索引並提示人工處理
+                    log?.Warn("DbInit", $"[{dbFile}] 有僅大小寫不同的重複帳號，略過建立不分大小寫唯一索引",
+                        $"Users={string.Join(", ", duplicates)}");
+                }
+                else
+                {
+                    await context.Database.ExecuteSqlRawAsync(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS IX_User_Username_NoCase ON User (Username COLLATE NOCASE)");
+                }
+            }
+
             // 增量植入 User（按 Id + Username 補入缺少的帳號）
             {
                 var users = UserSeed.GetSeedData(credentials, PasswordHasher);
                 var existingIds = context.Users.Select(u => u.Id).ToHashSet();
-                var existingUsernames = context.Users.Select(u => u.Username).ToHashSet();
+                var existingUsernames = context.Users.Select(u => u.Username).AsEnumerable()
+                    .ToHashSet(TRIO2026.Core.Security.SecurityPolicy.UsernameComparer);
 
                 var newUsers = users
                     .Where(u => !existingIds.Contains(u.Id) && !existingUsernames.Contains(u.Username))

@@ -213,7 +213,7 @@ void VerifyPassword()
     conn.Open();
 
     var cmd = conn.CreateCommand();
-    cmd.CommandText = "SELECT PasswordHash, RoleLevel, DisplayName FROM [User] WHERE Username = @u";
+    cmd.CommandText = "SELECT PasswordHash, RoleLevel, DisplayName FROM [User] WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
     cmd.Parameters.AddWithValue("@u", username);
 
     var reader = cmd.ExecuteReader();
@@ -303,7 +303,7 @@ void ResetPassword()
     cmd.CommandText = @"UPDATE [User] 
         SET PasswordHash = @hash, ForcePasswordChange = 0, FailedLoginCount = 0, LockedUntil = NULL,
             PasswordChangedAt = @now, UpdatedAt = @now, UpdatedBy = 'AccountTool'
-        WHERE Username = @u";
+        WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
     cmd.Parameters.AddWithValue("@hash", newHash);
     cmd.Parameters.AddWithValue("@u", username);
     cmd.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
@@ -362,7 +362,7 @@ void ClearLock()
         cmd.CommandText = @"UPDATE [User] 
             SET FailedLoginCount = 0, LockedUntil = NULL,
                 UpdatedAt = @now, UpdatedBy = 'AccountTool'
-            WHERE Username = @u";
+            WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
         cmd.Parameters.AddWithValue("@u", username);
         cmd.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
 

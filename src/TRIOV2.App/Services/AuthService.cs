@@ -1,3 +1,5 @@
+using System.Globalization;
+using TRIO2026.Data.Extensions;
 using TRIO2026.Core.Entities;
 using TRIO2026.Core.Enums;
 using TRIO2026.Core.Security;
@@ -46,7 +48,9 @@ public class AuthService
         _db.ChangeTracker.Clear();
 
         var user = await _db.Users
-            .FirstOrDefaultAsync(u => u.Username == username && u.IsDeleted == 0);
+            .Where(u => u.IsDeleted == 0)
+            .WhereUsername(username) // 忽略大小寫
+            .FirstOrDefaultAsync();
 
         if (user == null)
         {
@@ -61,7 +65,9 @@ public class AuthService
         // 檢查鎖定狀態
         if (!string.IsNullOrEmpty(user.LockedUntil))
         {
-            if (DateTime.TryParse(user.LockedUntil, out var lockedUntil))
+            // LockedUntil 以 UTC 儲存；須明確解析為 UTC，否則會轉成本地時間而多鎖一個時區差
+            if (DateTime.TryParse(user.LockedUntil, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var lockedUntil))
             {
                 if (DateTime.UtcNow < lockedUntil)
                 {
@@ -159,7 +165,9 @@ public class AuthService
     {
         _db.ChangeTracker.Clear();
         return await _db.Users
-            .FirstOrDefaultAsync(u => u.Username == username && u.IsDeleted == 0);
+            .Where(u => u.IsDeleted == 0)
+            .WhereUsername(username) // 忽略大小寫
+            .FirstOrDefaultAsync();
     }
 
     /// <summary>
