@@ -159,6 +159,13 @@ public class LoginViewModel : ViewModelBase
                         $"Reason=AccountLocked, {detail}");
                     TriggerShake();
                     break;
+
+                case AuthResult.TemporaryPasswordExpired:
+                    ErrorMessage = LocalizationService.Instance["Login.TempPasswordExpired"];
+                    EventLogService.Instance.LogAuth("Login", Username, false,
+                        $"Reason=TemporaryPasswordExpired, {detail}");
+                    TriggerShake();
+                    break;
             }
         }
         catch (Exception ex)

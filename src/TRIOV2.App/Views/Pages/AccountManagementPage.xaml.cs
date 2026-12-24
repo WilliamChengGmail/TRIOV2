@@ -262,6 +262,15 @@ public partial class AccountManagementPage : UserControl
     // 操作事件
     // ═══════════════════════════════════════
 
+    /// <summary>暫時密碼對話框內容：說明 + 有效分鐘數（SRS FR-PWD-003）+ 密碼</summary>
+    private static string BuildTempPasswordMessage(string tempPassword)
+    {
+        var loc = LocalizationService.Instance;
+        var validity = string.Format(loc["AccountMgmt.TempPasswordValidity"],
+            TRIO2026.Core.Security.SecurityPolicy.TemporaryPasswordValidMinutes);
+        return $"{loc["AccountMgmt.TempPasswordNote"]}\n{validity}\n\n🔐  {tempPassword}";
+    }
+
     private async void OnAddAccountClick(object sender, RoutedEventArgs e)
     {
         EventLogService.Instance?.LogButtonClick("AccountMgmt", "AddAccount");
@@ -274,7 +283,7 @@ public partial class AccountManagementPage : UserControl
             // 顯示臨時密碼
             await DialogOverlay.ShowAsync(
                 loc["AccountMgmt.TempPasswordTitle"],
-                $"{loc["AccountMgmt.TempPasswordNote"]}\n\n🔐  {result.TempPassword}",
+                BuildTempPasswordMessage(result.TempPassword),
                 loc["AccountMgmt.TempPasswordCopied"],
                 OverlayDialogIcon.Success);
 
@@ -399,7 +408,7 @@ public partial class AccountManagementPage : UserControl
 
             await DialogOverlay.ShowAsync(
                 loc["AccountMgmt.TempPasswordTitle"],
-                $"{loc["AccountMgmt.TempPasswordNote"]}\n\n🔐  {tempPassword}",
+                BuildTempPasswordMessage(tempPassword),
                 loc["AccountMgmt.TempPasswordCopied"],
                 OverlayDialogIcon.Success);
 

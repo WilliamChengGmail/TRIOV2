@@ -42,6 +42,7 @@ public class AppMainDbContext : DbContext
             // 安全性
             entity.Property(e => e.PasswordHash).IsRequired();
             entity.Property(e => e.LockedUntil).HasMaxLength(32);
+            entity.Property(e => e.TempPasswordExpiresAt).HasMaxLength(32);
             entity.Property(e => e.PasswordChangedAt).HasMaxLength(32);
             entity.Property(e => e.LanguagePreference).HasMaxLength(16);
 

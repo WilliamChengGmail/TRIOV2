@@ -94,7 +94,8 @@ public partial class AccountManagementService
 
         // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
         var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
-        var now = DateTime.UtcNow.ToString("O");
+        var utcNow = DateTime.UtcNow;
+        var now = utcNow.ToString("O");
 
         var user = new User
         {
@@ -105,6 +106,7 @@ public partial class AccountManagementService
             IsActive = 1,
             IsDeleted = 0,
             ForcePasswordChange = 1, // 強制首次登入變更密碼
+            TempPasswordExpiresAt = AuthService.NewTemporaryPasswordExpiry(utcNow), // SRS FR-PWD-003
             CreatedAt = now,
             CreatedBy = createdBy,
             UpdatedAt = now,
@@ -266,11 +268,13 @@ public partial class AccountManagementService
         var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
 
         user.PasswordHash = AuthService.HashPassword(tempPassword);
+        var utcNow = DateTime.UtcNow;
         user.ForcePasswordChange = 1;
+        user.TempPasswordExpiresAt = AuthService.NewTemporaryPasswordExpiry(utcNow); // SRS FR-PWD-003
         user.LockedUntil = null;
         user.FailedLoginCount = 0;
         user.PasswordChangedAt = null; // 等使用者自行更新
-        user.UpdatedAt = DateTime.UtcNow.ToString("O");
+        user.UpdatedAt = utcNow.ToString("O");
         user.UpdatedBy = operatorUsername;
         await _db.SaveChangesAsync();
 

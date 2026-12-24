@@ -114,6 +114,13 @@ public class AuthService
                 $"FailedCount={user.FailedLoginCount}/{MaxFailedAttempts}");
         }
 
+        // 暫時密碼逾期：密碼正確但已超過有效期限，不計入失敗次數，需請 Admin 重設（SRS FR-PWD-003）
+        if (IsTemporaryPasswordExpired(user, DateTime.UtcNow))
+        {
+            return (AuthResult.TemporaryPasswordExpired, null,
+                $"TempPasswordExpiresAt={user.TempPasswordExpiresAt}");
+        }
+
         // 登入成功
         user.FailedLoginCount = 0;
         user.LockedUntil = null;
@@ -129,6 +136,27 @@ public class AuthService
     public static string HashPassword(string password)
     {
         return BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
+    }
+
+    /// <summary>暫時密碼的到期時間字串（UTC），由現在起算 SecurityPolicy.TemporaryPasswordValidMinutes 分鐘</summary>
+    public static string NewTemporaryPasswordExpiry(DateTime utcNow)
+        => utcNow.AddMinutes(SecurityPolicy.TemporaryPasswordValidMinutes).ToString("O");
+
+    /// <summary>
+    /// 使用者目前的密碼是否為已過期的暫時密碼。
+    /// TempPasswordExpiresAt 以 UTC 儲存，須明確解析為 UTC（同 LockedUntil）；
+    /// 無法解析的值視為已過期，寧可要求 Admin 重設也不放行。
+    /// </summary>
+    public static bool IsTemporaryPasswordExpired(User user, DateTime utcNow)
+    {
+        if (string.IsNullOrEmpty(user.TempPasswordExpiresAt))
+            return false;
+
+        if (!DateTime.TryParse(user.TempPasswordExpiresAt, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var expiresAt))
+            return true;
+
+        return utcNow >= expiresAt;
     }
 
     /// <summary>
@@ -228,6 +256,7 @@ public class AuthService
         user.PasswordHash = HashPassword(newPassword);
         user.PasswordChangedAt = DateTime.UtcNow.ToString("O");
         user.ForcePasswordChange = 0;
+        user.TempPasswordExpiresAt = null; // 已換成使用者自訂密碼，不再有期限
         user.UpdatedAt = DateTime.UtcNow.ToString("O");
         user.UpdatedBy = user.Username;
         await _db.SaveChangesAsync();

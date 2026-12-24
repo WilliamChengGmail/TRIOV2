@@ -142,6 +142,10 @@ namespace TRIO2026.Data.Migrations.AppMainDb
                     b.Property<int>("RoleLevel")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("TempPasswordExpiresAt")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("UpdatedAt")
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");

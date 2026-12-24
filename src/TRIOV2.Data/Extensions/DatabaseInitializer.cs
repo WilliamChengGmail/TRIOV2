@@ -533,7 +533,9 @@ public static class DatabaseInitializer
                 {
                     ["IsDeleted"] = "ALTER TABLE User ADD COLUMN IsDeleted INTEGER NOT NULL DEFAULT 0",
                     ["DeletedAt"] = "ALTER TABLE User ADD COLUMN DeletedAt TEXT",
-                    ["DeletedBy"] = "ALTER TABLE User ADD COLUMN DeletedBy TEXT"
+                    ["DeletedBy"] = "ALTER TABLE User ADD COLUMN DeletedBy TEXT",
+                    // 暫時密碼到期時間（SRS FR-PWD-003）
+                    ["TempPasswordExpiresAt"] = "ALTER TABLE User ADD COLUMN TempPasswordExpiresAt TEXT"
                 };
 
                 foreach (var (col, sql) in requiredColumns)

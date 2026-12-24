@@ -1457,6 +1457,18 @@ public static class LocalizedStringSeed
             "You do not have permission to access this data.", "您沒有存取此資料的權限。",
             "您没有访问此数据的权限。", "このデータにアクセスする権限がありません。"));
 
+        // ── SRS FR-PWD-003：暫時密碼有效期限 ──
+        seeds.AddRange(CreateGroup(ref id, "Login", "TempPasswordExpired",
+            "Your temporary password has expired. Please ask the administrator to reset it.",
+            "暫時密碼已過期，請聯絡管理員重新設定。",
+            "临时密码已过期，请联系管理员重新设置。",
+            "一時パスワードの有効期限が切れました。管理者に再設定を依頼してください。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TempPasswordValidity",
+            "This password is valid for {0} minutes.",
+            "此密碼 {0} 分鐘內有效。",
+            "此密码 {0} 分钟内有效。",
+            "このパスワードの有効期限は {0} 分です。"));
+
         return seeds;
     }
 

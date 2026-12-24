@@ -63,6 +63,12 @@ public class User
     /// <summary>密碼效期天數（0=永不過期）</summary>
     public int PasswordExpiryDays { get; set; } = 0;
 
+    /// <summary>
+    /// 暫時密碼到期時間（UTC，ISO8601 "O" 格式）；null 表示目前密碼沒有期限。
+    /// Admin 建立帳號或重設密碼時寫入，使用者自行變更密碼後清空（SRS FR-PWD-003）。
+    /// </summary>
+    public string? TempPasswordExpiresAt { get; set; }
+
     // ── 時間戳記 ──
     /// <summary>最後登入時間（ISO8601）</summary>
     public string? LastLoginAt { get; set; }

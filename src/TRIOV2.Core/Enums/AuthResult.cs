@@ -14,5 +14,7 @@ public enum AuthResult
     /// <summary>帳號已停用</summary>
     AccountDisabled,
     /// <summary>帳號已鎖定（失敗次數過多）</summary>
-    AccountLocked
+    AccountLocked,
+    /// <summary>密碼正確，但為已過期的暫時密碼（SRS FR-PWD-003）</summary>
+    TemporaryPasswordExpired
 }

@@ -378,6 +378,7 @@ public partial class UserMenuControl : UserControl
                     Core.Enums.AuthResult.WrongPassword => loc["Login.WrongPassword"],
                     Core.Enums.AuthResult.AccountDisabled => loc["Login.AccountDisabled"],
                     Core.Enums.AuthResult.AccountLocked => loc["Login.AccountLocked"],
+                    Core.Enums.AuthResult.TemporaryPasswordExpired => loc["Login.TempPasswordExpired"],
                     _ => loc["Login.AuthFailed"]
                 };
                 _loginOverlay.ShowError(errorMsg);
@@ -566,6 +567,7 @@ public partial class UserMenuControl : UserControl
                     Core.Enums.AuthResult.WrongPassword => loc["Login.WrongPassword"],
                     Core.Enums.AuthResult.AccountDisabled => loc["Login.AccountDisabled"],
                     Core.Enums.AuthResult.AccountLocked => loc["Login.AccountLocked"],
+                    Core.Enums.AuthResult.TemporaryPasswordExpired => loc["Login.TempPasswordExpired"],
                     _ => loc["Login.AuthFailed"]
                 };
                 _loginOverlay.ShowError(errorMsg);

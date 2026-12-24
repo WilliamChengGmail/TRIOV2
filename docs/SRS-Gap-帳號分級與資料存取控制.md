@@ -220,3 +220,14 @@
 - 種子補入、「不可刪除／停用自己」檢查、`AccountTool` 同步改為忽略大小寫。
 - 驗證：以 DB 副本直接呼叫服務，18 項全數通過，含上次未驗證的權限拒絕（未登入／Operator 呼叫帳號管理、存取他人 Data）。尚未驗證稽核 Log 是否寫入。
 - **已修正**：`AuthService.LoginAsync` 原將 `LockedUntil` 解析為本地時間卻與 UTC 比較，UTC+8 機台實際鎖定約 8 小時 15 分；改為明確以 UTC 解析，符合 FR-AUTH-007 的 15 分鐘。先前「鎖 15 分鐘已驗證」只確認了 DB 寫入值；本次於 UTC+8 以 DB 副本驗證鎖定、到期前仍鎖定、到期後可登入並重新計次（到期以改寫 DB 時間模擬）。
+
+## 進度更新（2026-12-24）：暫時密碼 5 分鐘有效期限（FR-PWD-003）
+
+- 期限採 5 分鐘（已定案，`SecurityPolicy.TemporaryPasswordValidMinutes`）；§13 與 TBD-015「一天」的矛盾以此為準。
+- `User` 新增 `TempPasswordExpiresAt`（UTC，ISO8601；null＝無期限）。`main.db` 啟動時以 `ALTER TABLE` 補欄位（同 `IsDeleted` 作法），模型快照同步更新，未新增 Migration。
+- Admin 建立帳號、重設密碼時寫入「現在 + 5 分鐘」；使用者變更密碼成功後清空。種子帳號與既有帳號維持 null，不受影響。
+- `AuthService.LoginAsync`：密碼正確但暫時密碼已逾期時回傳 `AuthResult.TemporaryPasswordExpired`，**不計入失敗次數**，需請 Admin 重設；密碼錯誤仍依原流程計次。期限以 UTC 明確解析，無法解析的值視為已逾期。
+- 登入頁、Service Mode 登入顯示新訊息 `Login.TempPasswordExpired`；帳號管理的暫時密碼對話框加註 `AccountMgmt.TempPasswordValidity`（「此密碼 5 分鐘內有效」）。兩者皆為新 key，既有 DB 啟動時會補入。
+- 驗證：以 `main.db` 副本直接呼叫服務，13 項全數通過（建立／重設寫入期限、期限內可登入、逾期拒絕且不計次、逾期加錯誤密碼仍為密碼錯誤、UTC+8 下剩 1 分鐘仍可登入、改密碼清空期限、null 與無法解析值）。逾期以改寫 DB 時間模擬。
+- 尚未驗證：模擬器畫面操作（錯誤訊息與對話框文字顯示）、從零建立全新 DB 時欄位是否補上。
+- 未處理：`AccountTool` 重設密碼不寫期限（工具用途，維持無期限）；FR-PWD-001／TBD-014「固定字串」重設方式仍待釐清。
