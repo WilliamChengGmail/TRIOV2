@@ -232,10 +232,10 @@ public partial class UserMenuControl : UserControl
                 BtnChangePassword.Visibility = Visibility.Visible;
                 ChangePasswordSeparator.Visibility = Visibility.Visible;
 
-                // 帳號管理：僅 Admin 可見
-                var isAdmin = _sessionService.CurrentRole == RoleLevel.Admin;
-                BtnAccountMgmt.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
-                AccountMgmtSeparator.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
+                // 帳號管理：Admin、Service 可見（Service 只能重設密碼、立即指定 Admin）
+                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Service;
+                BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
+                AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
 
                 // Home 按鈕：Service 角色或 ShowHomeButton=False 時隱藏
                 if (_sessionService.CurrentRole == RoleLevel.Service || !ShowHomeButton)
@@ -497,6 +497,9 @@ public partial class UserMenuControl : UserControl
 
         if (roleLevel > 1)
         {
+            // Service 登出前：系統缺少 Admin 時先提醒（之後的登出確認仍可取消）
+            await shell.WarnIfNoActiveAdminBeforeServiceLogoutAsync();
+
             // Admin 有待轉移時，登出確認一併說明（SRS FR-ADM：正常登出後由系統轉移）
             var logoutMessage = loc["UserMenu.LogoutConfirmMessage"];
             var pendingTarget = await shell.GetPendingAdminTransferTargetNameAsync();

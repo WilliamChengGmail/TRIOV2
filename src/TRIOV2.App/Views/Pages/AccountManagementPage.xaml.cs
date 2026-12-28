@@ -69,6 +69,11 @@ public partial class AccountManagementPage : UserControl
     {
         UserMenu.RefreshUserDisplay();
         ApplyLocalization();
+
+        // 新增帳號僅限 Admin；Service 只能重設密碼、立即指定 Admin
+        BtnAddAccount.Visibility = _sessionService.CurrentRole == RoleLevel.Admin
+            ? Visibility.Visible : Visibility.Collapsed;
+
         _ = LoadUsersAsync();
     }
 
@@ -188,6 +193,17 @@ public partial class AccountManagementPage : UserControl
 
         if (isGuestAccount) return; // Guest/local_operator：僅可檢視
 
+        // Service（使用者 2026-12-28 定案）：只能重設他人密碼（不含 Root；自己用「變更密碼」）
+        // 與立即指定 Admin（停權、鎖定、非 Active 帳號不可選取；Service 不可成為 Admin）
+        if (currentUser?.RoleLevel == (int)RoleLevel.Service)
+        {
+            if (!isSelf && AccountManagementService.CanServiceResetPasswordOf(_selectedUser))
+                AddActionButton("🔑", loc["AccountMgmt.ResetPassword"], OnResetPasswordClick);
+            if (AccountManagementService.IsSelectableTransferTarget(_selectedUser, DateTime.UtcNow))
+                AddActionButton("👑", loc["AccountMgmt.AssignAdmin"], OnAssignAdminByServiceClick, "#FFB74D");
+            return;
+        }
+
         // 停用/啟用
         if (!isSelf && !isService)
         {
@@ -249,6 +265,53 @@ public partial class AccountManagementPage : UserControl
 
             await DialogOverlay.ShowAsync(loc["AccountMgmt.TransferConfirmTitle"],
                 string.Format(loc["AccountMgmt.TransferRequested"], targetName),
+                loc["Common.OK"], OverlayDialogIcon.Success);
+
+            await LoadUsersAsync();
+            ShowSelectPrompt();
+        }
+        else
+        {
+            await ShowOperationError(error);
+        }
+    }
+
+    /// <summary>
+    /// Service 立即指定 Admin：先顯示確認視窗說明「確認後立即生效、現任 Admin 改為 User」，
+    /// 使用者確認後才變更（使用者 2026-12-28 定案）。
+    /// </summary>
+    private async void OnAssignAdminByServiceClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedUser == null) return;
+        var loc = LocalizationService.Instance;
+        var target = _selectedUser;
+        var targetName = target.DisplayName ?? target.Username;
+
+        var currentAdmins = _userList
+            .Where(u => u.RoleLevel == (int)RoleLevel.Admin && u.Id != target.Id)
+            .Select(u => u.DisplayName ?? u.Username)
+            .ToList();
+
+        var message = string.Format(loc["AccountMgmt.AssignAdminConfirm"], targetName);
+        if (currentAdmins.Count > 0)
+            message += "\n\n" + string.Format(loc["AccountMgmt.AssignAdminReplaceNote"],
+                string.Join("、", currentAdmins));
+
+        var confirmed = await DialogOverlay.ShowConfirmAsync(
+            loc["AccountMgmt.AssignAdmin"], message,
+            loc["Common.Confirm"], loc["Common.Cancel"],
+            OverlayDialogIcon.Warning);
+        if (!confirmed) return;
+
+        var (success, error, formerAdmins) = await _accountService.AssignAdminByServiceAsync(target.Id);
+        if (success)
+        {
+            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AdminAssignedByService,
+                "Admin Assigned By Service",
+                $"NewAdmin={target.Username}, FormerAdmins={string.Join("/", formerAdmins)}, By={_sessionService.CurrentUser?.Username}");
+
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.AssignAdmin"],
+                string.Format(loc["AccountMgmt.AssignAdminDone"], targetName),
                 loc["Common.OK"], OverlayDialogIcon.Success);
 
             await LoadUsersAsync();

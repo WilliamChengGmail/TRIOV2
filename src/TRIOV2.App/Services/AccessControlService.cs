@@ -28,8 +28,42 @@ public class AccessControlService
     /// <summary>目前登入者是否為 Admin</summary>
     public bool IsAdmin => _session.IsAuthenticated && _session.CurrentRole == RoleLevel.Admin;
 
-    /// <summary>可管理帳號的角色（目前僅 Admin；SRS FR-SVC-003/004 的 Service 權限另案處理）</summary>
+    /// <summary>目前登入者是否為 Service</summary>
+    public bool IsService => _session.IsAuthenticated && _session.CurrentRole == RoleLevel.Service;
+
+    /// <summary>
+    /// 可完整管理帳號（建立、刪除、停用／啟用、解鎖、登出後轉移 Admin）的角色：Admin。
+    /// Service 的帳號權限另見 CanOpenAccountManagement／CanServiceResetPassword。
+    /// </summary>
     public bool CanManageAccounts => IsAdmin;
+
+    /// <summary>
+    /// 可進入帳號管理頁、檢視帳號清單的角色：Admin、Service（使用者 2026-12-28 定案）。
+    /// Service 在頁面中只能重設密碼與立即指定 Admin。
+    /// </summary>
+    public bool CanOpenAccountManagement => IsAdmin || IsService;
+
+    /// <summary>要求可進入帳號管理（Admin 或 Service），否則拋出例外</summary>
+    public User DemandAccountManagementView(string action)
+    {
+        var user = DemandAuthenticated(action);
+        if (!CanOpenAccountManagement) throw Deny(action, $"role={user.RoleLevel}");
+        return user;
+    }
+
+    /// <summary>檢查登入者是否為 Service；不足時寫入稽核 Log 並回傳 false</summary>
+    public bool TryDemandService(string action, out User operatorUser)
+    {
+        var user = _session.CurrentUser;
+        if (user != null && IsService)
+        {
+            operatorUser = user;
+            return true;
+        }
+        _ = Deny(action, user == null ? "not authenticated" : $"role={user.RoleLevel}");
+        operatorUser = null!;
+        return false;
+    }
 
     /// <summary>要求已登入，否則拋出例外</summary>
     public User DemandAuthenticated(string action)

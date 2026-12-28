@@ -373,6 +373,14 @@ public static class EventCodeDefinitionSeed
                 Resolution = "由 Service 建立或指定 Admin 帳號",
                 UserMessageKey = null, UserMessageFallback = null
             },
+            new()
+            {
+                Id = 112, Code = "INF-8013", Category = "AccountMgmt", Severity = "Info",
+                Title = "Admin Assigned By Service",
+                Description = "Service 立即指定 Admin；其他 Admin Role 帳號同時改為 User",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
 
             // ══════════════════════════════════
             // 9xxx — Guest / Access Control

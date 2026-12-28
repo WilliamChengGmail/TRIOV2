@@ -57,7 +57,7 @@ public partial class AccountManagementService
     /// </summary>
     public async Task<List<User>> GetAllManagedUsersAsync()
     {
-        _access.DemandAccountManagement(nameof(GetAllManagedUsersAsync));
+        _access.DemandAccountManagementView(nameof(GetAllManagedUsersAsync));
         _db.ChangeTracker.Clear();
         return await _db.Users
             .Where(u => u.IsDeleted == 0 && u.Username != "local_operator")
@@ -274,7 +274,11 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error, string? TempPassword)>
         ResetPasswordAsync(int userId, string operatorUsername)
     {
-        if (!_access.TryDemandAccountManagement(nameof(ResetPasswordAsync), out var op))
+        // Admin：既有規則；Service：可重設所有帳號密碼，但不含 Root（使用者 2026-12-28 定案）
+        User op;
+        if (_access.IsService)
+            op = _access.CurrentUser!;
+        else if (!_access.TryDemandAccountManagement(nameof(ResetPasswordAsync), out op))
             return (false, ErrorPermission, null);
         operatorUsername = op.Username;
 
@@ -287,6 +291,14 @@ public partial class AccountManagementService
         // 安全守衛：不可重設系統特殊帳號密碼
         if (user.Username is "guest" or "local_operator")
             return (false, "ERROR_SYSTEM_ACCOUNT", null);
+
+        // 自己的密碼由「變更密碼」修改；重設自己會產生 5 分鐘期限的暫時密碼，可能把自己鎖在外面
+        if (user.Id == op.Id)
+            return (false, "ERROR_SELF", null);
+
+        // Service 不可重設 Root 密碼：只接受 User／Service／Admin（RoleLevel 1–3），未來的 Root 角色自動排除
+        if (_access.IsService && !CanServiceResetPasswordOf(user))
+            return (false, ErrorPermission, null);
 
         // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
         var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
@@ -406,6 +418,57 @@ public partial class AccountManagementService
 
         return new(AdminTransferStatus.Completed, admin.Username, target.Username);
     }
+
+    /// <summary>
+    /// Service 立即指定 Admin（使用者 2026-12-28 定案：Service 介面變更 Admin 立即生效）。
+    /// 接任者升為 Admin；其他所有未刪除的 Admin Role 帳號（含停用中）同時改為 User，
+    /// 維持「任何時刻至多一組 Admin Role」；並清除 Admin 先前指定的待轉移。
+    /// Service 本身不可成為 Admin（接任資格僅限一般 User）。
+    /// </summary>
+    public async Task<(bool Success, string? Error, List<string> FormerAdmins)>
+        AssignAdminByServiceAsync(int targetUserId)
+    {
+        if (!_access.TryDemandService(nameof(AssignAdminByServiceAsync), out var op))
+            return (false, ErrorPermission, new());
+
+        _db.ChangeTracker.Clear();
+
+        var target = await _db.Users.FirstOrDefaultAsync(u => u.Id == targetUserId);
+        if (!IsSelectableTransferTarget(target, DateTime.UtcNow))
+            return (false, ErrorTransferTarget, new());
+
+        var now = DateTime.UtcNow.ToString("O");
+        var formerAdmins = await _db.Users
+            .Where(u => u.RoleLevel == 3 && u.IsDeleted == 0 && u.Id != target!.Id)
+            .ToListAsync();
+        foreach (var a in formerAdmins)
+        {
+            a.RoleLevel = 1;
+            a.UpdatedAt = now;
+            a.UpdatedBy = op.Username;
+        }
+
+        var pending = await _db.Users.Where(u => u.AdminTransferRequestedAt != null).ToListAsync();
+        foreach (var p in pending)
+            p.AdminTransferRequestedAt = null;
+
+        target!.RoleLevel = 3;
+        target.AdminTransferRequestedAt = null;
+        target.UpdatedAt = now;
+        target.UpdatedBy = op.Username;
+        await _db.SaveChangesAsync(); // 單次 SaveChanges 即為同一交易
+
+        return (true, null, formerAdmins.Select(a => a.Username).ToList());
+    }
+
+    /// <summary>
+    /// Service 可否重設此帳號密碼：User／Service／Admin（RoleLevel 1–3），不含 Root 與系統內建帳號。
+    /// 自己的密碼另由「變更密碼」修改。
+    /// </summary>
+    public static bool CanServiceResetPasswordOf(User u) =>
+        u.RoleLevel is >= 1 and <= 3 && u.IsDeleted == 0
+        && !string.Equals(u.Username, "guest", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(u.Username, "local_operator", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 可被指定為接任 Admin：符合接任資格，且目前沒有因登入失敗而鎖定。

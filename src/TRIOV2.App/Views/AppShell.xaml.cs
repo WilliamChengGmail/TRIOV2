@@ -209,6 +209,31 @@ public partial class AppShell : Window
         }
     }
 
+    /// <summary>
+    /// Service 登出前檢查：系統沒有啟用中的 Admin 時記錄並跳出提醒（使用者 2026-12-28 定案）。
+    /// 只提醒、不阻擋；之後的登出確認仍可取消，回帳號管理指定 Admin。
+    /// </summary>
+    public async Task WarnIfNoActiveAdminBeforeServiceLogoutAsync()
+    {
+        if (_sessionService.CurrentUser?.RoleLevel != (int)RoleLevel.Service) return;
+        try
+        {
+            var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
+            if (await accountService.CountActiveAdminsAsync() > 0) return;
+
+            EventLogService.Instance?.LogWarning("AccountMgmt", "AppShell", ErrorCodes.NoActiveAdmin,
+                "No Active Admin", $"Service logout check: no active Admin, User={_sessionService.CurrentUser?.Username}");
+
+            var loc = LocalizationService.Instance;
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.NoAdminTitle"], loc["UserMenu.LogoutNoAdminWarning"],
+                loc["Common.OK"], OverlayDialogIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            EventLogService.Instance?.LogException("AccountMgmt", "AppShell", ex);
+        }
+    }
+
     // ═══════ Admin 轉移（正常登出時執行，SRS FR-ADM） ═══════
 
     /// <summary>目前待接任 Admin 的顯示名稱；登出確認時提示用</summary>
@@ -297,9 +322,12 @@ public partial class AppShell : Window
             return;
         }
 
-        // 權限守衛：帳號管理僅限可管理帳號的角色（服務層另有檢查）
-        if (page == "accountMgmt" &&
-            !_serviceProvider.GetRequiredService<AccessControlService>().CanManageAccounts)
+        // 權限守衛：帳號管理僅限 Admin、Service（服務層另有檢查）；
+        // Service 不執行 IntelliPlex／Custom program、不看 Data，也不進主選單（使用者 2026-12-28 定案，SRS FR-SVC-005~007）
+        var access = _serviceProvider.GetRequiredService<AccessControlService>();
+        if ((page == "accountMgmt" && !access.CanOpenAccountManagement)
+            || (access.IsService && !_sessionService.IsGuestMode
+                && page is "menu" or "runIntelliPlex" or "runCustom" or "data"))
         {
             EventLogService.Instance?.LogWarning("Auth", "AppShell",
                 ErrorCodes.AccessDenied, "Navigation denied",

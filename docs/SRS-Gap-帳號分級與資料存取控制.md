@@ -265,3 +265,28 @@
 - 驗證：以全新 DB 與現有 DB 副本執行初始化（含重複啟動），欄位、字串、事件代碼皆補入；以 DB 副本直接呼叫服務，29 項全數通過（資格檢查含鎖定中不可指定、鎖定到期可指定、取代、取消、停用／刪除自動取消、非 Admin 登出不轉移、轉移後 Admin 仍為 1 且 User 計數不變、接任者失格時取消、原 Admin 降級後無法再指定、無 Admin 計數）。
 - 尚未驗證：模擬器畫面操作（按鈕、確認視窗、登出結果訊息、開機提醒）。
 - 未處理：沒有 Admin 時由誰建立 Admin（SRS 寫 Service 可管理帳號，Service 帳號管理尚未實作）；開機提醒文字目前請使用者聯絡服務人員。
+
+## 進度更新（2026-12-28）：Service 帳號權限（FR-SVC-003～007）
+
+**使用者定案規則（2026-12-28）**
+- Service 帳號登入後，不會執行 IntelliPlex program 或 Custom program 的操作。
+- Service 可修改包含自己在內所有人的密碼，但不可修改 Root 的密碼（§13「Service 修改 Admin 密碼」矛盾以此為準：可以）。
+- 系統初始化時就有一個預設 admin 帳號，且為 Admin Role（`UserSeed` Id 1，既有）。
+- Service 在使用者管理介面可指定任何帳號為 Admin；鎖定、停用、非 Active 的帳號不可選取；Service 不可成為 Admin Role。
+- Service 介面中變更 Admin Role **立即生效**，但須先再次確認。
+- 系統缺少 Admin Role 時，Service 登出前跳出提醒。
+
+**實作**
+- `AccessControlService`：新增 `IsService`、`CanOpenAccountManagement`（Admin／Service）、`DemandAccountManagementView`、`TryDemandService`。`CanManageAccounts` 維持只有 Admin（建立、刪除、停用／啟用、解鎖、登出後轉移）。
+- `AccountManagementService`：
+  - `GetAllManagedUsersAsync` 開放 Service 讀取。
+  - `ResetPasswordAsync`：Service 可重設 User／Service／Admin（RoleLevel 1–3）密碼，Root（未來角色）自動排除（`CanServiceResetPasswordOf`）。Service 自己的密碼走既有「變更密碼」，以重設改自己（Admin、Service 皆同）回傳 `ERROR_SELF`，避免 5 分鐘暫時密碼把自己鎖在外面。
+  - `AssignAdminByServiceAsync`：僅 Service；接任資格同 Admin 轉移（啟用中、未鎖定、未刪除的一般 User，Service 不符）。一次 `SaveChanges` 內接任者升為 Admin、其他所有未刪除的 Admin Role（含停用中）改為 User，並清除 Admin 先前指定的待轉移。事件 `INF-8013`（Id 112）。
+- 帳號管理頁：Service 只看到「檢視詳細資料」「重設密碼」（不含自己、系統帳號、Root）與「設為 Admin」；「新增帳號」只對 Admin 顯示。「設為 Admin」先顯示確認視窗：「確認後 {0} 將立即成為 Admin」，若有現任 Admin 加註「目前的 Admin（…）將同時改為 User」，確認後才變更。
+- 使用者選單：Admin、Service 都顯示「帳號管理」。Service 的 Home 仍導回 Service Mode。
+- `AppShell` 導航守衛：Service 不可進入 `menu`、`runIntelliPlex`、`runCustom`、`data`（記 `WRN-9015`）；帳號管理改為 Admin、Service 可進入。
+- Service 登出前：沒有啟用中的 Admin 時記 `WRN-8012` 並提醒「登出前建議先到帳號管理指定 Admin」；只提醒不阻擋，之後的登出確認仍可取消。
+- 新字串 5 個 key × 4 語系。
+- 驗證：全新與升級 DB 初始化補入欄位、19 個新 key、事件代碼 8008–8013；以 DB 副本直接呼叫服務 53 項全數通過，新增 Service 部分 24 項：User 不可讀帳號清單、Service 可讀；可重設 User／Admin、不可重設自己／guest／Root；不可建立、停用、刪除、使用登出後轉移；Service 自己、鎖定、停用、已刪除不可設為 Admin；Admin 不可使用立即指定；立即指定後原 Admin（兩位）皆改為 User、Admin Role 只剩 1 個、清除待轉移、Service 角色不變；無 Admin 時 Service 可補上。
+- 尚未驗證：模擬器畫面（Service 帳號管理按鈕、確認視窗、登出前提醒、導航守衛）。
+- 未處理：Service 不可執行程式目前由導航守衛擋住，執行服務層（`IRunExecutionService`）未另做角色檢查；Root 角色尚未實作。

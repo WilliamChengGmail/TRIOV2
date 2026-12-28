@@ -1526,6 +1526,27 @@ public static class LocalizedStringSeed
             "登出后 {0} 将接任 Admin，您的账号将改为 User。",
             "ログアウト後、{0} が管理者になり、あなたのアカウントはユーザーになります。"));
 
+        // ── 使用者 2026-12-28 定案：Service 立即指定 Admin（確認後生效） ──
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "AssignAdmin",
+            "Set as Admin", "設為 Admin", "设为 Admin", "管理者に設定"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "AssignAdminConfirm",
+            "{0} will become the Admin immediately after you confirm.",
+            "確認後 {0} 將立即成為 Admin。",
+            "确认后 {0} 将立即成为 Admin。",
+            "確認すると、{0} はすぐに管理者になります。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "AssignAdminReplaceNote",
+            "The current Admin ({0}) will become a User at the same time.",
+            "目前的 Admin（{0}）將同時改為 User。",
+            "目前的 Admin（{0}）将同时改为 User。",
+            "現在の管理者（{0}）は同時にユーザーに変更されます。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "AssignAdminDone",
+            "{0} is now the Admin.", "{0} 已成為 Admin。", "{0} 已成为 Admin。", "{0} が管理者になりました。"));
+        seeds.AddRange(CreateGroup(ref id, "UserMenu", "LogoutNoAdminWarning",
+            "There is currently no active Admin account. Before logging out, consider assigning an Admin in Account Management.",
+            "系統目前沒有啟用中的 Admin 帳號。登出前建議先到帳號管理指定 Admin。",
+            "系统目前没有启用中的 Admin 账号。登出前建议先到账号管理指定 Admin。",
+            "現在、有効な管理者アカウントがありません。ログアウト前にアカウント管理で管理者を指定することをお勧めします。"));
+
         return seeds;
     }
 
