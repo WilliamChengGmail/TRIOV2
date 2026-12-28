@@ -32,6 +32,12 @@ public partial class AccountManagementService
     /// <summary>權限不足錯誤碼</summary>
     public const string ErrorPermission = "ERROR_PERMISSION";
 
+    /// <summary>User 帳號數已達上限（SRS FR-USR-001）</summary>
+    public const string ErrorMaxUsers = "ERROR_MAX_USERS";
+
+    /// <summary>已有其他 Active Admin（SRS FR-ADM-001）</summary>
+    public const string ErrorMaxAdmins = "ERROR_MAX_ADMINS";
+
     public AccountManagementService(AppMainDbContext db, AccessControlService access)
     {
         _db = db;
@@ -91,6 +97,12 @@ public partial class AccountManagementService
         var exists = await _db.Users.WhereUsername(username).AnyAsync();
         if (exists)
             return (false, "USERNAME_EXISTS", null);
+
+        // 帳號數量上限（SRS FR-USR-001、FR-ADM-001）
+        if (roleLevel == 1 && await CountUsersAsync() >= SecurityPolicy.MaxActiveUsers)
+            return (false, ErrorMaxUsers, null);
+        if (roleLevel == 3 && await CountActiveAdminsAsync() >= SecurityPolicy.MaxActiveAdmins)
+            return (false, ErrorMaxAdmins, null);
 
         // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
         var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
@@ -205,6 +217,12 @@ public partial class AccountManagementService
                 return (false, "ERROR_LAST_ADMIN");
         }
 
+        // 啟用 Admin 不可使 Active Admin 超過上限（SRS FR-ADM-001）。
+        // User 不需檢查：停用中的 User 本來就計入上限，啟用不會增加數量。
+        if (active && user.RoleLevel == 3 && user.IsActive == 0
+            && await CountActiveAdminsAsync() >= SecurityPolicy.MaxActiveAdmins)
+            return (false, ErrorMaxAdmins);
+
         user.IsActive = active ? 1 : 0;
         user.UpdatedAt = DateTime.UtcNow.ToString("O");
         user.UpdatedBy = operatorUsername;
@@ -284,6 +302,17 @@ public partial class AccountManagementService
     // ═══════════════════════════════════════
     // 安全守衛輔助
     // ═══════════════════════════════════════
+
+    /// <summary>
+    /// 計入上限的 User 帳號數：未刪除的 User（含停用中）。
+    /// 不計系統內建的 guest／local_operator；Admin、Service 另有各自的數量規則。
+    /// </summary>
+    public async Task<int> CountUsersAsync()
+    {
+        return await _db.Users
+            .CountAsync(u => u.RoleLevel == 1 && u.IsDeleted == 0
+                && u.Username != "guest" && u.Username != "local_operator");
+    }
 
     /// <summary>確認系統中啟用且未刪除的 Admin 帳號數量</summary>
     public async Task<int> CountActiveAdminsAsync()

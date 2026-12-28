@@ -544,6 +544,7 @@ public partial class AccountManagementPage : UserControl
         {
             "ERROR_SELF" => loc["AccountMgmt.ErrorSelf"],
             "ERROR_LAST_ADMIN" => loc["AccountMgmt.ErrorLastAdmin"],
+            AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],
             "ERROR_SYSTEM_ACCOUNT" => loc["AccountMgmt.ErrorSystemAccount"],
             AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],

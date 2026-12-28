@@ -157,6 +157,9 @@ public partial class CreateAccountOverlay : UserControl
                 "RESERVED_USERNAME" => loc["AccountMgmt.ReservedUsername"],
                 "USERNAME_EXISTS" => loc["AccountMgmt.UsernameExists"],
                 "INVALID_ROLE" => loc["AccountMgmt.ErrorServiceAdd"],
+                AccountManagementService.ErrorMaxUsers => string.Format(
+                    loc["AccountMgmt.ErrorMaxUsers"], TRIO2026.Core.Security.SecurityPolicy.MaxActiveUsers),
+                AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
                 AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],
                 _ => error ?? "Unknown error"
             };

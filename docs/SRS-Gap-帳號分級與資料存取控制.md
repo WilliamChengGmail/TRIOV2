@@ -231,3 +231,14 @@
 - 驗證：以 `main.db` 副本直接呼叫服務，13 項全數通過（建立／重設寫入期限、期限內可登入、逾期拒絕且不計次、逾期加錯誤密碼仍為密碼錯誤、UTC+8 下剩 1 分鐘仍可登入、改密碼清空期限、null 與無法解析值）。逾期以改寫 DB 時間模擬。
 - 尚未驗證：模擬器畫面操作（錯誤訊息與對話框文字顯示）、從零建立全新 DB 時欄位是否補上。
 - 未處理：`AccountTool` 重設密碼不寫期限（工具用途，維持無期限）；FR-PWD-001／TBD-014「固定字串」重設方式仍待釐清。
+
+## 進度更新（2026-12-24）：帳號數量上限（FR-USR-001、FR-ADM-001）
+
+- **User 上限 100**：計入所有未刪除的 User，**含停用中**；不計系統內建的 guest／local_operator，Admin、Service 也不計。達上限時建立帳號回傳 `ERROR_MAX_USERS`；刪除帳號可釋出名額。
+- **Active Admin 上限 1**：已有 Active Admin 時，建立 Admin 或啟用停用中的 Admin 皆回傳 `ERROR_MAX_ADMINS`。
+- 既有 DB 若已有多個 Active Admin，不會自動停用，由 Admin 自行停用或刪除多餘帳號；停用後無法再啟用。
+- 錯誤訊息新增 `AccountMgmt.ErrorMaxUsers`、`AccountMgmt.ErrorMaxAdmins`（四種語言）。
+- **限制**：升降級與登出後轉移（FR-ADM-003／004）尚未實作，因此目前無法從畫面更換 Admin（不能刪除自己，也不能先建立第二位）。此兩項應優先補上。
+- 驗證：以全新 DB 與 `main.db` 副本直接呼叫服務，上限相關項目全數通過。同時確認從零建立的 `main.db` 有 `TempPasswordExpiresAt` 欄位，建立帳號、期限內登入、逾期拒絕皆正常。
+- **一併修正（既有問題）**：`Login.AccountDisabled`、`Login.AccountLocked` 在種子中重複定義，全新機台建立 `system_config.db` 時違反唯一索引而初始化失敗；已移除重複定義，現有機台文字不變。修正後四個 DB 皆可從零建立，重複啟動亦正常。
+- 尚未驗證：模擬器畫面上的錯誤訊息顯示。

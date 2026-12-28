@@ -524,16 +524,7 @@ public static class LocalizedStringSeed
             "帳號或密碼錯誤。",
             "账号或密码错误。",
             "ユーザー名またはパスワードが正しくありません。"));
-        seeds.AddRange(CreateGroup(ref id, "Login", "AccountDisabled",
-            "This account has been disabled. Please contact your administrator.",
-            "此帳號已停用，請聯絡管理員。",
-            "此账号已停用，请联系管理员。",
-            "このアカウントは無効です。管理者にお問い合わせください。"));
-        seeds.AddRange(CreateGroup(ref id, "Login", "AccountLocked",
-            "Account is locked. Please try again later.",
-            "帳號已鎖定，請稍後再試。",
-            "账号已锁定，请稍后再试。",
-            "アカウントがロックされています。しばらくしてから再試行してください。"));
+        // Login.AccountDisabled／AccountLocked 已於前段定義；重複的 key 會使全新 DB 建立失敗
         seeds.AddRange(CreateGroup(ref id, "Login", "SystemError",
             "System error",
             "系統錯誤",
@@ -1468,6 +1459,18 @@ public static class LocalizedStringSeed
             "此密碼 {0} 分鐘內有效。",
             "此密码 {0} 分钟内有效。",
             "このパスワードの有効期限は {0} 分です。"));
+
+        // ── SRS FR-USR-001／FR-ADM-001：帳號數量上限 ──
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorMaxUsers",
+            "The user account limit ({0}) has been reached. Delete unused accounts first.",
+            "使用者帳號已達上限（{0} 組），請先刪除不使用的帳號。",
+            "用户账号已达上限（{0} 个），请先删除不使用的账号。",
+            "ユーザーアカウントが上限（{0} 件）に達しました。不要なアカウントを削除してください。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorMaxAdmins",
+            "Only one active administrator is allowed.",
+            "系統只能有一組啟用中的管理員帳號。",
+            "系统只能有一个启用中的管理员账号。",
+            "有効な管理者アカウントは 1 つのみです。"));
 
         return seeds;
     }
