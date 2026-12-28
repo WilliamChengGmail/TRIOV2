@@ -69,6 +69,11 @@ public static class ErrorCodes
     public const string AccountLocked = "INF-8005";
     public const string AccountUnlocked = "INF-8006";
     public const string PasswordReset = "INF-8007";
+    public const string AdminTransferRequested = "INF-8008";   // Admin 指定 User 於登出後接任 Admin
+    public const string AdminTransferCancelled = "INF-8009";   // Admin 取消待轉移
+    public const string AdminTransferCompleted = "INF-8010";   // 正常登出時完成 Admin 轉移
+    public const string AdminTransferAborted = "WRN-8011";     // 登出時接任帳號已不符資格，轉移取消
+    public const string NoActiveAdmin = "WRN-8012";            // 開機檢查：沒有啟用中的 Admin 帳號
 
     // ── 9xxx Guest / Access Control ──
     public const string GuestLoginSuccess = "INF-9001";

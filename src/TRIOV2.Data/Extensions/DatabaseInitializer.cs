@@ -535,7 +535,9 @@ public static class DatabaseInitializer
                     ["DeletedAt"] = "ALTER TABLE User ADD COLUMN DeletedAt TEXT",
                     ["DeletedBy"] = "ALTER TABLE User ADD COLUMN DeletedBy TEXT",
                     // 暫時密碼到期時間（SRS FR-PWD-003）
-                    ["TempPasswordExpiresAt"] = "ALTER TABLE User ADD COLUMN TempPasswordExpiresAt TEXT"
+                    ["TempPasswordExpiresAt"] = "ALTER TABLE User ADD COLUMN TempPasswordExpiresAt TEXT",
+                    // 待轉移為 Admin（SRS FR-ADM：登出後轉移）
+                    ["AdminTransferRequestedAt"] = "ALTER TABLE User ADD COLUMN AdminTransferRequestedAt TEXT"
                 };
 
                 foreach (var (col, sql) in requiredColumns)

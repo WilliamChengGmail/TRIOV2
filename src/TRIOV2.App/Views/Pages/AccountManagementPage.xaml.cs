@@ -162,7 +162,8 @@ public partial class AccountManagementPage : UserControl
         OperationsPanel.Visibility = Visibility.Visible;
 
         SelectedUserName.Text = _selectedUser.DisplayName ?? _selectedUser.Username;
-        SelectedUserRole.Text = $"@{_selectedUser.Username} · {GetRoleName(_selectedUser.RoleLevel, loc)}";
+        SelectedUserRole.Text = $"@{_selectedUser.Username} · {GetRoleName(_selectedUser.RoleLevel, loc)}"
+            + (_selectedUser.AdminTransferRequestedAt != null ? $" · 👑 {loc["AccountMgmt.TransferPendingTag"]}" : "");
 
         // 動態產生操作按鈕
         BuildActionButtons();
@@ -207,6 +208,81 @@ public partial class AccountManagementPage : UserControl
         // 刪除
         if (!isSelf && !isService)
             AddActionButton("🗑️", loc["AccountMgmt.Delete"], OnDeleteClick, "#EF5350");
+
+        // Admin 轉移（SRS FR-ADM）：僅 Admin 可指定，於自己正常登出後接任。
+        // 停權、鎖定中、非 Active 的帳號不可被選取（不顯示指定按鈕）。
+        if (!isSelf && currentUser?.RoleLevel == 3)
+        {
+            if (_selectedUser.AdminTransferRequestedAt != null)
+                AddActionButton("↩️", loc["AccountMgmt.CancelTransfer"], OnCancelTransferClick, "#FFB74D");
+            else if (AccountManagementService.IsSelectableTransferTarget(_selectedUser, DateTime.UtcNow))
+                AddActionButton("👑", loc["AccountMgmt.TransferAdmin"], OnTransferAdminClick, "#FFB74D");
+        }
+    }
+
+    private async void OnTransferAdminClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedUser == null) return;
+        var loc = LocalizationService.Instance;
+        var target = _selectedUser;
+        var targetName = target.DisplayName ?? target.Username;
+
+        var message = string.Format(loc["AccountMgmt.TransferConfirmMessage"], targetName);
+        var existing = await _accountService.GetPendingAdminTransferTargetAsync();
+        if (existing != null && existing.Id != target.Id)
+            message += "\n\n" + string.Format(loc["AccountMgmt.TransferReplaceNote"],
+                existing.DisplayName ?? existing.Username);
+
+        var confirmed = await DialogOverlay.ShowConfirmAsync(
+            loc["AccountMgmt.TransferConfirmTitle"], message,
+            loc["Common.Confirm"], loc["Common.Cancel"],
+            OverlayDialogIcon.Warning);
+        if (!confirmed) return;
+
+        var (success, error, replaced) = await _accountService.RequestAdminTransferAsync(target.Id);
+        if (success)
+        {
+            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AdminTransferRequested,
+                "Admin Transfer Requested",
+                $"Target={target.Username}, By={_sessionService.CurrentUser?.Username}"
+                + (replaced != null ? $", Replaced={replaced}" : ""));
+
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.TransferConfirmTitle"],
+                string.Format(loc["AccountMgmt.TransferRequested"], targetName),
+                loc["Common.OK"], OverlayDialogIcon.Success);
+
+            await LoadUsersAsync();
+            ShowSelectPrompt();
+        }
+        else
+        {
+            await ShowOperationError(error);
+        }
+    }
+
+    private async void OnCancelTransferClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedUser == null) return;
+        var loc = LocalizationService.Instance;
+        var target = _selectedUser;
+
+        var (success, error) = await _accountService.CancelAdminTransferAsync();
+        if (success)
+        {
+            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AdminTransferCancelled,
+                "Admin Transfer Cancelled",
+                $"Target={target.Username}, By={_sessionService.CurrentUser?.Username}");
+
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.TransferConfirmTitle"],
+                loc["AccountMgmt.TransferCancelled"], loc["Common.OK"], OverlayDialogIcon.Success);
+
+            await LoadUsersAsync();
+            ShowSelectPrompt();
+        }
+        else
+        {
+            await ShowOperationError(error);
+        }
     }
 
     private void AddActionButton(string icon, string text, RoutedEventHandler click,
@@ -545,6 +621,7 @@ public partial class AccountManagementPage : UserControl
             "ERROR_SELF" => loc["AccountMgmt.ErrorSelf"],
             "ERROR_LAST_ADMIN" => loc["AccountMgmt.ErrorLastAdmin"],
             AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
+            AccountManagementService.ErrorTransferTarget => loc["AccountMgmt.ErrorTransferTarget"],
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],
             "ERROR_SYSTEM_ACCOUNT" => loc["AccountMgmt.ErrorSystemAccount"],
             AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],

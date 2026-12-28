@@ -497,9 +497,15 @@ public partial class UserMenuControl : UserControl
 
         if (roleLevel > 1)
         {
+            // Admin 有待轉移時，登出確認一併說明（SRS FR-ADM：正常登出後由系統轉移）
+            var logoutMessage = loc["UserMenu.LogoutConfirmMessage"];
+            var pendingTarget = await shell.GetPendingAdminTransferTargetNameAsync();
+            if (pendingTarget != null)
+                logoutMessage += "\n\n" + string.Format(loc["UserMenu.LogoutAdminTransferNote"], pendingTarget);
+
             var choice = await _dialogOverlay.ShowTripleAsync(
                 loc["UserMenu.LogoutConfirmTitle"],
-                loc["UserMenu.LogoutConfirmMessage"],
+                logoutMessage,
                 loc["UserMenu.Logout"],
                 loc["UserMenu.LogoutAndClose"],
                 loc["Common.Cancel"],
@@ -508,15 +514,20 @@ public partial class UserMenuControl : UserControl
             switch (choice)
             {
                 case 0:
+                {
                     EventLogService.Instance.LogAuth("Logout",
                         _sessionService?.CurrentUser?.Username, true);
+                    var transfer = await shell.ApplyAdminTransferOnNormalLogoutAsync();
                     await shell.ApplyLoginScreenLanguageAsync();
                     _sessionService?.ClearSession();
                     shell.NavigateTo("login");
+                    await shell.ShowAdminTransferOutcomeAsync(transfer);
                     break;
+                }
                 case 1:
                     EventLogService.Instance.LogAuth("Logout",
                         _sessionService?.CurrentUser?.Username, true, "WithAppClose");
+                    await shell.ApplyAdminTransferOnNormalLogoutAsync();
                     _sessionService?.ClearSession();
                     Application.Current.Shutdown();
                     break;

@@ -66,6 +66,10 @@ namespace TRIO2026.Data.Migrations.AppMainDb
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AdminTransferRequestedAt")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<byte[]>("AvatarImage")
                         .HasColumnType("BLOB");
 

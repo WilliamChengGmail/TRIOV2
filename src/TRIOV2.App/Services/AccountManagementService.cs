@@ -38,6 +38,9 @@ public partial class AccountManagementService
     /// <summary>已有其他 Active Admin（SRS FR-ADM-001）</summary>
     public const string ErrorMaxAdmins = "ERROR_MAX_ADMINS";
 
+    /// <summary>不可指定為 Admin 接任者（非啟用中的一般 User，或為自己）</summary>
+    public const string ErrorTransferTarget = "ERROR_TRANSFER_TARGET";
+
     public AccountManagementService(AppMainDbContext db, AccessControlService access)
     {
         _db = db;
@@ -171,7 +174,8 @@ public partial class AccountManagementService
                 return (false, "ERROR_LAST_ADMIN");
         }
 
-        // 執行假刪除
+        // 執行假刪除（若為待接任 Admin，一併取消轉移）
+        user.AdminTransferRequestedAt = null;
         user.IsDeleted = 1;
         user.IsActive = 0;
         user.DeletedAt = DateTime.UtcNow.ToString("O");
@@ -224,6 +228,8 @@ public partial class AccountManagementService
             return (false, ErrorMaxAdmins);
 
         user.IsActive = active ? 1 : 0;
+        if (!active)
+            user.AdminTransferRequestedAt = null; // 停用的帳號不可接任 Admin
         user.UpdatedAt = DateTime.UtcNow.ToString("O");
         user.UpdatedBy = operatorUsername;
         await _db.SaveChangesAsync();
@@ -298,6 +304,124 @@ public partial class AccountManagementService
 
         return (true, null, tempPassword);
     }
+
+    // ═══════════════════════════════════════
+    // Admin 轉移（SRS FR-ADM：任何時刻至多一組 Admin；Admin 不可自行降級；
+    // 指定的接任者與目前 Admin 皆於目前 Admin 正常登出後，由系統轉移角色）
+    // ═══════════════════════════════════════
+
+    /// <summary>
+    /// 指定 User 於目前 Admin 正常登出後接任 Admin。
+    /// 已有其他待轉移者時會被取代，回傳被取代者的帳號名稱。
+    /// </summary>
+    public async Task<(bool Success, string? Error, string? ReplacedUsername)>
+        RequestAdminTransferAsync(int targetUserId)
+    {
+        if (!_access.TryDemandAccountManagement(nameof(RequestAdminTransferAsync), out var op))
+            return (false, ErrorPermission, null);
+        if (op.RoleLevel != 3)
+            return (false, ErrorPermission, null);
+
+        _db.ChangeTracker.Clear();
+
+        var target = await _db.Users.FirstOrDefaultAsync(u => u.Id == targetUserId);
+        // 停權、鎖定中、非 Active（停用／刪除）的帳號不可被指定
+        if (!IsSelectableTransferTarget(target, DateTime.UtcNow) || target!.Id == op.Id)
+            return (false, ErrorTransferTarget, null);
+
+        var now = DateTime.UtcNow.ToString("O");
+        var others = await _db.Users
+            .Where(u => u.AdminTransferRequestedAt != null && u.Id != target.Id)
+            .ToListAsync();
+        foreach (var o in others)
+            o.AdminTransferRequestedAt = null;
+
+        target.AdminTransferRequestedAt = now;
+        target.UpdatedAt = now;
+        target.UpdatedBy = op.Username;
+        await _db.SaveChangesAsync();
+
+        return (true, null, others.FirstOrDefault()?.Username);
+    }
+
+    /// <summary>取消待轉移的 Admin 指定</summary>
+    public async Task<(bool Success, string? Error)> CancelAdminTransferAsync()
+    {
+        if (!_access.TryDemandAccountManagement(nameof(CancelAdminTransferAsync), out _))
+            return (false, ErrorPermission);
+
+        _db.ChangeTracker.Clear();
+        var pending = await _db.Users.Where(u => u.AdminTransferRequestedAt != null).ToListAsync();
+        foreach (var u in pending)
+            u.AdminTransferRequestedAt = null;
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    /// <summary>目前待接任 Admin 的帳號（沒有則為 null）</summary>
+    public async Task<User?> GetPendingAdminTransferTargetAsync()
+    {
+        return await _db.Users.AsNoTracking()
+            .Where(u => u.AdminTransferRequestedAt != null && u.IsDeleted == 0)
+            .OrderByDescending(u => u.AdminTransferRequestedAt)
+            .FirstOrDefaultAsync();
+    }
+
+    /// <summary>
+    /// 目前 Admin 正常登出時呼叫（須在清除 Session 之前）：執行待轉移的 Admin 角色交換。
+    /// 不是 Admin 登出、或沒有待轉移時不做任何事。
+    /// 接任帳號已不符資格（刪除、停用、非 User）時取消轉移，原 Admin 維持不變。
+    /// </summary>
+    public async Task<AdminTransferOutcome> ApplyPendingAdminTransferOnLogoutAsync()
+    {
+        var sessionUser = _access.CurrentUser;
+        if (sessionUser == null || sessionUser.RoleLevel != 3)
+            return new(AdminTransferStatus.None, null, null);
+
+        _db.ChangeTracker.Clear();
+
+        var pending = await _db.Users.Where(u => u.AdminTransferRequestedAt != null).ToListAsync();
+        if (pending.Count == 0)
+            return new(AdminTransferStatus.None, sessionUser.Username, null);
+
+        var admin = await _db.Users.FirstOrDefaultAsync(u => u.Id == sessionUser.Id);
+        var target = pending.OrderByDescending(u => u.AdminTransferRequestedAt).First();
+        foreach (var u in pending)
+            u.AdminTransferRequestedAt = null;
+
+        if (admin == null || admin.RoleLevel != 3 || !IsEligibleTransferTarget(target) || target.Id == admin.Id)
+        {
+            await _db.SaveChangesAsync();
+            return new(AdminTransferStatus.Aborted, sessionUser.Username, target.Username);
+        }
+
+        var now = DateTime.UtcNow.ToString("O");
+        target.RoleLevel = 3;
+        target.UpdatedAt = now;
+        target.UpdatedBy = "SYSTEM";
+        admin.RoleLevel = 1;
+        admin.UpdatedAt = now;
+        admin.UpdatedBy = "SYSTEM";
+        await _db.SaveChangesAsync(); // 單次 SaveChanges 即為同一交易
+
+        return new(AdminTransferStatus.Completed, admin.Username, target.Username);
+    }
+
+    /// <summary>
+    /// 可被指定為接任 Admin：符合接任資格，且目前沒有因登入失敗而鎖定。
+    /// 帳號管理頁用來決定是否顯示「指定接任 Admin」按鈕。
+    /// </summary>
+    public static bool IsSelectableTransferTarget(User? u, DateTime utcNow) =>
+        IsEligibleTransferTarget(u) && !AuthService.IsLockedNow(u!, utcNow);
+
+    /// <summary>
+    /// 接任 Admin 的基本資格：未刪除、啟用中的一般 User，且非系統內建帳號。
+    /// 登出執行轉移時只檢查此項；指定後才發生的登入鎖定（15 分鐘自動解除）不取消轉移。
+    /// </summary>
+    private static bool IsEligibleTransferTarget(User? u) =>
+        u != null && u.IsDeleted == 0 && u.IsActive == 1 && u.RoleLevel == 1
+        && !string.Equals(u.Username, "guest", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(u.Username, "local_operator", StringComparison.OrdinalIgnoreCase);
 
     // ═══════════════════════════════════════
     // 安全守衛輔助
@@ -375,3 +499,17 @@ public partial class AccountManagementService
     [GeneratedRegex(@"^[a-zA-Z0-9_]{3,20}$")]
     private static partial Regex UsernameRegex();
 }
+
+/// <summary>登出時 Admin 轉移的結果</summary>
+public enum AdminTransferStatus
+{
+    /// <summary>沒有待轉移（或登出者不是 Admin）</summary>
+    None,
+    /// <summary>已完成轉移</summary>
+    Completed,
+    /// <summary>接任帳號已不符資格，轉移取消</summary>
+    Aborted
+}
+
+/// <summary>登出時 Admin 轉移結果與相關帳號</summary>
+public sealed record AdminTransferOutcome(AdminTransferStatus Status, string? AdminUsername, string? TargetUsername);

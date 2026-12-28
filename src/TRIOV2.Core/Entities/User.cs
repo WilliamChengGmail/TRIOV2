@@ -69,6 +69,13 @@ public class User
     /// </summary>
     public string? TempPasswordExpiresAt { get; set; }
 
+    /// <summary>
+    /// 待轉移為 Admin 的指定時間（UTC，ISO8601）；null 表示沒有待轉移。
+    /// Admin 指定某 User 接任後寫入，於該 Admin 正常登出時由系統執行轉移並清空（SRS FR-ADM）。
+    /// 全系統同一時間最多一筆。
+    /// </summary>
+    public string? AdminTransferRequestedAt { get; set; }
+
     // ── 時間戳記 ──
     /// <summary>最後登入時間（ISO8601）</summary>
     public string? LastLoginAt { get; set; }

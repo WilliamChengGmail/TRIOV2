@@ -138,6 +138,22 @@ public class AuthService
         return BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
     }
 
+    /// <summary>
+    /// 帳號目前是否因登入失敗而處於鎖定中（LockedUntil 為 UTC，到期即視為未鎖定）。
+    /// 無法解析的值視為鎖定中。
+    /// </summary>
+    public static bool IsLockedNow(User user, DateTime utcNow)
+    {
+        if (string.IsNullOrEmpty(user.LockedUntil))
+            return false;
+
+        if (!DateTime.TryParse(user.LockedUntil, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var lockedUntil))
+            return true;
+
+        return utcNow < lockedUntil;
+    }
+
     /// <summary>暫時密碼的到期時間字串（UTC），由現在起算 SecurityPolicy.TemporaryPasswordValidMinutes 分鐘</summary>
     public static string NewTemporaryPasswordExpiry(DateTime utcNow)
         => utcNow.AddMinutes(SecurityPolicy.TemporaryPasswordValidMinutes).ToString("O");

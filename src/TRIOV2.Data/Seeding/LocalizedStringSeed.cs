@@ -1472,6 +1472,60 @@ public static class LocalizedStringSeed
             "系统只能有一个启用中的管理员账号。",
             "有効な管理者アカウントは 1 つのみです。"));
 
+        // ── SRS FR-ADM：Admin 轉移（正常登出後執行）與開機無 Admin 提醒 ──
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferAdmin",
+            "Assign as Next Admin", "指定接任 Admin", "指定接任 Admin", "次の管理者に指定"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "CancelTransfer",
+            "Cancel Admin Transfer", "取消 Admin 轉移", "取消 Admin 转移", "管理者移行を取り消す"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferConfirmTitle",
+            "Admin Transfer", "Admin 轉移", "Admin 转移", "管理者の移行"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferConfirmMessage",
+            "{0} will become the Admin after you log out. Your account will become a User at the same time. You can cancel this any time before logging out.",
+            "您正常登出後，{0} 將成為 Admin，您的帳號同時改為 User。登出前可隨時取消。",
+            "您正常登出后，{0} 将成为 Admin，您的账号同时改为 User。登出前可随时取消。",
+            "ログアウト後、{0} が管理者になり、あなたのアカウントはユーザーに変更されます。ログアウト前ならいつでも取り消せます。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferReplaceNote",
+            "This replaces the previous assignment ({0}).",
+            "原本指定的 {0} 將被取代。",
+            "原本指定的 {0} 将被取代。",
+            "以前の指定（{0}）は置き換えられます。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferRequested",
+            "{0} will become the Admin after you log out.",
+            "已指定 {0}，將於您登出後成為 Admin。",
+            "已指定 {0}，将于您登出后成为 Admin。",
+            "{0} はログアウト後に管理者になります。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferCancelled",
+            "The Admin transfer has been cancelled.", "已取消 Admin 轉移。", "已取消 Admin 转移。", "管理者の移行を取り消しました。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferPendingTag",
+            "Next Admin (after logout)", "待接任 Admin", "待接任 Admin", "次の管理者（ログアウト後）"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorTransferTarget",
+            "Only an active, unlocked User account can be assigned as the next Admin.",
+            "只能指定啟用中且未鎖定的一般使用者帳號接任 Admin。",
+            "只能指定启用中且未锁定的一般用户账号接任 Admin。",
+            "次の管理者に指定できるのは、有効でロックされていないユーザーアカウントのみです。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferCompleted",
+            "The Admin role has been transferred to {0}. {1} is now a User.",
+            "Admin 已轉移給 {0}，{1} 已改為 User。",
+            "Admin 已转移给 {0}，{1} 已改为 User。",
+            "管理者を {0} に移行しました。{1} はユーザーになりました。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "TransferAborted",
+            "The Admin transfer was not performed because {0} is no longer eligible. The Admin is unchanged.",
+            "Admin 轉移未執行：{0} 已不符接任資格，Admin 維持不變。",
+            "Admin 转移未执行：{0} 已不符接任资格，Admin 维持不变。",
+            "{0} が条件を満たさなくなったため、管理者の移行は行われませんでした。管理者は変更されていません。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "NoAdminTitle",
+            "No Admin Account", "沒有 Admin 帳號", "没有 Admin 账号", "管理者アカウントがありません"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "NoAdminMessage",
+            "There is no active Admin account. Account management is unavailable. Please contact service personnel to set up an Admin account.",
+            "系統目前沒有啟用中的 Admin 帳號，無法進行帳號管理。請聯絡服務人員設定 Admin 帳號。",
+            "系统目前没有启用中的 Admin 账号，无法进行账号管理。请联系服务人员设置 Admin 账号。",
+            "有効な管理者アカウントがないため、アカウント管理を利用できません。サービス担当者に管理者アカウントの設定を依頼してください。"));
+        seeds.AddRange(CreateGroup(ref id, "UserMenu", "LogoutAdminTransferNote",
+            "After you log out, {0} will become the Admin and your account will become a User.",
+            "登出後 {0} 將接任 Admin，您的帳號將改為 User。",
+            "登出后 {0} 将接任 Admin，您的账号将改为 User。",
+            "ログアウト後、{0} が管理者になり、あなたのアカウントはユーザーになります。"));
+
         return seeds;
     }
 

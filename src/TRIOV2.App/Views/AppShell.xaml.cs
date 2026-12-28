@@ -184,6 +184,91 @@ public partial class AppShell : Window
 
         // 一律需要登入（SRS：每筆 Data 須歸屬登入帳號）
         NavigateTo("login");
+
+        // 開機檢查：沒有啟用中的 Admin 帳號時提醒（SRS FR-ADM：系統允許無 Admin，但須通知）
+        _ = CheckNoActiveAdminOnStartupAsync();
+    }
+
+    private async Task CheckNoActiveAdminOnStartupAsync()
+    {
+        try
+        {
+            var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
+            if (await accountService.CountActiveAdminsAsync() > 0) return;
+
+            EventLogService.Instance?.LogWarning("AccountMgmt", "AppShell", ErrorCodes.NoActiveAdmin,
+                "No Active Admin", "Startup check: no active, non-deleted Admin account");
+
+            var loc = LocalizationService.Instance;
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.NoAdminTitle"], loc["AccountMgmt.NoAdminMessage"],
+                loc["Common.OK"], OverlayDialogIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            EventLogService.Instance?.LogException("AccountMgmt", "AppShell", ex);
+        }
+    }
+
+    // ═══════ Admin 轉移（正常登出時執行，SRS FR-ADM） ═══════
+
+    /// <summary>目前待接任 Admin 的顯示名稱；登出確認時提示用</summary>
+    public async Task<string?> GetPendingAdminTransferTargetNameAsync()
+    {
+        if (_sessionService.CurrentUser?.RoleLevel != (int)RoleLevel.Admin) return null;
+        try
+        {
+            var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
+            var target = await accountService.GetPendingAdminTransferTargetAsync();
+            return target == null ? null : target.DisplayName ?? target.Username;
+        }
+        catch (Exception ex)
+        {
+            EventLogService.Instance?.LogException("AccountMgmt", "AppShell", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 使用者選單「登出」「登出並關閉」（正常登出）時呼叫，須在 ClearSession 之前。
+    /// 鎖定畫面強制登出、改密碼後的強制重新登入不算正常登出，不會呼叫。
+    /// </summary>
+    public async Task<AdminTransferOutcome> ApplyAdminTransferOnNormalLogoutAsync()
+    {
+        try
+        {
+            var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
+            var outcome = await accountService.ApplyPendingAdminTransferOnLogoutAsync();
+
+            if (outcome.Status == AdminTransferStatus.Completed)
+                EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AdminTransferCompleted,
+                    "Admin Transfer Completed",
+                    $"NewAdmin={outcome.TargetUsername}, FormerAdmin={outcome.AdminUsername}");
+            else if (outcome.Status == AdminTransferStatus.Aborted)
+                EventLogService.Instance?.LogWarning("AccountMgmt", "AppShell", ErrorCodes.AdminTransferAborted,
+                    "Admin Transfer Aborted",
+                    $"Target={outcome.TargetUsername}, Admin={outcome.AdminUsername}, Reason=TargetNotEligible");
+
+            return outcome;
+        }
+        catch (Exception ex)
+        {
+            EventLogService.Instance?.LogException("AccountMgmt", "AppShell", ex);
+            return new AdminTransferOutcome(AdminTransferStatus.None, null, null);
+        }
+    }
+
+    /// <summary>登出回到登入頁後顯示 Admin 轉移結果</summary>
+    public async Task ShowAdminTransferOutcomeAsync(AdminTransferOutcome outcome)
+    {
+        var loc = LocalizationService.Instance;
+        if (outcome.Status == AdminTransferStatus.Completed)
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.TransferConfirmTitle"],
+                string.Format(loc["AccountMgmt.TransferCompleted"], outcome.TargetUsername, outcome.AdminUsername),
+                loc["Common.OK"], OverlayDialogIcon.Success);
+        else if (outcome.Status == AdminTransferStatus.Aborted)
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.TransferConfirmTitle"],
+                string.Format(loc["AccountMgmt.TransferAborted"], outcome.TargetUsername),
+                loc["Common.OK"], OverlayDialogIcon.Warning);
     }
 
     // ═══════ 頁面切換（對應舊系統 slotswitchpage） ═══════

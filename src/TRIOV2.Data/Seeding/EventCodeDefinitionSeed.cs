@@ -333,6 +333,46 @@ public static class EventCodeDefinitionSeed
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
+            new()
+            {
+                Id = 107, Code = "INF-8008", Category = "AccountMgmt", Severity = "Info",
+                Title = "Admin Transfer Requested",
+                Description = "Admin 指定 User 於自己正常登出後接任 Admin",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 108, Code = "INF-8009", Category = "AccountMgmt", Severity = "Info",
+                Title = "Admin Transfer Cancelled",
+                Description = "取消待轉移的 Admin 指定（Admin 手動取消，或接任帳號被停用／刪除）",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 109, Code = "INF-8010", Category = "AccountMgmt", Severity = "Info",
+                Title = "Admin Transfer Completed",
+                Description = "Admin 正常登出，系統完成 Admin 轉移（接任者升為 Admin，原 Admin 降為 User）",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 110, Code = "WRN-8011", Category = "AccountMgmt", Severity = "Warning",
+                Title = "Admin Transfer Aborted",
+                Description = "登出時接任帳號已不存在、停用或非 User，Admin 轉移未執行",
+                Resolution = "由 Admin 重新指定接任帳號",
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 111, Code = "WRN-8012", Category = "AccountMgmt", Severity = "Warning",
+                Title = "No Active Admin",
+                Description = "開機檢查時系統沒有啟用中的 Admin 帳號",
+                Resolution = "由 Service 建立或指定 Admin 帳號",
+                UserMessageKey = null, UserMessageFallback = null
+            },
 
             // ══════════════════════════════════
             // 9xxx — Guest / Access Control

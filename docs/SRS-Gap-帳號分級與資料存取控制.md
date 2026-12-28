@@ -242,3 +242,26 @@
 - 驗證：以全新 DB 與 `main.db` 副本直接呼叫服務，上限相關項目全數通過。同時確認從零建立的 `main.db` 有 `TempPasswordExpiresAt` 欄位，建立帳號、期限內登入、逾期拒絕皆正常。
 - **一併修正（既有問題）**：`Login.AccountDisabled`、`Login.AccountLocked` 在種子中重複定義，全新機台建立 `system_config.db` 時違反唯一索引而初始化失敗；已移除重複定義，現有機台文字不變。修正後四個 DB 皆可從零建立，重複啟動亦正常。
 - 尚未驗證：模擬器畫面上的錯誤訊息顯示。
+
+## 進度更新（2026-12-28）：Admin 轉移與開機無 Admin 提醒（FR-ADM）
+
+**使用者定案規則（2026-12-28）**：系統為單一帳號登入，不會有多個帳號同時登入。
+- 任何時刻至多一組 Admin Role 帳號。
+- 目前的 Admin 無法將自己降級為 User（§13「Admin 降級」矛盾以此為準：只能透過轉移卸任）。
+- 目前的 Admin 可指定接任的帳號；處於停權、鎖定或非 Active 的帳號不可被選取。
+- 系統允許沒有 Admin 帳號；開機後若沒有 Admin，跳出提醒訊息。
+- 被指定為 Admin 的帳號與目前的 Admin，皆在目前帳號正常登出後，由系統進行 Admin Role 轉移（接任者升為 Admin，原 Admin 改為 User）。
+
+**實作**
+- `User.AdminTransferRequestedAt`（UTC；非 null＝待接任 Admin，全系統最多一筆）；`main.db` 啟動時以 `ALTER TABLE` 補欄位，模型快照同步，未新增 Migration。待轉移存在 DB，App 關閉或當機後仍保留到下次正常登出。
+- `AccountManagementService`：
+  - `RequestAdminTransferAsync`：僅 Admin 可指定；接任者須為未刪除、啟用中、**目前未因登入失敗鎖定**的一般 User，不可為自己或 guest／local_operator，否則回傳 `ERROR_TRANSFER_TARGET`。再次指定會取代前一位。帳號管理頁以 `IsSelectableTransferTarget` 判斷，不符者不顯示「指定接任 Admin」按鈕；鎖定到期即視為未鎖定（`AuthService.IsLockedNow`）。
+  - `CancelAdminTransferAsync`：取消待轉移。停用或刪除接任者時也會自動取消。
+  - `ApplyPendingAdminTransferOnLogoutAsync`：Admin 正常登出、清除 Session 前執行，一次 `SaveChanges` 完成角色交換。接任者已刪除、停用或非 User 時取消轉移，原 Admin 不變；指定後才發生的登入鎖定（15 分鐘自動解除）不取消轉移。
+- **正常登出的定義**：使用者選單的「登出」與「登出並關閉」。鎖定畫面強制登出、改密碼後的強制重新登入、App 異常結束都不算，待轉移會保留。
+- 帳號管理頁：Admin 選取啟用中的 User 時顯示「指定接任 Admin」或「取消 Admin 轉移」，選取的帳號標示「待接任 Admin」。登出確認視窗會說明「登出後 {0} 將接任 Admin」；登出回到登入頁後顯示轉移結果。
+- 開機檢查：`AppShell` 進入登入頁後，若沒有啟用中且未刪除的 Admin，記 `WRN-8012` 並跳出提醒。停用中的 Admin 不算。
+- 事件代碼：`INF-8008` 指定、`INF-8009` 取消、`INF-8010` 完成、`WRN-8011` 轉移未執行、`WRN-8012` 開機無 Admin（Id 107–111）。新字串 14 個 key × 4 語系。
+- 驗證：以全新 DB 與現有 DB 副本執行初始化（含重複啟動），欄位、字串、事件代碼皆補入；以 DB 副本直接呼叫服務，29 項全數通過（資格檢查含鎖定中不可指定、鎖定到期可指定、取代、取消、停用／刪除自動取消、非 Admin 登出不轉移、轉移後 Admin 仍為 1 且 User 計數不變、接任者失格時取消、原 Admin 降級後無法再指定、無 Admin 計數）。
+- 尚未驗證：模擬器畫面操作（按鈕、確認視窗、登出結果訊息、開機提醒）。
+- 未處理：沒有 Admin 時由誰建立 Admin（SRS 寫 Service 可管理帳號，Service 帳號管理尚未實作）；開機提醒文字目前請使用者聯絡服務人員。
