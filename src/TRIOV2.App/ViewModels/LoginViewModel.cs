@@ -101,7 +101,7 @@ public class LoginViewModel : ViewModelBase
             var user = _sessionService.CurrentUser;
             if (user == null) return ("", "");
             var displayName = user.DisplayName ?? user.Username;
-            var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", _ => $"Level {user.RoleLevel}" };
+            var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", 4 => "Root", _ => $"Level {user.RoleLevel}" };
             return (displayName, $"{roleName} (Level {user.RoleLevel})");
         }
     }

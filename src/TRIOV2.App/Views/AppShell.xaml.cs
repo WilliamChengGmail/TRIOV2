@@ -215,7 +215,7 @@ public partial class AppShell : Window
     /// </summary>
     public async Task WarnIfNoActiveAdminBeforeServiceLogoutAsync()
     {
-        if (_sessionService.CurrentUser?.RoleLevel != (int)RoleLevel.Service) return;
+        if (_sessionService.CurrentUser?.RoleLevel is not ((int)RoleLevel.Service or (int)RoleLevel.Root)) return;
         try
         {
             var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
@@ -322,11 +322,12 @@ public partial class AppShell : Window
             return;
         }
 
-        // 權限守衛：帳號管理僅限 Admin、Service（服務層另有檢查）；
-        // Service 不執行 IntelliPlex／Custom program、不看 Data，也不進主選單（使用者 2026-12-28 定案，SRS FR-SVC-005~007）
+        // 權限守衛：帳號管理僅限 Admin、Service、Root（服務層另有檢查）；
+        // Service／Root 不執行 IntelliPlex／Custom program、不看 Data，也不進主選單
+        // （使用者 2026-12-28 定案，SRS FR-SVC-005~007、FR-ROOT-006 不作為日常操作帳號）
         var access = _serviceProvider.GetRequiredService<AccessControlService>();
         if ((page == "accountMgmt" && !access.CanOpenAccountManagement)
-            || (access.IsService && !_sessionService.IsGuestMode
+            || (access.IsMaintenanceRole && !_sessionService.IsGuestMode
                 && page is "menu" or "runIntelliPlex" or "runCustom" or "data"))
         {
             EventLogService.Instance?.LogWarning("Auth", "AppShell",
@@ -498,9 +499,9 @@ public partial class AppShell : Window
             return;
         }
 
-        if (role == RoleLevel.Service)
+        if (role is RoleLevel.Service or RoleLevel.Root)
         {
-            // Service 登入 → ServiceModePage
+            // Service 登入 → ServiceModePage；Root 沿用 Service Mode（使用者 2026-12-28 定案）
             _serviceModePage = null;
             NavigateTo("service");
         }

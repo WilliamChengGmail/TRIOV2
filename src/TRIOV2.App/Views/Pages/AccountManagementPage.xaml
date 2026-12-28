@@ -198,6 +198,7 @@
         <controls:LoginOverlay x:Name="LoginOverlayHost" Grid.RowSpan="2"/>
         <controls:ChangePasswordOverlay x:Name="ChangePasswordOverlayHost" Grid.RowSpan="2"/>
         <controls:CreateAccountOverlay x:Name="CreateAccountOverlayHost" Grid.RowSpan="2"/>
+        <controls:RenameAccountOverlay x:Name="RenameAccountOverlayHost" Grid.RowSpan="2"/>
         <controls:UserMenuControl x:Name="UserMenu" Grid.RowSpan="2" OnDarkHeader="True"/>
     </Grid>
 </UserControl>

@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 //   [2] 驗證密碼（輸入帳號+密碼 → 驗證是否正確）
 //   [3] 重設密碼（輸入帳號+新密碼 → 更新 DB）
 //   [4] 清除鎖定（重設失敗次數與鎖定時間）
+//   [5] 產生密碼雜湊（不需資料庫；輸出可貼到種子檔，例如 UserSeed.RootSeedPasswordHash）
 // 
 // 製作者: Office of William
 // ══════════════════════════════════════════════════════════════
@@ -27,12 +28,13 @@ while (currentDir != null)
     currentDir = currentDir.Parent;
 }
 
-if (string.IsNullOrEmpty(dbPath))
+// 找不到資料庫時仍可使用 [5] 產生密碼雜湊；其他功能需要資料庫
+var hasDb = !string.IsNullOrEmpty(dbPath);
+if (!hasDb)
 {
-    Console.ForegroundColor = ConsoleColor.Red;
-    Console.WriteLine($"\n  ❌ 找不到資料庫: {dbName}");
+    Console.ForegroundColor = ConsoleColor.Yellow;
+    Console.WriteLine($"\n  ⚠ 找不到資料庫: {dbName}（只能使用 [5] 產生密碼雜湊）");
     Console.ResetColor();
-    return;
 }
 
 while (true)
@@ -46,11 +48,18 @@ while (true)
     Console.WriteLine("  ║   [2]  驗證密碼                      ║");
     Console.WriteLine("  ║   [3]  重設密碼                      ║");
     Console.WriteLine("  ║   [4]  清除鎖定                      ║");
+    Console.WriteLine("  ║   [5]  產生密碼雜湊（種子檔用）      ║");
     Console.WriteLine("  ║   [0]  離開                          ║");
     Console.WriteLine("  ╚══════════════════════════════════════╝");
     Console.ResetColor();
-    Console.Write("\n  請選擇 [0-4]: ");
+    Console.Write("\n  請選擇 [0-5]: ");
     var choice = Console.ReadLine()?.Trim() ?? "";
+
+    if (!hasDb && choice is "1" or "2" or "3" or "4")
+    {
+        Console.WriteLine("  找不到資料庫，此功能無法使用");
+        continue;
+    }
 
     switch (choice)
     {
@@ -58,6 +67,7 @@ while (true)
         case "2": VerifyPassword(); break;
         case "3": ResetPassword(); break;
         case "4": ClearLock(); break;
+        case "5": GeneratePasswordHash(); break;
         case "0": return;
         default: Console.WriteLine("  無效選項"); break;
     }
@@ -384,8 +394,61 @@ void ClearLock()
 }
 
 // ── 密碼遮罩輸入 ──
+// ── 產生密碼雜湊（種子檔用）──
+void GeneratePasswordHash()
+{
+    Console.ForegroundColor = ConsoleColor.Gray;
+    Console.WriteLine("\n  產生 BCrypt 雜湊（work factor 12，與系統相同），不會寫入資料庫。");
+    Console.WriteLine("  輸出的字串可直接貼到種子檔，例如 UserSeed.RootSeedPasswordHash。");
+    Console.ResetColor();
+
+    Console.Write("\n  輸入密碼: ");
+    var password = ReadPasswordMasked();
+    if (string.IsNullOrEmpty(password))
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine("\n  ❌ 密碼不可為空");
+        Console.ResetColor();
+        return;
+    }
+
+    Console.Write("  確認密碼: ");
+    var confirm = ReadPasswordMasked();
+    if (password != confirm)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine("\n  ❌ 兩次輸入不一致");
+        Console.ResetColor();
+        return;
+    }
+
+    var hash = BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
+    if (!BCrypt.Net.BCrypt.Verify(password, hash))
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine("\n  ❌ 雜湊驗證失敗，請重試");
+        Console.ResetColor();
+        return;
+    }
+
+    Console.ForegroundColor = ConsoleColor.Green;
+    Console.WriteLine("\n  ✅ 雜湊已產生並驗證：");
+    Console.ForegroundColor = ConsoleColor.White;
+    Console.WriteLine($"\n  {hash}");
+    Console.ForegroundColor = ConsoleColor.DarkGray;
+    Console.WriteLine("\n  種子檔寫法：");
+    Console.WriteLine($"  public const string RootSeedPasswordHash = \"{hash}\";");
+    Console.WriteLine("\n  提醒：每次產生的雜湊都不同（含隨機 salt），都能驗證同一組密碼。");
+    Console.WriteLine("  只影響之後新建的 DB；既有機台的密碼不會被種子改變。");
+    Console.ResetColor();
+}
+
 string ReadPasswordMasked()
 {
+    // 輸入被重新導向（例如腳本或測試）時無法逐鍵讀取，改為整行讀取
+    if (Console.IsInputRedirected)
+        return Console.ReadLine() ?? "";
+
     var pwd = new List<char>();
     while (true)
     {

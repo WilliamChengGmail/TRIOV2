@@ -41,6 +41,29 @@ public partial class AccountManagementService
     /// <summary>不可指定為 Admin 接任者（非啟用中的一般 User，或為自己）</summary>
     public const string ErrorTransferTarget = "ERROR_TRANSFER_TARGET";
 
+    /// <summary>此帳號不可變更帳號名稱（Root 自己、系統帳號、已刪除）</summary>
+    public const string ErrorRenameTarget = "ERROR_RENAME_TARGET";
+
+    /// <summary>新帳號名稱與目前相同</summary>
+    public const string ErrorSameUsername = "ERROR_SAME_USERNAME";
+
+    /// <summary>變更期間帳號名稱已被改動（畫面資料過期），需重新整理後再操作</summary>
+    public const string ErrorTargetChanged = "ERROR_TARGET_CHANGED";
+
+    /// <summary>保留帳號名稱：系統特殊帳號，不可透過 UI 建立或改名為這些名稱（忽略大小寫）</summary>
+    private static readonly string[] ReservedUsernames =
+        { "guest", "local_operator", "system", "admin", "service", "root" };
+
+    private static bool IsReservedUsername(string username) =>
+        ReservedUsernames.Any(r => string.Equals(r, username, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsSystemAccount(User u) =>
+        string.Equals(u.Username, "guest", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(u.Username, "local_operator", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Root 帳號：不出現在帳號列表，任何人都不可從帳號管理變更（密碼由另外的維護管道變更）</summary>
+    public static bool IsRootAccount(User u) => u.RoleLevel == 4;
+
     public AccountManagementService(AppMainDbContext db, AccessControlService access)
     {
         _db = db;
@@ -60,7 +83,8 @@ public partial class AccountManagementService
         _access.DemandAccountManagementView(nameof(GetAllManagedUsersAsync));
         _db.ChangeTracker.Clear();
         return await _db.Users
-            .Where(u => u.IsDeleted == 0 && u.Username != "local_operator")
+            .Where(u => u.IsDeleted == 0 && u.Username != "local_operator"
+                        && u.RoleLevel != 4) // Root 不在一般列表清單中出現（SRS FR-ROOT-005）
             .OrderByDescending(u => u.RoleLevel)
             .ThenBy(u => u.IsActive == 0 ? 1 : 0) // 停用排最後
             .ThenBy(u => u.DisplayName ?? u.Username)
@@ -89,9 +113,8 @@ public partial class AccountManagementService
         if (!UsernameRegex().IsMatch(username))
             return (false, "INVALID_USERNAME", null);
 
-        // 安全守衛：保留帳號名稱（系統特殊帳號不可透過 UI 建立）
-        var reserved = new[] { "guest", "local_operator", "system", "admin", "service" }; // service：唯一 Service 帳號
-        if (reserved.Any(r => string.Equals(r, username, StringComparison.OrdinalIgnoreCase)))
+        // 安全守衛：保留帳號名稱（系統特殊帳號不可透過 UI 建立；service、root 各只有一組）
+        if (IsReservedUsername(username))
             return (false, "RESERVED_USERNAME", null);
 
         // 檢查 Username 唯一性（忽略大小寫，含已刪除帳號）
@@ -154,6 +177,10 @@ public partial class AccountManagementService
         if (user.Username is "local_operator" or "guest")
             return (false, "ERROR_SELF");
 
+        // 安全守衛：Root 不可從帳號管理變更
+        if (IsRootAccount(user))
+            return (false, ErrorPermission);
+
         // 安全守衛：不可刪除自己
         if (SecurityPolicy.UsernameComparer.Equals(user.Username, operatorUsername))
             return (false, "ERROR_SELF");
@@ -200,6 +227,10 @@ public partial class AccountManagementService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
         if (user == null)
             return (false, "User not found.");
+
+        // 安全守衛：Root 不可從帳號管理變更
+        if (IsRootAccount(user))
+            return (false, ErrorPermission);
 
         // 安全守衛：不可停用自己
         if (!active && SecurityPolicy.UsernameComparer.Equals(user.Username, operatorUsername))
@@ -248,6 +279,10 @@ public partial class AccountManagementService
         if (user == null)
             return (false, "User not found.");
 
+        // 安全守衛：Root 不可從帳號管理變更
+        if (IsRootAccount(user))
+            return (false, ErrorPermission);
+
         user.LockedUntil = null;
         user.FailedLoginCount = 0;
         user.UpdatedAt = DateTime.UtcNow.ToString("O");
@@ -270,7 +305,7 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error, string? TempPassword)>
         ResetPasswordAsync(int userId, string operatorUsername)
     {
-        // Admin：既有規則；Service：可重設所有帳號密碼，但不含 Root（使用者 2026-12-28 定案）
+        // Admin、Root：可管理帳號者；Service：只可設定非 Service 帳號的密碼（使用者 2026-12-28 定案）
         User op;
         if (_access.IsService)
             op = _access.CurrentUser!;
@@ -292,7 +327,11 @@ public partial class AccountManagementService
         if (user.Id == op.Id)
             return (false, "ERROR_SELF", null);
 
-        // Service 只可設定非 Service 帳號的密碼（User／Admin），Service 帳號與未來的 Root 角色自動排除
+        // Root 密碼固定在 DB，由另外的維護管道變更：任何人都不可從帳號管理重設
+        if (IsRootAccount(user))
+            return (false, ErrorPermission, null);
+
+        // Service 只可設定非 Service 帳號的密碼（User／Admin）
         if (_access.IsService && !CanServiceResetPasswordOf(user))
             return (false, ErrorPermission, null);
 
@@ -419,12 +458,12 @@ public partial class AccountManagementService
     /// Service 立即指定 Admin（使用者 2026-12-28 定案：Service 介面變更 Admin 立即生效）。
     /// 接任者升為 Admin；其他所有未刪除的 Admin Role 帳號（含停用中）同時改為 User，
     /// 維持「任何時刻至多一組 Admin Role」；並清除 Admin 先前指定的待轉移。
-    /// Service 本身不可成為 Admin（接任資格僅限一般 User）。
+    /// Service／Root 本身不可成為 Admin（接任資格僅限一般 User）；Service 與 Root 皆可使用。
     /// </summary>
     public async Task<(bool Success, string? Error, List<string> FormerAdmins)>
         AssignAdminByServiceAsync(int targetUserId)
     {
-        if (!_access.TryDemandService(nameof(AssignAdminByServiceAsync), out var op))
+        if (!_access.TryDemandMaintenanceRole(nameof(AssignAdminByServiceAsync), out var op))
             return (false, ErrorPermission, new());
 
         _db.ChangeTracker.Clear();
@@ -481,6 +520,77 @@ public partial class AccountManagementService
         u != null && u.IsDeleted == 0 && u.IsActive == 1 && u.RoleLevel == 1
         && !string.Equals(u.Username, "guest", StringComparison.OrdinalIgnoreCase)
         && !string.Equals(u.Username, "local_operator", StringComparison.OrdinalIgnoreCase);
+
+    // ═══════════════════════════════════════
+    // 變更帳號名稱（僅 Root；使用者 2026-12-28 定案）
+    // 帳號名稱不作為資料的唯一識別碼：Data、Saved Program 等以 User Id 關聯，改名不影響既有資料。
+    // Service 不可改自己的 username，由層級較高的 Root 代為調整；Root 不可改自己的 username。
+    // ═══════════════════════════════════════
+
+    /// <summary>Root 可否變更此帳號的名稱：非 Root、非系統帳號、未刪除</summary>
+    public static bool CanRootRenameOf(User u) =>
+        u.IsDeleted == 0 && !IsRootAccount(u) && !IsSystemAccount(u);
+
+    /// <summary>
+    /// 預先檢查變更帳號名稱（不寫入），供畫面在確認前顯示錯誤。
+    /// 回傳 null 表示可變更；否則為錯誤碼。
+    /// </summary>
+    public async Task<string?> CheckUsernameChangeAsync(int userId, string newUsername)
+    {
+        if (!_access.IsRoot) return ErrorPermission;
+        _db.ChangeTracker.Clear();
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        return await ValidateUsernameChangeAsync(user, newUsername);
+    }
+
+    /// <summary>
+    /// Root 變更帳號名稱。<paramref name="expectedCurrentUsername"/> 必須與 DB 目前的名稱完全一致
+    /// （大小寫也須相同），避免畫面資料過期時改到非預期的帳號。
+    /// </summary>
+    public async Task<(bool Success, string? Error)>
+        ChangeUsernameAsync(int userId, string expectedCurrentUsername, string newUsername)
+    {
+        if (!_access.TryDemandRoot(nameof(ChangeUsernameAsync), out var op))
+            return (false, ErrorPermission);
+
+        _db.ChangeTracker.Clear();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user != null && !string.Equals(user.Username, expectedCurrentUsername, StringComparison.Ordinal))
+            return (false, ErrorTargetChanged);
+
+        var error = await ValidateUsernameChangeAsync(user, newUsername);
+        if (error != null)
+            return (false, error);
+
+        user!.Username = newUsername.Trim();
+        user.UpdatedAt = DateTime.UtcNow.ToString("O");
+        user.UpdatedBy = op.Username;
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    private async Task<string?> ValidateUsernameChangeAsync(User? user, string newUsername)
+    {
+        if (user == null || !CanRootRenameOf(user) || user.Id == _access.CurrentUser?.Id)
+            return ErrorRenameTarget;
+
+        newUsername = newUsername?.Trim() ?? "";
+        if (string.Equals(user.Username, newUsername, StringComparison.Ordinal))
+            return ErrorSameUsername;
+        if (!UsernameRegex().IsMatch(newUsername))
+            return "INVALID_USERNAME";
+
+        // 保留名稱不可使用；唯一例外是 Service 帳號改回 service
+        var restoringService = user.RoleLevel == 2
+            && string.Equals(newUsername, "service", StringComparison.OrdinalIgnoreCase);
+        if (IsReservedUsername(newUsername) && !restoringService)
+            return "RESERVED_USERNAME";
+
+        // 唯一性：忽略大小寫、含已刪除帳號；只改大小寫時排除自己
+        var userId = user.Id;
+        var exists = await _db.Users.WhereUsername(newUsername).AnyAsync(u => u.Id != userId);
+        return exists ? "USERNAME_EXISTS" : null;
+    }
 
     // ═══════════════════════════════════════
     // 安全守衛輔助

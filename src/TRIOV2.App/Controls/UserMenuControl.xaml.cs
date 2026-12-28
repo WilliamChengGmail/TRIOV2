@@ -218,7 +218,7 @@ public partial class UserMenuControl : UserControl
             {
                 // 登入模式：顯示角色等級
                 UserRoleText.Visibility = Visibility.Visible;
-                var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", _ => $"Level {user.RoleLevel}" };
+                var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", 4 => "Root", _ => $"Level {user.RoleLevel}" };
                 UserRoleText.Text = $"{roleName} (Level {user.RoleLevel})";
 
                 // 登出按鈕文字恢復為「登出」
@@ -228,17 +228,18 @@ public partial class UserMenuControl : UserControl
                 BtnServiceMode.Visibility = Visibility.Collapsed;
                 ServiceModeSeparator.Visibility = Visibility.Collapsed;
 
-                // 變更密碼：登入模式一律顯示（所有登入角色都需要能改密碼）
-                BtnChangePassword.Visibility = Visibility.Visible;
-                ChangePasswordSeparator.Visibility = Visibility.Visible;
+                // 變更密碼：登入模式顯示；Root 密碼固定在 DB、由另外的維護管道變更，不顯示
+                var canChangePassword = _sessionService.CurrentRole != RoleLevel.Root;
+                BtnChangePassword.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
+                ChangePasswordSeparator.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
 
-                // 帳號管理：Admin、Service 可見（Service 只能重設密碼、立即指定 Admin）
-                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Service;
+                // 帳號管理：Admin、Service、Root 可見（Service 只能設定非 Service 帳號密碼、立即指定 Admin）
+                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Service or RoleLevel.Root;
                 BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
                 AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
 
-                // Home 按鈕：Service 角色或 ShowHomeButton=False 時隱藏
-                if (_sessionService.CurrentRole == RoleLevel.Service || !ShowHomeButton)
+                // Home 按鈕：Service／Root（沿用 Service Mode）或 ShowHomeButton=False 時隱藏
+                if (_sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root || !ShowHomeButton)
                 {
                     BtnHome.Visibility = Visibility.Collapsed;
                     HomeSeparator.Visibility = Visibility.Collapsed;
@@ -339,9 +340,9 @@ public partial class UserMenuControl : UserControl
         if (shell == null) return;
 
         if (_sessionService != null && !_sessionService.IsGuestMode
-            && _sessionService.CurrentRole == RoleLevel.Service)
+            && _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root)
         {
-            // 登入模式的 Service → ServiceModePage 是主畫面
+            // 登入模式的 Service／Root → ServiceModePage 是主畫面
             shell.NavigateTo("service");
         }
         else
@@ -385,8 +386,8 @@ public partial class UserMenuControl : UserControl
                 continue;
             }
 
-            // 驗證角色：僅 Service level 可進入
-            if (user!.RoleLevel != (int)RoleLevel.Service)
+            // 驗證角色：僅 Service 與 Root（沿用 Service Mode）可進入
+            if (user!.RoleLevel is not ((int)RoleLevel.Service or (int)RoleLevel.Root))
             {
                 _loginOverlay.ShowError(loc["UserMenu.ServiceModeInsufficientRole"]);
                 continue;
@@ -497,7 +498,7 @@ public partial class UserMenuControl : UserControl
 
         if (roleLevel > 1)
         {
-            // Service 登出前：系統缺少 Admin 時先提醒（之後的登出確認仍可取消）
+            // Service／Root 登出前：系統缺少 Admin 時先提醒（之後的登出確認仍可取消）
             await shell.WarnIfNoActiveAdminBeforeServiceLogoutAsync();
 
             // Admin 有待轉移時，登出確認一併說明（SRS FR-ADM：正常登出後由系統轉移）

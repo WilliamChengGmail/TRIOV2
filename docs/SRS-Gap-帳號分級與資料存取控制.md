@@ -303,3 +303,35 @@
 - `CreateUserAsync` 移除角色參數，新帳號固定為 User；保留名稱加入 `service`（忽略大小寫）。程式中本來就沒有修改 username 的功能。
 - 新增帳號畫面移除 Operator／Admin 角色選擇。
 - 驗證：DB 副本測試 57 項全數通過，新增 4 項：Service 不可設定其他 Service 帳號密碼、其他 Service 帳號不顯示設定密碼按鈕、不可建立名為 service 的帳號、新建帳號一律為 User。
+
+## 進度更新（2026-12-28）：Root 帳號第一階段（FR-ROOT）
+
+**使用者確認**
+- Root 是獨立特殊帳號：username `root`、顯示名稱 `plexbio_root`，層級高於 Service，不等於 Admin Role，用於出廠前後最高級別維護。
+- Root 密碼固定在資料庫中，日後由另外的維護管道變更；種子只存 BCrypt 雜湊，原始碼與文件不保存明碼（明碼由使用者另行保管）。
+- 高權限密碼規則（16 碼以上等）只套用於 Root，由另外開發的工具處理，系統內不實作。
+- Service 不可修改自己的 username；Root 可代為調整 Service 與其他帳號的 username，但必須有嚴謹的防誤操作措施；Root 不可修改自己的 username。
+- Root 登入後沿用 Service Mode，再加 Root 功能。
+
+**實作**
+- `RoleLevel.Root = 4`；`UserSeed` 新增 Root（Id 98，`ForcePasswordChange = 0`），密碼以常數 `RootSeedPasswordHash`（BCrypt，work factor 12）直接寫入。種子依 Id + username 增量補入，既有機台啟動後自動建立。
+- 更換種子密碼：`src/Tools/AccountTool`「[5] 產生密碼雜湊」（不需資料庫），把輸出貼到 `RootSeedPasswordHash`；只影響之後新建的 DB。
+- `AccessControlService`：`IsRoot`、`IsMaintenanceRole`（Service／Root）、`TryDemandRoot`、`TryDemandMaintenanceRole`；`CanManageAccounts` 改為 Admin 或 Root。
+- `AccountManagementService`：
+  - 帳號清單排除 Root（FR-ROOT-005）。任何人都不可從帳號管理重設、停用、刪除、解鎖 Root。
+  - Root 可建立帳號（一律 User）、停用／啟用、解鎖、刪除（Service 仍不可停用／刪除），可重設 User／Service／Admin 密碼，可立即指定 Admin；不使用登出後轉移。
+  - `ChangeUsernameAsync`（僅 Root）：不可改 Root 自己、guest、local_operator、已刪除帳號；新名稱須符合格式、不可為保留名稱（Service 帳號改回 `service` 例外）、不可與既有帳號重複（忽略大小寫、含已刪除）。寫入前比對畫面上的目前名稱，防止資料過期改錯帳號。
+  - 保留名稱加入 `root`。
+- `AuthService.ChangePasswordAsync`：Root 回傳 `ROOT_PASSWORD_MANAGED`；使用者選單對 Root 隱藏「變更密碼」。
+- 改名防誤操作（畫面）：`RenameAccountOverlay` 顯示目前名稱，新名稱輸入兩次須一致，按「下一步」由服務層預先檢查；最終確認視窗列出「舊名稱 → 新名稱」（Service 帳號另加提醒）；完成後記 `INF-8014`（Id 113，含 UserId、新舊名稱、操作者）。
+- 帳號名稱不作為資料唯一識別碼：Data 以 `OperatorUserId`、權限以 User Id 判斷，改名不影響既有資料。
+- 導航：Root 登入進 `ServiceModePage`；與 Service 相同，不可進主選單、IntelliPlex、Custom、Data。免登入模式的 Service Mode 入口也接受 Root。
+- 新字串 13 個 key × 4 語系。
+- 驗證：DB 副本測試 107 項全數通過，新增 48 項：全新與升級 DB 都有 Root 帳號，密碼雜湊可驗證種子密碼，字串與事件代碼已植入；Root 以種子密碼可登入；Admin、Service 的清單不含 Root，也不可改 Root；Root 的帳號管理權限；改名的各種拒絕情況、成功後 Id 不變且舊名稱無法登入、只改大小寫、Service 改名再改回；Root 不可在系統內變更密碼。
+
+**尚未驗證**
+- 模擬器畫面：Root 登入進 Service Mode、帳號管理按鈕、改名畫面與確認視窗。
+
+**未處理（第二階段）**
+- 依機台 UUID 產生 Service 密碼／帳號、出廠前系統自檢、Root 歷程查詢、檢視 Admin 的 Data／Log／Setting、Root 專用密碼規則與維護工具。
+- Root 的登入、登出沿用既有事件紀錄，尚未另設 Root 專用的稽核查詢。

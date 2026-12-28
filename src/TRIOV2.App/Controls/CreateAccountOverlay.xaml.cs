@@ -27,8 +27,6 @@ public partial class CreateAccountOverlay : UserControl
     private AccountManagementService? _accountService;
     private string? _operatorUsername;
 
-    // 角色按鈕高亮色彩
-
     public CreateAccountOverlay()
     {
         InitializeComponent();

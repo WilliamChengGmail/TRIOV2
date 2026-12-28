@@ -381,6 +381,14 @@ public static class EventCodeDefinitionSeed
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
+            new()
+            {
+                Id = 113, Code = "INF-8014", Category = "AccountMgmt", Severity = "Info",
+                Title = "Username Changed",
+                Description = "Root 變更帳號名稱；資料以 User Id 關聯，不受影響",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
 
             // ══════════════════════════════════
             // 9xxx — Guest / Access Control

@@ -74,7 +74,8 @@ public static class ErrorCodes
     public const string AdminTransferCompleted = "INF-8010";   // 正常登出時完成 Admin 轉移
     public const string AdminTransferAborted = "WRN-8011";     // 登出時接任帳號已不符資格，轉移取消
     public const string NoActiveAdmin = "WRN-8012";            // 開機檢查：沒有啟用中的 Admin 帳號
-    public const string AdminAssignedByService = "INF-8013";   // Service 立即指定 Admin（原 Admin 改為 User）
+    public const string AdminAssignedByService = "INF-8013";   // Service／Root 立即指定 Admin（原 Admin 改為 User）
+    public const string UsernameChanged = "INF-8014";          // Root 變更帳號名稱（username）
 
     // ── 9xxx Guest / Access Control ──
     public const string GuestLoginSuccess = "INF-9001";

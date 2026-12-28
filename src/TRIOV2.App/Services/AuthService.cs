@@ -242,6 +242,10 @@ public class AuthService
         if (user == null)
             return (false, "User not found.");
 
+        // Root 密碼固定在 DB，由另外的維護管道變更，不經系統內「變更密碼」（使用者 2026-12-28 定案）
+        if (user.RoleLevel == (int)TRIO2026.Core.Enums.RoleLevel.Root)
+            return (false, "ROOT_PASSWORD_MANAGED");
+
         // 驗證舊密碼
         bool isValid;
         try

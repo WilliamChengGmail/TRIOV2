@@ -31,17 +31,26 @@ public class AccessControlService
     /// <summary>目前登入者是否為 Service</summary>
     public bool IsService => _session.IsAuthenticated && _session.CurrentRole == RoleLevel.Service;
 
-    /// <summary>
-    /// 可完整管理帳號（建立、刪除、停用／啟用、解鎖、登出後轉移 Admin）的角色：Admin。
-    /// Service 的帳號權限另見 CanOpenAccountManagement／CanServiceResetPassword。
-    /// </summary>
-    public bool CanManageAccounts => IsAdmin;
+    /// <summary>目前登入者是否為 Root（獨立特殊帳號，不等於 Admin Role）</summary>
+    public bool IsRoot => _session.IsAuthenticated && _session.CurrentRole == RoleLevel.Root;
 
     /// <summary>
-    /// 可進入帳號管理頁、檢視帳號清單的角色：Admin、Service（使用者 2026-12-28 定案）。
-    /// Service 在頁面中只能重設密碼與立即指定 Admin。
+    /// 維護角色：Service、Root。登入後進 Service Mode，不執行 IntelliPlex／Custom program，
+    /// 可在帳號列表立即指定 Admin（使用者 2026-12-28 定案）。
     /// </summary>
-    public bool CanOpenAccountManagement => IsAdmin || IsService;
+    public bool IsMaintenanceRole => IsService || IsRoot;
+
+    /// <summary>
+    /// 可完整管理帳號（建立、刪除、停用／啟用、解鎖）的角色：Admin、Root（Root 可管理系統中所有帳號）。
+    /// 登出後轉移 Admin 僅限 Admin；Service 的帳號權限另見 CanOpenAccountManagement。
+    /// </summary>
+    public bool CanManageAccounts => IsAdmin || IsRoot;
+
+    /// <summary>
+    /// 可進入帳號管理頁、檢視帳號清單的角色：Admin、Service、Root（使用者 2026-12-28 定案）。
+    /// Service 在頁面中只能設定非 Service 帳號的密碼與立即指定 Admin。
+    /// </summary>
+    public bool CanOpenAccountManagement => IsAdmin || IsService || IsRoot;
 
     /// <summary>要求可進入帳號管理（Admin 或 Service），否則拋出例外</summary>
     public User DemandAccountManagementView(string action)
@@ -51,11 +60,18 @@ public class AccessControlService
         return user;
     }
 
-    /// <summary>檢查登入者是否為 Service；不足時寫入稽核 Log 並回傳 false</summary>
-    public bool TryDemandService(string action, out User operatorUser)
+    /// <summary>檢查登入者是否為維護角色（Service 或 Root）；不足時寫入稽核 Log 並回傳 false</summary>
+    public bool TryDemandMaintenanceRole(string action, out User operatorUser)
+        => TryDemand(IsMaintenanceRole, action, out operatorUser);
+
+    /// <summary>檢查登入者是否為 Root；不足時寫入稽核 Log 並回傳 false</summary>
+    public bool TryDemandRoot(string action, out User operatorUser)
+        => TryDemand(IsRoot, action, out operatorUser);
+
+    private bool TryDemand(bool allowed, string action, out User operatorUser)
     {
         var user = _session.CurrentUser;
-        if (user != null && IsService)
+        if (user != null && allowed)
         {
             operatorUser = user;
             return true;
@@ -84,17 +100,7 @@ public class AccessControlService
     /// 檢查是否可管理帳號；不足時寫入稽核 Log 並回傳 false（供回傳錯誤碼的服務方法使用）
     /// </summary>
     public bool TryDemandAccountManagement(string action, out User operatorUser)
-    {
-        var user = _session.CurrentUser;
-        if (user != null && CanManageAccounts)
-        {
-            operatorUser = user;
-            return true;
-        }
-        _ = Deny(action, user == null ? "not authenticated" : $"role={user.RoleLevel}");
-        operatorUser = null!;
-        return false;
-    }
+        => TryDemand(CanManageAccounts, action, out operatorUser);
 
     /// <summary>依登入者角色限制 TestRecord 查詢範圍；未登入回傳空集合</summary>
     public IQueryable<TestRecord> ScopeTestRecords(IQueryable<TestRecord> query)

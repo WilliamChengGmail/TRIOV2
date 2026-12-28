@@ -21,6 +21,21 @@ namespace TRIO2026.Data.Seeding;
 /// </summary>
 public static class UserSeed
 {
+    /// <summary>Root 帳號 Id（保留區段，與 guest 99、local_operator 100 相鄰）</summary>
+    public const int RootUserId = 98;
+
+    /// <summary>Root 帳號名稱</summary>
+    public const string RootUsername = "root";
+
+    /// <summary>
+    /// Root 種子密碼的 BCrypt 雜湊（work factor 12），直接寫入 DB；原始碼不保存明碼。
+    /// 使用者 2026-12-28 定案：Root 密碼固定在 DB 中，日後由另外的維護管道變更；不經 seed_credentials.json。
+    ///
+    /// 更換方式：執行 src/Tools/AccountTool →「[5] 產生密碼雜湊」，把輸出的字串貼到這裡。
+    /// 注意：只影響之後新建的 DB；既有機台的 Root 密碼不會被種子改變（種子只補入缺少的帳號）。
+    /// </summary>
+    public const string RootSeedPasswordHash = "$2a$12$lJkcwNLS8Ov2AAO7AlJ1xOnllA4LEIc.xfHcQKpjS9X5DBhFmLtdG";
+
     /// <summary>
     /// 取得種子資料。密碼由外部提供（不寫在程式碼中）。
     /// </summary>
@@ -70,6 +85,21 @@ public static class UserSeed
                 CreatedBy = "SYSTEM",
                 DisplayName = "Operator",
                 ForcePasswordChange = 1,
+            },
+
+            // ── Root：出廠前後最高級別維護用的獨立特殊帳號（不等於 Admin Role，不出現在帳號列表） ──
+            new()
+            {
+                Id = RootUserId,
+                Username = RootUsername,
+                PasswordHash = RootSeedPasswordHash, // 已是雜湊，不再經 passwordHasher
+                RoleLevel = 4,                  // Root
+                IsActive = 1,
+                CreatedAt = now,
+                CreatedBy = "SYSTEM",
+                DisplayName = "plexbio_root",
+                ForcePasswordChange = 0,        // 密碼由維護管道管理，不強制變更
+                Notes = "Root 特殊帳號。出廠前後最高級別維護用；登入後沿用 Service Mode。",
             },
 
             // ── 免登入模式專用帳號（不需密碼） ──

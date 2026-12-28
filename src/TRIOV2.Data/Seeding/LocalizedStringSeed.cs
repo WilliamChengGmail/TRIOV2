@@ -1551,6 +1551,58 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "Error", "AppTitle",
             "TRIO V2 Error", "TRIO V2 錯誤", "TRIO V2 错误", "TRIO V2 エラー"));
 
+        // Root 變更帳號名稱（使用者 2026-12-28 定案）
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsername",
+            "Change Username", "變更帳號名稱", "变更账号名称", "ユーザー名の変更"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameCurrent",
+            "Current username", "目前帳號名稱", "目前账号名称", "現在のユーザー名"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameNew",
+            "New username", "新帳號名稱", "新账号名称", "新しいユーザー名"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameRepeat",
+            "Re-enter new username", "再次輸入新帳號名稱", "再次输入新账号名称", "新しいユーザー名（再入力）"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameNext",
+            "Next", "下一步", "下一步", "次へ"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameNotice",
+            "After the change, this account must sign in with the new username. Data, records and permissions are not affected.",
+            "變更後此帳號必須以新帳號名稱登入。資料、紀錄與權限不受影響。",
+            "变更后此账号必须以新账号名称登录。数据、记录与权限不受影响。",
+            "変更後、このアカウントは新しいユーザー名でログインする必要があります。データ、記録、権限には影響しません。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameServiceNote",
+            "This is the Service account. Make sure service personnel are informed of the new sign-in name.",
+            "這是 Service 帳號，請確認已通知服務人員新的登入名稱。",
+            "这是 Service 账号，请确认已通知服务人员新的登录名称。",
+            "これは Service アカウントです。サービス担当者に新しいログイン名を必ず伝えてください。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameMismatch",
+            "The two new usernames do not match.",
+            "兩次輸入的新帳號名稱不一致。",
+            "两次输入的新账号名称不一致。",
+            "入力した新しいユーザー名が一致しません。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameSame",
+            "The new username is the same as the current one.",
+            "新帳號名稱與目前相同。",
+            "新账号名称与目前相同。",
+            "新しいユーザー名が現在と同じです。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameConfirm",
+            "Change username \"{0}\" to \"{1}\"?\n\nThe change takes effect immediately.",
+            "確定將帳號「{0}」變更為「{1}」？\n\n確認後立即生效。",
+            "确定将账号「{0}」变更为「{1}」？\n\n确认后立即生效。",
+            "ユーザー名「{0}」を「{1}」に変更しますか？\n\n確認後すぐに反映されます。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ChangeUsernameDone",
+            "The username has been changed to \"{0}\".",
+            "帳號名稱已變更為「{0}」。",
+            "账号名称已变更为「{0}」。",
+            "ユーザー名を「{0}」に変更しました。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorRenameTarget",
+            "The username of this account cannot be changed.",
+            "此帳號不可變更帳號名稱。",
+            "此账号不可变更账号名称。",
+            "このアカウントのユーザー名は変更できません。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorTargetChanged",
+            "This account was changed in the meantime. Please reload the list and try again.",
+            "此帳號已被變更，請重新整理清單後再試。",
+            "此账号已被变更，请重新整理清单后再试。",
+            "このアカウントは変更されています。一覧を更新してから再度お試しください。"));
+
         return seeds;
     }
 

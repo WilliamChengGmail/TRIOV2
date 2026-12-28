@@ -60,6 +60,7 @@ public partial class AccountManagementPage : UserControl
 
         var operatorUsername = sessionService.CurrentUser?.Username ?? "SYSTEM";
         CreateAccountOverlayHost.Initialize(accountService, operatorUsername);
+        RenameAccountOverlayHost.Initialize(accountService);
 
         Loaded += (_, _) => ApplyLocalization();
     }
@@ -70,8 +71,8 @@ public partial class AccountManagementPage : UserControl
         UserMenu.RefreshUserDisplay();
         ApplyLocalization();
 
-        // 新增帳號僅限 Admin；Service 只能重設密碼、立即指定 Admin
-        BtnAddAccount.Visibility = _sessionService.CurrentRole == RoleLevel.Admin
+        // 新增帳號限 Admin、Root（一律建立 User）；Service 只能設定非 Service 帳號密碼、立即指定 Admin
+        BtnAddAccount.Visibility = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Root
             ? Visibility.Visible : Visibility.Collapsed;
 
         _ = LoadUsersAsync();
@@ -201,6 +202,30 @@ public partial class AccountManagementPage : UserControl
                 AddActionButton("🔑", loc["AccountMgmt.ResetPassword"], OnResetPasswordClick);
             if (AccountManagementService.IsSelectableTransferTarget(_selectedUser, DateTime.UtcNow))
                 AddActionButton("👑", loc["AccountMgmt.AssignAdmin"], OnAssignAdminByServiceClick, "#FFB74D");
+            return;
+        }
+
+        // Root（使用者 2026-12-28 定案）：管理系統中所有帳號（Root 本身不在清單中）。
+        // 與 Admin 相同的停用／啟用、解鎖、重設密碼、刪除（Service 帳號仍不可停用／刪除），
+        // 另可設定 Service 密碼、變更帳號名稱、立即指定 Admin；不使用登出後轉移。
+        if (currentUser?.RoleLevel == (int)RoleLevel.Root)
+        {
+            if (!isService)
+            {
+                if (_selectedUser.IsActive == 1)
+                    AddActionButton("⛔", loc["AccountMgmt.Disable"], OnDisableClick, "#EF5350");
+                else
+                    AddActionButton("✅", loc["AccountMgmt.Enable"], OnEnableClick, "#4CAF50");
+            }
+            if (!string.IsNullOrEmpty(_selectedUser.LockedUntil))
+                AddActionButton("🔓", loc["AccountMgmt.Unlock"], OnUnlockClick, "#4FC3F7");
+            AddActionButton("🔑", loc["AccountMgmt.ResetPassword"], OnResetPasswordClick);
+            if (AccountManagementService.CanRootRenameOf(_selectedUser))
+                AddActionButton("✏️", loc["AccountMgmt.ChangeUsername"], OnChangeUsernameClick, "#FFB74D");
+            if (AccountManagementService.IsSelectableTransferTarget(_selectedUser, DateTime.UtcNow))
+                AddActionButton("👑", loc["AccountMgmt.AssignAdmin"], OnAssignAdminByServiceClick, "#FFB74D");
+            if (!isService)
+                AddActionButton("🗑️", loc["AccountMgmt.Delete"], OnDeleteClick, "#EF5350");
             return;
         }
 
@@ -559,6 +584,53 @@ public partial class AccountManagementPage : UserControl
         }
     }
 
+    /// <summary>
+    /// Root 變更帳號名稱（使用者 2026-12-28 定案：需有嚴謹的防誤操作措施）：
+    ///   1. Overlay 顯示目前名稱，新名稱輸入兩次且一致，並由服務層預先檢查
+    ///   2. 最終確認視窗列出「舊名稱 → 新名稱」與影響說明
+    ///   3. 服務層再比對目前名稱（防止畫面資料過期）後才寫入，並記錄 INF-8014
+    /// </summary>
+    private async void OnChangeUsernameClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedUser == null) return;
+        var loc = LocalizationService.Instance;
+        var target = _selectedUser;
+        EventLogService.Instance?.LogButtonClick("AccountMgmt", "ChangeUsername");
+
+        var input = await RenameAccountOverlayHost.ShowAsync(target);
+        if (input.IsCancelled || input.NewUsername == null) return;
+
+        var message = string.Format(loc["AccountMgmt.ChangeUsernameConfirm"], target.Username, input.NewUsername);
+        if (target.RoleLevel == (int)RoleLevel.Service)
+            message += "\n\n" + loc["AccountMgmt.ChangeUsernameServiceNote"];
+
+        var confirmed = await DialogOverlay.ShowConfirmAsync(
+            loc["AccountMgmt.ChangeUsername"], message,
+            loc["Common.Confirm"], loc["Common.Cancel"],
+            OverlayDialogIcon.Warning);
+        if (!confirmed) return;
+
+        var (success, error) = await _accountService.ChangeUsernameAsync(
+            target.Id, target.Username, input.NewUsername);
+        if (success)
+        {
+            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.UsernameChanged,
+                "Username Changed",
+                $"UserId={target.Id}, Old={target.Username}, New={input.NewUsername}, By={_sessionService.CurrentUser?.Username}");
+
+            await DialogOverlay.ShowAsync(loc["AccountMgmt.ChangeUsername"],
+                string.Format(loc["AccountMgmt.ChangeUsernameDone"], input.NewUsername),
+                loc["Common.OK"], OverlayDialogIcon.Success);
+
+            await LoadUsersAsync();
+            ShowSelectPrompt();
+        }
+        else
+        {
+            await ShowOperationError(error);
+        }
+    }
+
     private async void OnDeleteClick(object sender, RoutedEventArgs e)
     {
         if (_selectedUser == null) return;
@@ -688,7 +760,7 @@ public partial class AccountManagementPage : UserControl
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],
             "ERROR_SYSTEM_ACCOUNT" => loc["AccountMgmt.ErrorSystemAccount"],
             AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],
-            _ => error ?? "Unknown error"
+            _ => RenameAccountOverlay.MapError(error) ?? error ?? "Unknown error"
         };
 
         // 系統帳號守衛觸發時額外記錄 log
