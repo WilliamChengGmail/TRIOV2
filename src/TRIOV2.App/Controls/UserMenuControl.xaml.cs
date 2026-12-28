@@ -108,6 +108,12 @@ public partial class UserMenuControl : UserControl
         set => SetValue(ShowHomeButtonProperty, value);
     }
 
+    /// <summary>
+    /// 此選單位於 Service／Root 登入後的主畫面（ServiceModePage）。
+    /// 登入模式下的 Service／Root 在主畫面不顯示 HOME，其他頁面（例如帳號管理）顯示 HOME 回主畫面。
+    /// </summary>
+    public bool IsMaintenanceHome { get; set; }
+
     private static void OnShowHomeButtonChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is UserMenuControl ctrl)
@@ -238,8 +244,10 @@ public partial class UserMenuControl : UserControl
                 BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
                 AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
 
-                // Home 按鈕：Service／Root（沿用 Service Mode）或 ShowHomeButton=False 時隱藏
-                if (_sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root || !ShowHomeButton)
+                // Home 按鈕：ShowHomeButton=False，或 Service／Root 已在主畫面（Service Mode）時隱藏；
+                // Service／Root 在其他頁面（例如帳號管理）按 HOME 回 Service Mode
+                var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
+                if (!ShowHomeButton || (isMaintenanceRole && IsMaintenanceHome))
                 {
                     BtnHome.Visibility = Visibility.Collapsed;
                     HomeSeparator.Visibility = Visibility.Collapsed;

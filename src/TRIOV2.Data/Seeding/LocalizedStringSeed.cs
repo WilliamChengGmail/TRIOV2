@@ -1603,6 +1603,10 @@ public static class LocalizedStringSeed
             "此账号已被变更，请重新整理清单后再试。",
             "このアカウントは変更されています。一覧を更新してから再度お試しください。"));
 
+        // Root 登入後主畫面標題（沿用 Service Mode 頁面，避免誤認為 Service）
+        seeds.AddRange(CreateGroup(ref id, "ServiceMode", "RootTitle",
+            "Root Maintenance Mode", "Root 維護模式", "Root 维护模式", "Root メンテナンスモード"));
+
         return seeds;
     }
 
