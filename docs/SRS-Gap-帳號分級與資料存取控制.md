@@ -290,3 +290,16 @@
 - 驗證：全新與升級 DB 初始化補入欄位、19 個新 key、事件代碼 8008–8013；以 DB 副本直接呼叫服務 53 項全數通過，新增 Service 部分 24 項：User 不可讀帳號清單、Service 可讀；可重設 User／Admin、不可重設自己／guest／Root；不可建立、停用、刪除、使用登出後轉移；Service 自己、鎖定、停用、已刪除不可設為 Admin；Admin 不可使用立即指定；立即指定後原 Admin（兩位）皆改為 User、Admin Role 只剩 1 個、清除待轉移、Service 角色不變；無 Admin 時 Service 可補上。
 - 尚未驗證：模擬器畫面（Service 帳號管理按鈕、確認視窗、登出前提醒、導航守衛）。
 - 未處理：Service 不可執行程式目前由導航守衛擋住，執行服務層（`IRunExecutionService`）未另做角色檢查；Root 角色尚未實作。
+
+**補充（2026-12-28）：建立帳號與 Service 唯一性**
+
+使用者確認：
+- Service 帳號只有一組，username 為 `service`，不可更改登入用的 username。
+- Service 自己的密碼在使用者選單「變更密碼」修改；帳號管理頁的設定密碼只針對非 Service 帳號。
+- 建立帳號一律為 User；只能在帳號列表調整 Admin。目前登入者為 Service 時立即生效，否則（Admin）於登出後轉移；被調整為 Admin 的帳號下次登入即為 Admin。
+
+實作：
+- `CanServiceResetPasswordOf` 改為只限 User／Admin（RoleLevel 1、3），排除 Service 與 Root。
+- `CreateUserAsync` 移除角色參數，新帳號固定為 User；保留名稱加入 `service`（忽略大小寫）。程式中本來就沒有修改 username 的功能。
+- 新增帳號畫面移除 Operator／Admin 角色選擇。
+- 驗證：DB 副本測試 57 項全數通過，新增 4 項：Service 不可設定其他 Service 帳號密碼、其他 Service 帳號不顯示設定密碼按鈕、不可建立名為 service 的帳號、新建帳號一律為 User。

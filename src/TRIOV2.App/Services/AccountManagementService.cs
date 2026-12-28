@@ -72,10 +72,12 @@ public partial class AccountManagementService
     // ═══════════════════════════════════════
 
     /// <summary>
-    /// 新增帳號，回傳臨時密碼明文（只呼叫一次）
+    /// 新增帳號，回傳臨時密碼明文（只呼叫一次）。
+    /// 新帳號一律為 User（RoleLevel 1）；Admin 只能在帳號列表調整：
+    /// Service 立即生效（AssignAdminByServiceAsync），Admin 於登出後轉移（RequestAdminTransferAsync）。
     /// </summary>
     public async Task<(bool Success, string? Error, string? TempPassword)>
-        CreateUserAsync(string username, string? displayName, int roleLevel, string createdBy)
+        CreateUserAsync(string username, string? displayName, string createdBy)
     {
         if (!_access.TryDemandAccountManagement(nameof(CreateUserAsync), out var op))
             return (false, ErrorPermission, null);
@@ -87,12 +89,8 @@ public partial class AccountManagementService
         if (!UsernameRegex().IsMatch(username))
             return (false, "INVALID_USERNAME", null);
 
-        // 驗證角色：僅限 Operator(1) / Admin(3)
-        if (roleLevel != 1 && roleLevel != 3)
-            return (false, "INVALID_ROLE", null);
-
         // 安全守衛：保留帳號名稱（系統特殊帳號不可透過 UI 建立）
-        var reserved = new[] { "guest", "local_operator", "system", "admin" };
+        var reserved = new[] { "guest", "local_operator", "system", "admin", "service" }; // service：唯一 Service 帳號
         if (reserved.Any(r => string.Equals(r, username, StringComparison.OrdinalIgnoreCase)))
             return (false, "RESERVED_USERNAME", null);
 
@@ -102,10 +100,8 @@ public partial class AccountManagementService
             return (false, "USERNAME_EXISTS", null);
 
         // 帳號數量上限（SRS FR-USR-001、FR-ADM-001）
-        if (roleLevel == 1 && await CountUsersAsync() >= SecurityPolicy.MaxActiveUsers)
+        if (await CountUsersAsync() >= SecurityPolicy.MaxActiveUsers)
             return (false, ErrorMaxUsers, null);
-        if (roleLevel == 3 && await CountActiveAdminsAsync() >= SecurityPolicy.MaxActiveAdmins)
-            return (false, ErrorMaxAdmins, null);
 
         // 依密碼政策產生隨機臨時密碼（8 碼英數，SRS FR-PWD-004）
         var tempPassword = GenerateRandomPassword(SecurityPolicy.PasswordMinLength);
@@ -117,7 +113,7 @@ public partial class AccountManagementService
             Username = username,
             DisplayName = displayName ?? username,
             PasswordHash = AuthService.HashPassword(tempPassword),
-            RoleLevel = roleLevel,
+            RoleLevel = 1, // 一律為 User
             IsActive = 1,
             IsDeleted = 0,
             ForcePasswordChange = 1, // 強制首次登入變更密碼
@@ -296,7 +292,7 @@ public partial class AccountManagementService
         if (user.Id == op.Id)
             return (false, "ERROR_SELF", null);
 
-        // Service 不可重設 Root 密碼：只接受 User／Service／Admin（RoleLevel 1–3），未來的 Root 角色自動排除
+        // Service 只可設定非 Service 帳號的密碼（User／Admin），Service 帳號與未來的 Root 角色自動排除
         if (_access.IsService && !CanServiceResetPasswordOf(user))
             return (false, ErrorPermission, null);
 
@@ -462,11 +458,11 @@ public partial class AccountManagementService
     }
 
     /// <summary>
-    /// Service 可否重設此帳號密碼：User／Service／Admin（RoleLevel 1–3），不含 Root 與系統內建帳號。
-    /// 自己的密碼另由「變更密碼」修改。
+    /// Service 可否設定此帳號密碼：僅限非 Service 帳號，即 User／Admin（RoleLevel 1、3），
+    /// 不含 Service、Root 與系統內建帳號。Service 自己的密碼由「變更密碼」修改。
     /// </summary>
     public static bool CanServiceResetPasswordOf(User u) =>
-        u.RoleLevel is >= 1 and <= 3 && u.IsDeleted == 0
+        u.RoleLevel is 1 or 3 && u.IsDeleted == 0
         && !string.Equals(u.Username, "guest", StringComparison.OrdinalIgnoreCase)
         && !string.Equals(u.Username, "local_operator", StringComparison.OrdinalIgnoreCase);
 

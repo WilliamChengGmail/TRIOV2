@@ -16,7 +16,7 @@ namespace TRIO2026.App.Controls;
 /// 
 /// 流程：
 ///   1. 輸入 Username, DisplayName
-///   2. 選擇角色（Operator / Admin，Service 不可透過 UI 建立）
+///   2. 新帳號一律為 User；Admin 只能在帳號列表調整（Service 立即生效，Admin 登出後轉移）
 ///   3. 建立 → 顯示系統產生的臨時密碼（一次性）
 /// 
 /// 製作者: Office of William
@@ -26,13 +26,8 @@ public partial class CreateAccountOverlay : UserControl
     private TaskCompletionSource<CreateAccountResult>? _tcs;
     private AccountManagementService? _accountService;
     private string? _operatorUsername;
-    private int _selectedRole = 1; // 預設 Operator
 
     // 角色按鈕高亮色彩
-    private static readonly SolidColorBrush SelectedBg = new(Color.FromRgb(0x1B, 0x8A, 0x6B));
-    private static readonly SolidColorBrush SelectedBorder = new(Color.FromRgb(0x4C, 0xAF, 0x50));
-    private static readonly SolidColorBrush NormalBg = new(Color.FromRgb(0x35, 0x4B, 0x70));
-    private static readonly SolidColorBrush NormalBorder = new(Color.FromRgb(0x4A, 0x6A, 0x9A));
 
     public CreateAccountOverlay()
     {
@@ -54,7 +49,6 @@ public partial class CreateAccountOverlay : UserControl
         TitleText.Text = loc["AccountMgmt.CreateTitle"];
         UsernameLabel.Text = loc["AccountMgmt.LabelUsername"];
         DisplayNameLabel.Text = loc["AccountMgmt.LabelDisplayName"];
-        RoleLabel.Text = loc["AccountMgmt.LabelRole"];
         ServiceNotice.Text = loc["AccountMgmt.ServiceNotice"];
         InitPasswordNotice.Text = loc["AccountMgmt.InitPasswordNotice"];
         CreateButton.Content = loc["AccountMgmt.CreateButton"];
@@ -62,7 +56,6 @@ public partial class CreateAccountOverlay : UserControl
 
         UsernameBox.Text = "";
         DisplayNameBox.Text = "";
-        _selectedRole = 1;
         ErrorText.Visibility = Visibility.Collapsed;
 
         _tcs = new TaskCompletionSource<CreateAccountResult>();
@@ -78,52 +71,9 @@ public partial class CreateAccountOverlay : UserControl
         var opacityAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200));
         BeginAnimation(OpacityProperty, opacityAnim);
 
-        // 延遲到 Template Apply 後再更新角色按鈕外觀（確保 Operator 亮起）
-        Dispatcher.BeginInvoke(() =>
-        {
-            // 強制 ApplyTemplate 以確保 FindName 可用
-            BtnRoleOperator.ApplyTemplate();
-            BtnRoleAdmin.ApplyTemplate();
-            UpdateRoleButtons();
-            DialogCard.Focus();
-        });
+        Dispatcher.BeginInvoke(() => DialogCard.Focus());
 
         return _tcs.Task;
-    }
-
-    // ═══════════════════════════════════════
-    // 角色選擇
-    // ═══════════════════════════════════════
-
-    private void OnRoleOperatorClick(object sender, RoutedEventArgs e)
-    {
-        _selectedRole = 1;
-        UpdateRoleButtons();
-    }
-
-    private void OnRoleAdminClick(object sender, RoutedEventArgs e)
-    {
-        _selectedRole = 3;
-        UpdateRoleButtons();
-    }
-
-    private void UpdateRoleButtons()
-    {
-        // 透過 Background / BorderBrush 動態更新按鈕外觀
-        // 因為使用 ControlTemplate，需要直接操作 Template 內的 Border
-        SetRoleButtonState(BtnRoleOperator, _selectedRole == 1);
-        SetRoleButtonState(BtnRoleAdmin, _selectedRole == 3);
-    }
-
-    private static void SetRoleButtonState(Button btn, bool selected)
-    {
-        // 取得 ControlTemplate 中的 Border
-        if (btn.Template?.FindName("Bd", btn) is Border bd)
-        {
-            bd.Background = selected ? SelectedBg : NormalBg;
-            bd.BorderBrush = selected ? SelectedBorder : NormalBorder;
-            bd.BorderThickness = selected ? new Thickness(2) : new Thickness(1);
-        }
     }
 
     // ═══════════════════════════════════════
@@ -140,13 +90,13 @@ public partial class CreateAccountOverlay : UserControl
         if (string.IsNullOrEmpty(displayName)) displayName = null;
 
         var (success, error, tempPassword) = await _accountService.CreateUserAsync(
-            username, displayName, _selectedRole, _operatorUsername);
+            username, displayName, _operatorUsername);
 
         if (success)
         {
             EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AccountCreated,
                 "Account Created",
-                $"Username={username}, Role={_selectedRole}, By={_operatorUsername}");
+                $"Username={username}, Role=1, By={_operatorUsername}");
             Hide(new CreateAccountResult(false, true, tempPassword));
         }
         else
@@ -156,10 +106,8 @@ public partial class CreateAccountOverlay : UserControl
                 "INVALID_USERNAME" => loc["AccountMgmt.InvalidUsername"],
                 "RESERVED_USERNAME" => loc["AccountMgmt.ReservedUsername"],
                 "USERNAME_EXISTS" => loc["AccountMgmt.UsernameExists"],
-                "INVALID_ROLE" => loc["AccountMgmt.ErrorServiceAdd"],
                 AccountManagementService.ErrorMaxUsers => string.Format(
                     loc["AccountMgmt.ErrorMaxUsers"], TRIO2026.Core.Security.SecurityPolicy.MaxActiveUsers),
-                AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
                 AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],
                 _ => error ?? "Unknown error"
             };

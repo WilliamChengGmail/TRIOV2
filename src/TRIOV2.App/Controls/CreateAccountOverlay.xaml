@@ -76,51 +76,6 @@
                              GotFocus="TextBox_GotFocus" />
                 </Border>
 
-                <!-- 角色選擇 -->
-                <TextBlock x:Name="RoleLabel" Text="Role"
-                           FontSize="18" Foreground="#90A4AE" Margin="4,0,0,4" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <!-- Operator 按鈕 -->
-                    <Button x:Name="BtnRoleOperator" Click="OnRoleOperatorClick" Cursor="Hand"
-                            Margin="0,0,12,0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="#354B70"
-                                        CornerRadius="8" Padding="20,8" MinWidth="140" MinHeight="56"
-                                        BorderBrush="#4A6A9A" BorderThickness="1">
-                                    <TextBlock x:Name="Txt" Text="Operator" FontSize="20"
-                                               Foreground="#F0F4F8"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#2A3A5C"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                    <!-- Admin 按鈕 -->
-                    <Button x:Name="BtnRoleAdmin" Click="OnRoleAdminClick" Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="#354B70"
-                                        CornerRadius="8" Padding="20,8" MinWidth="140" MinHeight="56"
-                                        BorderBrush="#4A6A9A" BorderThickness="1">
-                                    <TextBlock x:Name="Txt" Text="Admin" FontSize="20"
-                                               Foreground="#F0F4F8"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#2A3A5C"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </StackPanel>
-
                 <!-- Service 帳號提示 -->
                 <TextBlock x:Name="ServiceNotice" Text=""
                            FontSize="16" Foreground="#A7B6C2"
