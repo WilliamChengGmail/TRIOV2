@@ -155,7 +155,7 @@
         <!-- ═══════ 底部列 ═══════ -->
         <Border Grid.Row="2" Background="#0C1524">
             <Grid Margin="20,0">
-                <TextBlock Text="TRIO2026 v2026.1.0" FontSize="16" FontFamily="Segoe UI"
+                <TextBlock Text="TRIO V2 v2026.1.0" FontSize="16" FontFamily="Segoe UI"
                            Foreground="#90A4AE" VerticalAlignment="Center" HorizontalAlignment="Left" />
                 <TextBlock x:Name="CountdownText"
                            FontSize="16" FontFamily="Segoe UI"

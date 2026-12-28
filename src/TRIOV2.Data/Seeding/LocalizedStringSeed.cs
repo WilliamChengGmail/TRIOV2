@@ -1547,6 +1547,10 @@ public static class LocalizedStringSeed
             "系统目前没有启用中的 Admin 账号。登出前建议先到账号管理指定 Admin。",
             "現在、有効な管理者アカウントがありません。ログアウト前にアカウント管理で管理者を指定することをお勧めします。"));
 
+        // 產品名稱改為 TRIO V2：既有 DB 的 Error.Title 不會被種子更新，改用新 key
+        seeds.AddRange(CreateGroup(ref id, "Error", "AppTitle",
+            "TRIO V2 Error", "TRIO V2 錯誤", "TRIO V2 错误", "TRIO V2 エラー"));
+
         return seeds;
     }
 

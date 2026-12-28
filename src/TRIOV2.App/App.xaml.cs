@@ -48,7 +48,7 @@ public partial class App : Application
                 $"Error ID: {errorId}\n\n" +
                 $"{ex.Exception.Message}\n\n" +
                 loc["Error.ReportHint"],
-                loc["Error.Title"], MessageBoxButton.OK, MessageBoxImage.Error);
+                loc["Error.AppTitle"], MessageBoxButton.OK, MessageBoxImage.Error);
             ex.Handled = true;
         };
 
@@ -366,7 +366,7 @@ public partial class App : Application
             MessageBox.Show(
                 $"Error ID: {ErrorCodes.UnhandledException}\n\n" +
                 $"{ex.Message}\n\n{ex.InnerException?.Message}",
-                "TRIO2026 啟動錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                "TRIO V2 啟動錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
         finally
@@ -533,7 +533,7 @@ public partial class App : Application
             window.Top = -10000;
             if (sim.Width > 0) window.Width = sim.Width;
             if (sim.Height > 0) window.Height = sim.Height;
-            window.Title = "TRIO2026";
+            window.Title = "TRIO V2";
         }
         else if (sim.Width > 0 && sim.Height > 0 && !sim.Fullscreen)
         {
@@ -541,7 +541,7 @@ public partial class App : Application
             window.Width = sim.Width;
             window.Height = sim.Height;
             window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            window.Title = $"TRIO2026 — 模擬模式 ({sim.Width}×{sim.Height}{(sim.Touch ? " 觸控" : "")})";
+            window.Title = $"TRIO V2 — 模擬模式 ({sim.Width}×{sim.Height}{(sim.Touch ? " 觸控" : "")})";
         }
     }
 

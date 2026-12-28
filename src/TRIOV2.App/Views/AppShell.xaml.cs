@@ -592,7 +592,7 @@ public partial class AppShell : Window
         var msg = string.Format(
             LocalizationService.Instance["Lock.TimeoutWarning"],
             remainingSeconds);
-        Dispatcher.Invoke(() => Title = $"TRIO2026 — {msg}");
+        Dispatcher.Invoke(() => Title = $"TRIO V2 — {msg}");
     }
 
     private async void OnIdleTimeout(object? sender, EventArgs e)
@@ -610,7 +610,7 @@ public partial class AppShell : Window
         if (user == null) return;
 
         _sessionService.LockSession();
-        Title = "TRIO2026";
+        Title = "TRIO V2";
 
         EventLogService.Instance?.LogInfo("Auth", "AppShell",
             ErrorCodes.SessionLocked, "Session Locked",

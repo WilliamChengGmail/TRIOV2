@@ -47,7 +47,7 @@
                             <ComboBoxItem Content="1920 × 1080 — Full HD 橫式 (預設)" Tag="1920,1080" IsSelected="True" />
                             <ComboBoxItem Content="1280 × 800 — 10.1吋 WXGA 橫式" Tag="1280,800" />
                             <ComboBoxItem Content="1024 × 768 — 4:3 觸控面板" Tag="1024,768" />
-                            <ComboBoxItem Content="600 × 960 — TRIO2026 直式" Tag="600,960" />
+                            <ComboBoxItem Content="600 × 960 — TRIO V2 直式" Tag="600,960" />
                             <ComboBoxItem Content="1080 × 1920 — Full HD 直式" Tag="1080,1920" />
                         </ComboBox>
 
