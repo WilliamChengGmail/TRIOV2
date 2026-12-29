@@ -52,6 +52,12 @@ public class AccessControlService
     /// </summary>
     public bool CanOpenAccountManagement => IsAdmin || IsService || IsRoot;
 
+    /// <summary>
+    /// 可建立、刪除帳號：Admin、Service、Root（使用者 2026-12-29 定案；一般 User 不可）。
+    /// 新帳號一律為 User；Service 不可刪除 Service／Root。
+    /// </summary>
+    public bool CanCreateOrDeleteAccounts => IsAdmin || IsService || IsRoot;
+
     /// <summary>要求可進入帳號管理（Admin 或 Service），否則拋出例外</summary>
     public User DemandAccountManagementView(string action)
     {
@@ -63,6 +69,10 @@ public class AccessControlService
     /// <summary>檢查登入者是否為維護角色（Service 或 Root）；不足時寫入稽核 Log 並回傳 false</summary>
     public bool TryDemandMaintenanceRole(string action, out User operatorUser)
         => TryDemand(IsMaintenanceRole, action, out operatorUser);
+
+    /// <summary>檢查登入者是否可建立、刪除帳號；不足時寫入稽核 Log 並回傳 false</summary>
+    public bool TryDemandCreateOrDeleteAccounts(string action, out User operatorUser)
+        => TryDemand(CanCreateOrDeleteAccounts, action, out operatorUser);
 
     /// <summary>檢查登入者是否為 Root；不足時寫入稽核 Log 並回傳 false</summary>
     public bool TryDemandRoot(string action, out User operatorUser)
@@ -102,11 +112,14 @@ public class AccessControlService
     public bool TryDemandAccountManagement(string action, out User operatorUser)
         => TryDemand(CanManageAccounts, action, out operatorUser);
 
-    /// <summary>依登入者角色限制 TestRecord 查詢範圍；未登入回傳空集合</summary>
+    /// <summary>
+    /// 依登入者角色限制 TestRecord 查詢範圍；未登入回傳空集合。
+    /// Service、Root 不看實驗 Data（使用者 2026-12-29 定案：維護角色只看系統層級、Log 等），一律回傳空集合。
+    /// </summary>
     public IQueryable<TestRecord> ScopeTestRecords(IQueryable<TestRecord> query)
     {
         var user = _session.CurrentUser;
-        if (user == null) return query.Where(_ => false);
+        if (user == null || IsMaintenanceRole) return query.Where(_ => false);
         if (IsAdmin) return query;
         var userId = user.Id;
         return query.Where(r => r.OperatorUserId == userId);
@@ -116,7 +129,7 @@ public class AccessControlService
     public bool CanAccessRecord(int? operatorUserId)
     {
         var user = _session.CurrentUser;
-        if (user == null) return false;
+        if (user == null || IsMaintenanceRole) return false; // Service、Root 不看實驗 Data
         return IsAdmin || operatorUserId == user.Id;
     }
 

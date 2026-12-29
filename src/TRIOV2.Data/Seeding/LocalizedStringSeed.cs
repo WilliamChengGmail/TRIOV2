@@ -1607,6 +1607,25 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "ServiceMode", "RootTitle",
             "Root Maintenance Mode", "Root 維護模式", "Root 维护模式", "Root メンテナンスモード"));
 
+        // 帳號刪除與 Admin 指定規則（使用者 2026-12-29 定案）
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "ErrorNeverLoggedIn",
+            "This account has never signed in. It must sign in once and change its password before it can be made Admin.",
+            "此帳號尚未登入過，需先登入一次並完成變更密碼，才能設為 Admin。",
+            "此账号尚未登录过，需先登录一次并完成变更密码，才能设为 Admin。",
+            "このアカウントはまだサインインしていません。一度サインインしてパスワードを変更してから管理者に設定してください。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DeletePendingAdminNote",
+            "This account is set to become Admin when the current Admin signs out. Deleting it cancels the Admin transfer; no transfer will happen at sign-out.",
+            "此帳號已被指定為登出後接任的 Admin。刪除後將取消 Admin 轉移，目前的 Admin 登出時不會轉移。",
+            "此账号已被指定为登出后接任的 Admin。删除后将取消 Admin 转移，目前的 Admin 登出时不会转移。",
+            "このアカウントは現在の管理者のサインアウト後に管理者になる予定です。削除すると管理者の引き継ぎは取り消され、サインアウト時に引き継がれません。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DeleteAdminNote",
+            "This account is the current Admin. After deletion the system will have no Admin until you assign one from the account list (the account must have signed in at least once).",
+            "此帳號是目前的 Admin。刪除後系統將暫時沒有 Admin，可再從帳號列表指定新的 Admin（須為登入過的帳號）。",
+            "此账号是目前的 Admin。删除后系统将暂时没有 Admin，可再从账号列表指定新的 Admin（须为登录过的账号）。",
+            "このアカウントは現在の管理者です。削除後は管理者が不在になります。アカウント一覧から新しい管理者を指定してください（サインイン済みのアカウントに限ります）。"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "InstallationAdminTag",
+            "Installation Admin", "安裝初始 Admin", "安装初始 Admin", "初期設定の管理者"));
+
         return seeds;
     }
 

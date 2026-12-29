@@ -112,4 +112,19 @@ public class User
 
     /// <summary>刪除操作者帳號名稱</summary>
     public string? DeletedBy { get; set; }
+
+    // ── 帳號識別（使用者 2026-12-29 定案） ──
+
+    /// <summary>
+    /// 帳號唯一識別碼（GUID）。已刪除帳號的名稱可被重新使用，
+    /// 同名的新舊帳號以 Id 與 AccountUid 區隔（SRS「User 加唯一識別碼」）。
+    /// </summary>
+    public string? AccountUid { get; set; }
+
+    /// <summary>
+    /// 是否為安裝初始階段產生的 Admin 帳號（種子 Id 1）：1=是。
+    /// 此帳號名稱不是保留名稱，可由 Service／Admin 刪除後讓使用者重新建立同名帳號；
+    /// 刪除後仍以此旗標辨識原始帳號（資料保留，供 Root 查詢）。
+    /// </summary>
+    public int IsInstallationAdmin { get; set; } = 0;
 }

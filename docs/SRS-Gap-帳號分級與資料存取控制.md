@@ -335,3 +335,49 @@
 **未處理（第二階段）**
 - 依機台 UUID 產生 Service 密碼／帳號、出廠前系統自檢、Root 歷程查詢、檢視 Admin 的 Data／Log／Setting、Root 專用密碼規則與維護工具。
 - Root 的登入、登出沿用既有事件紀錄，尚未另設 Root 專用的稽核查詢。
+
+## 進度更新（2026-12-29）：帳號刪除權限、待選 Admin 取消、名稱重用（FR-ADM-001、FR-SVC）
+
+**定案規則（使用者 2026-12-29）**
+- 安裝初始階段產生的 `admin` 不是保留名稱。刪除後，使用者可重新建立同名帳號；DB 保留假刪除的原始帳號，新舊帳號必須能辨識區隔。
+- 除特殊帳號外（guest、local_operator、system、service、root），已刪除帳號的名稱都可重新使用。
+- 一般 User 不可刪除帳號；Admin、Service、Root 可刪除。
+- Admin 指定待選 Admin 後、登出前若刪除該待選帳號：除了提示訊息之外，刪除後取消這次轉移，登出時不轉移。
+- Service 可刪除目前的 Admin，也可建立帳號（一律 User）。
+- 從未登入過的帳號，Service 不可設為 Admin。
+
+**實作**
+- User 新增欄位，由 `DatabaseInitializer` 以 ALTER TABLE 補上：
+  - `AccountUid`：GUID，帳號唯一識別碼。啟動時為缺少的帳號補上，並建立唯一索引 `IX_User_AccountUid`。
+  - `IsInstallationAdmin`：種子 Id 1 為 1；既有 DB 第一次加入此欄位時，將 Id 1 標記為 1。
+- 帳號名稱唯一索引：`IX_User_Username` 重建為「忽略大小寫、`WHERE IsDeleted = 0`」的部分唯一索引，並移除舊的 `IX_User_Username_NoCase`。建立帳號與改名的重複檢查只比對未刪除帳號；登入原本就排除已刪除帳號。
+- `AccessControlService.CanCreateOrDeleteAccounts`（Admin／Service／Root）、`TryDemandCreateOrDeleteAccounts`。
+- `AccountManagementService`：
+  - 保留名稱移除 `admin`。
+  - `CreateUserAsync` 開放 Service，新帳號帶 `AccountUid`。
+  - `DeleteUserAsync` 開放 Service：Service 只能刪 User 與 Admin（`CanServiceDelete`），不可刪 Service、Root、系統帳號、自己。
+  - Service／Root 刪除目前的 Admin 不受「最後一位 Admin」限制；Admin 仍受限制。
+  - 刪除 Admin 時清除所有待轉移；刪除待選 Admin 時清除其待轉移。
+  - `AssignAdminByServiceAsync`：對象須曾登入過（`HasLoggedIn`，看 LastLoginAt），否則回傳 `ERROR_NEVER_LOGGED_IN`。此規則同樣適用 Root。
+- 帳號管理頁：
+  - 「新增帳號」對 Service 顯示；Service 多了刪除按鈕。
+  - 刪除確認視窗依情況加註：刪除待選 Admin 會取消轉移；Service／Root 刪除目前的 Admin 後會暫時沒有 Admin。
+  - Service／Root 選取帳號時，安裝初始 Admin 標示「安裝初始 Admin」。
+  - 指定 Admin 時，若對象從未登入過，先提示不可指定。
+  - 刪除事件 Log 加入 UserId、AccountUid、角色，以及轉移是否取消。
+- 新增 4 個字串 key：ErrorNeverLoggedIn、DeletePendingAdminNote、DeleteAdminNote、InstallationAdminTag。
+- 驗證：DB 副本測試 148 項全數通過，新增 39 項：
+  - 全新與升級 DB 都有新欄位、旗標、AccountUid、部分唯一索引、新字串。
+  - Service 可建立、刪除 User；不可刪除自己、Root、guest。
+  - 從未登入過的帳號不可設為 Admin。
+  - User 不可建立或刪除帳號。
+  - Admin 刪除待選 Admin 後轉移取消、登出不轉移。
+  - Service 刪除目前的 Admin，其待轉移一併取消。
+  - 刪除安裝初始 admin 後可重新建立 `admin`：新舊帳號 Id、AccountUid、旗標都不同，以 admin 登入取得新帳號，DB 擋下兩個未刪除的同名帳號。
+  - 已刪除帳號的名稱可用於改名。
+
+- Service／Root 不看實驗 Data（使用者 2026-12-29 定案）：Root 是最後的保護手段，與 Service 接近但等級較高，密碼無法透過 UI 修改；兩者都不看實驗 Data，系統層級、Log 等仍可查看。服務層 `ScopeTestRecords` 對維護角色回傳空集合、`CanAccessRecord` 回傳 false（原本只靠導航守衛）。測試再加 3 項，共 151 項全數通過。
+- 第二階段原規劃的「Root 檢視安裝 Admin 的 Data」因此取消；Log、系統設定的檢視仍保留。
+
+**未處理**
+- Data 列表的操作者篩選以帳號名稱顯示，同名的新舊帳號在 Admin 的畫面上可能無法區分。

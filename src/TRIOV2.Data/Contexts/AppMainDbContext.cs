@@ -54,7 +54,11 @@ public class AppMainDbContext : DbContext
             entity.Property(e => e.UpdatedAt).HasMaxLength(32);
             entity.Property(e => e.UpdatedBy).HasMaxLength(64);
 
+            entity.Property(e => e.AccountUid).HasMaxLength(36);
+
             // 索引
+            // 注意：DB 中實際的 IX_User_Username 由 DatabaseInitializer 重建為
+            // 「忽略大小寫、只限制未刪除帳號」的部分唯一索引（已刪除帳號的名稱可重新使用）。
             entity.HasIndex(e => e.Username).IsUnique();
             entity.HasIndex(e => e.EmployeeId);
             entity.HasIndex(e => e.RoleLevel);

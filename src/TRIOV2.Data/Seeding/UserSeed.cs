@@ -61,6 +61,7 @@ public static class UserSeed
                 CreatedBy = "SYSTEM",
                 DisplayName = "Administrator",
                 ForcePasswordChange = 1, // 強制首次登入變更密碼
+                IsInstallationAdmin = 1, // 安裝初始階段產生的 Admin（使用者 2026-12-29 定案）
             },
             new()
             {

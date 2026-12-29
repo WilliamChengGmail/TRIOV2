@@ -8,7 +8,7 @@ using TRIO2026.Core;
 namespace TRIO2026.App.Controls;
 
 /// <summary>
-/// 新增帳號 Overlay — Admin 專用
+/// 新增帳號 Overlay — Admin、Service、Root 使用
 /// 
 /// 使用方式：
 ///   var result = await overlay.ShowAsync();

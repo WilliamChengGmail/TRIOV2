@@ -9,14 +9,14 @@ using Microsoft.EntityFrameworkCore;
 namespace TRIO2026.App.Services;
 
 /// <summary>
-/// 帳號管理服務 — Admin 專用
-/// 所有方法在服務層透過 AccessControlService 確認登入者可管理帳號（SRS FR-SVC-008、NFR-SEC-005），
+/// 帳號管理服務 — Admin、Service、Root 使用（各方法的角色範圍見各自說明）
+/// 所有方法在服務層透過 AccessControlService 確認登入者的角色（SRS FR-SVC-008、NFR-SEC-005），
 /// 權限不足回傳 ERROR_PERMISSION（查詢則拋出 UnauthorizedAccessException）。
 /// 操作者一律取自登入 Session，參數中的 operatorUsername / createdBy 僅保留相容、不作授權依據。
 /// 
 /// 功能：
 ///   - 查詢帳號列表（排除 local_operator 和已刪除帳號）
-///   - 新增帳號（Operator / Admin，產生臨時密碼）
+///   - 新增帳號（一律為 User，產生臨時密碼）
 ///   - 假刪除帳號（Soft Delete）
 ///   - 停用 / 啟用帳號
 ///   - 解鎖帳號
@@ -50,9 +50,15 @@ public partial class AccountManagementService
     /// <summary>變更期間帳號名稱已被改動（畫面資料過期），需重新整理後再操作</summary>
     public const string ErrorTargetChanged = "ERROR_TARGET_CHANGED";
 
-    /// <summary>保留帳號名稱：系統特殊帳號，不可透過 UI 建立或改名為這些名稱（忽略大小寫）</summary>
+    /// <summary>指定 Admin 的對象從未登入過（Service／Root 立即指定時，對象須至少登入過一次）</summary>
+    public const string ErrorNeverLoggedIn = "ERROR_NEVER_LOGGED_IN";
+
+    /// <summary>
+    /// 保留帳號名稱：系統特殊帳號，不可透過 UI 建立或改名為這些名稱（忽略大小寫）。
+    /// admin 不是保留名稱：安裝初始的 admin 刪除後，使用者可重新建立同名帳號（使用者 2026-12-29 定案）。
+    /// </summary>
     private static readonly string[] ReservedUsernames =
-        { "guest", "local_operator", "system", "admin", "service", "root" };
+        { "guest", "local_operator", "system", "service", "root" };
 
     private static bool IsReservedUsername(string username) =>
         ReservedUsernames.Any(r => string.Equals(r, username, StringComparison.OrdinalIgnoreCase));
@@ -103,7 +109,8 @@ public partial class AccountManagementService
     public async Task<(bool Success, string? Error, string? TempPassword)>
         CreateUserAsync(string username, string? displayName, string createdBy)
     {
-        if (!_access.TryDemandAccountManagement(nameof(CreateUserAsync), out var op))
+        // Admin、Service、Root 可建立帳號（使用者 2026-12-29 定案）
+        if (!_access.TryDemandCreateOrDeleteAccounts(nameof(CreateUserAsync), out var op))
             return (false, ErrorPermission, null);
         createdBy = op.Username;
 
@@ -117,8 +124,9 @@ public partial class AccountManagementService
         if (IsReservedUsername(username))
             return (false, "RESERVED_USERNAME", null);
 
-        // 檢查 Username 唯一性（忽略大小寫，含已刪除帳號）
-        var exists = await _db.Users.WhereUsername(username).AnyAsync();
+        // 檢查 Username 唯一性（忽略大小寫）：只比對未刪除帳號，已刪除帳號的名稱可重新使用；
+        // 新帳號有新的 Id 與 AccountUid，與已刪除的同名帳號區隔
+        var exists = await _db.Users.Where(u => u.IsDeleted == 0).WhereUsername(username).AnyAsync();
         if (exists)
             return (false, "USERNAME_EXISTS", null);
 
@@ -145,6 +153,7 @@ public partial class AccountManagementService
             CreatedBy = createdBy,
             UpdatedAt = now,
             UpdatedBy = createdBy,
+            AccountUid = Guid.NewGuid().ToString(),
         };
 
         _db.Users.Add(user);
@@ -158,12 +167,14 @@ public partial class AccountManagementService
     // ═══════════════════════════════════════
 
     /// <summary>
-    /// 假刪除帳號（含安全守衛）
+    /// 假刪除帳號（含安全守衛）。Admin、Service、Root 可刪除（使用者 2026-12-29 定案；一般 User 不可）。
+    /// Service／Root 可刪除目前的 Admin（之後再從帳號列表指定新的 Admin）；Service 不可刪除 Service、Root。
+    /// 刪除待接任 Admin 或 Admin 時，一併取消待轉移（登出後不會轉移）。
     /// </summary>
     public async Task<(bool Success, string? Error)>
         DeleteUserAsync(int userId, string operatorUsername)
     {
-        if (!_access.TryDemandAccountManagement(nameof(DeleteUserAsync), out var op))
+        if (!_access.TryDemandCreateOrDeleteAccounts(nameof(DeleteUserAsync), out var op))
             return (false, ErrorPermission);
         operatorUsername = op.Username;
 
@@ -189,15 +200,23 @@ public partial class AccountManagementService
         if (user.RoleLevel == 2)
             return (false, "ERROR_SERVICE_DELETE");
 
-        // 安全守衛：不可刪除唯一啟用且未刪除的 Admin
-        if (user.RoleLevel == 3)
+        // 安全守衛：Admin 不可刪除唯一啟用的 Admin；Service／Root 可刪除目前的 Admin
+        if (user.RoleLevel == 3 && !_access.IsMaintenanceRole)
         {
             var activeAdmins = await CountActiveAdminsAsync();
             if (activeAdmins <= 1)
                 return (false, "ERROR_LAST_ADMIN");
         }
 
-        // 執行假刪除（若為待接任 Admin，一併取消轉移）
+        // 刪除 Admin：該 Admin 先前指定的接任者不再轉移
+        if (user.RoleLevel == 3)
+        {
+            var pending = await _db.Users.Where(u => u.AdminTransferRequestedAt != null).ToListAsync();
+            foreach (var p in pending)
+                p.AdminTransferRequestedAt = null;
+        }
+
+        // 執行假刪除（若為待接任 Admin，一併取消轉移：目前 Admin 登出後不會轉移）
         user.AdminTransferRequestedAt = null;
         user.IsDeleted = 1;
         user.IsActive = 0;
@@ -472,6 +491,10 @@ public partial class AccountManagementService
         if (!IsSelectableTransferTarget(target, DateTime.UtcNow))
             return (false, ErrorTransferTarget, new());
 
+        // 從未登入過的帳號（仍為建立時的暫時密碼）不可設為 Admin（使用者 2026-12-29 定案）
+        if (!HasLoggedIn(target!))
+            return (false, ErrorNeverLoggedIn, new());
+
         var now = DateTime.UtcNow.ToString("O");
         var formerAdmins = await _db.Users
             .Where(u => u.RoleLevel == 3 && u.IsDeleted == 0 && u.Id != target!.Id)
@@ -495,6 +518,14 @@ public partial class AccountManagementService
 
         return (true, null, formerAdmins.Select(a => a.Username).ToList());
     }
+
+    /// <summary>帳號是否至少登入過一次（LastLoginAt 有值）</summary>
+    public static bool HasLoggedIn(User u) => !string.IsNullOrEmpty(u.LastLoginAt);
+
+    /// <summary>
+    /// Service 可否刪除此帳號：僅 User／Admin（RoleLevel 1、3），不含 Service、Root 與系統內建帳號
+    /// </summary>
+    public static bool CanServiceDelete(User u) => CanServiceResetPasswordOf(u);
 
     /// <summary>
     /// Service 可否設定此帳號密碼：僅限非 Service 帳號，即 User／Admin（RoleLevel 1、3），
@@ -586,9 +617,10 @@ public partial class AccountManagementService
         if (IsReservedUsername(newUsername) && !restoringService)
             return "RESERVED_USERNAME";
 
-        // 唯一性：忽略大小寫、含已刪除帳號；只改大小寫時排除自己
+        // 唯一性：忽略大小寫、只比對未刪除帳號（已刪除帳號的名稱可重新使用）；只改大小寫時排除自己
         var userId = user.Id;
-        var exists = await _db.Users.WhereUsername(newUsername).AnyAsync(u => u.Id != userId);
+        var exists = await _db.Users.Where(u => u.IsDeleted == 0)
+            .WhereUsername(newUsername).AnyAsync(u => u.Id != userId);
         return exists ? "USERNAME_EXISTS" : null;
     }
 

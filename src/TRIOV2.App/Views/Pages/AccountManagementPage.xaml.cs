@@ -71,8 +71,8 @@ public partial class AccountManagementPage : UserControl
         UserMenu.RefreshUserDisplay();
         ApplyLocalization();
 
-        // 新增帳號限 Admin、Root（一律建立 User）；Service 只能設定非 Service 帳號密碼、立即指定 Admin
-        BtnAddAccount.Visibility = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Root
+        // 新增帳號：Admin、Service、Root（一律建立 User；使用者 2026-12-29 定案）
+        BtnAddAccount.Visibility = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Service or RoleLevel.Root
             ? Visibility.Visible : Visibility.Collapsed;
 
         _ = LoadUsersAsync();
@@ -169,7 +169,10 @@ public partial class AccountManagementPage : UserControl
 
         SelectedUserName.Text = _selectedUser.DisplayName ?? _selectedUser.Username;
         SelectedUserRole.Text = $"@{_selectedUser.Username} · {GetRoleName(_selectedUser.RoleLevel, loc)}"
-            + (_selectedUser.AdminTransferRequestedAt != null ? $" · 👑 {loc["AccountMgmt.TransferPendingTag"]}" : "");
+            + (_selectedUser.AdminTransferRequestedAt != null ? $" · 👑 {loc["AccountMgmt.TransferPendingTag"]}" : "")
+            // 安裝初始 Admin：供 Service／Root 辨識（同名的新帳號不會有此標記）
+            + (_selectedUser.IsInstallationAdmin == 1 && _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root
+                ? $" · {loc["AccountMgmt.InstallationAdminTag"]}" : "");
 
         // 動態產生操作按鈕
         BuildActionButtons();
@@ -194,14 +197,17 @@ public partial class AccountManagementPage : UserControl
 
         if (isGuestAccount) return; // Guest/local_operator：僅可檢視
 
-        // Service（使用者 2026-12-28 定案）：只能重設他人密碼（不含 Root；自己用「變更密碼」）
-        // 與立即指定 Admin（停權、鎖定、非 Active 帳號不可選取；Service 不可成為 Admin）
+        // Service（使用者 2026-12-28、12-29 定案）：重設他人密碼（不含 Root；自己用「變更密碼」）、
+        // 立即指定 Admin（停權、鎖定、非 Active 帳號不可選取；從未登入過的帳號按下後提示不可指定）、
+        // 刪除 User／Admin（含目前的 Admin；不可刪除 Service、Root）
         if (currentUser?.RoleLevel == (int)RoleLevel.Service)
         {
             if (!isSelf && AccountManagementService.CanServiceResetPasswordOf(_selectedUser))
                 AddActionButton("🔑", loc["AccountMgmt.ResetPassword"], OnResetPasswordClick);
             if (AccountManagementService.IsSelectableTransferTarget(_selectedUser, DateTime.UtcNow))
                 AddActionButton("👑", loc["AccountMgmt.AssignAdmin"], OnAssignAdminByServiceClick, "#FFB74D");
+            if (!isSelf && AccountManagementService.CanServiceDelete(_selectedUser))
+                AddActionButton("🗑️", loc["AccountMgmt.Delete"], OnDeleteClick, "#EF5350");
             return;
         }
 
@@ -311,6 +317,13 @@ public partial class AccountManagementPage : UserControl
         var loc = LocalizationService.Instance;
         var target = _selectedUser;
         var targetName = target.DisplayName ?? target.Username;
+
+        // 從未登入過的帳號不可設為 Admin：確認前先提示（服務層亦會拒絕）
+        if (!AccountManagementService.HasLoggedIn(target))
+        {
+            await ShowOperationError(AccountManagementService.ErrorNeverLoggedIn);
+            return;
+        }
 
         var currentAdmins = _userList
             .Where(u => u.RoleLevel == (int)RoleLevel.Admin && u.Id != target.Id)
@@ -636,9 +649,17 @@ public partial class AccountManagementPage : UserControl
         if (_selectedUser == null) return;
         var loc = LocalizationService.Instance;
 
+        // 刪除待接任 Admin：提示轉移將取消；Service／Root 刪除目前的 Admin：提示將暫時沒有 Admin
+        var message = loc["AccountMgmt.ConfirmDelete"];
+        if (_selectedUser.AdminTransferRequestedAt != null)
+            message += "\n\n" + loc["AccountMgmt.DeletePendingAdminNote"];
+        if (_selectedUser.RoleLevel == (int)RoleLevel.Admin
+            && _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root)
+            message += "\n\n" + loc["AccountMgmt.DeleteAdminNote"];
+
         var confirmed = await DialogOverlay.ShowConfirmAsync(
             loc["AccountMgmt.Delete"],
-            loc["AccountMgmt.ConfirmDelete"],
+            message,
             loc["Common.Confirm"], loc["Common.Cancel"],
             OverlayDialogIcon.Error);
         if (!confirmed) return;
@@ -650,7 +671,9 @@ public partial class AccountManagementPage : UserControl
         {
             EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AccountDeleted,
                 "Account Deleted (Soft)",
-                $"Username={_selectedUser.Username}, By={operatorName}");
+                $"Username={_selectedUser.Username}, UserId={_selectedUser.Id}, AccountUid={_selectedUser.AccountUid}, "
+                + $"Role={_selectedUser.RoleLevel}, By={operatorName}"
+                + (_selectedUser.AdminTransferRequestedAt != null ? ", AdminTransferCancelled=true" : ""));
 
             await DialogOverlay.ShowAsync(loc["AccountMgmt.Delete"],
                 loc["AccountMgmt.SuccessDeleted"], loc["Common.OK"], OverlayDialogIcon.Success);
@@ -757,6 +780,7 @@ public partial class AccountManagementPage : UserControl
             "ERROR_LAST_ADMIN" => loc["AccountMgmt.ErrorLastAdmin"],
             AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
             AccountManagementService.ErrorTransferTarget => loc["AccountMgmt.ErrorTransferTarget"],
+            AccountManagementService.ErrorNeverLoggedIn => loc["AccountMgmt.ErrorNeverLoggedIn"],
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],
             "ERROR_SYSTEM_ACCOUNT" => loc["AccountMgmt.ErrorSystemAccount"],
             AccountManagementService.ErrorPermission => loc["AccountMgmt.ErrorPermission"],

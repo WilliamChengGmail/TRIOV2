@@ -537,7 +537,10 @@ public static class DatabaseInitializer
                     // 暫時密碼到期時間（SRS FR-PWD-003）
                     ["TempPasswordExpiresAt"] = "ALTER TABLE User ADD COLUMN TempPasswordExpiresAt TEXT",
                     // 待轉移為 Admin（SRS FR-ADM：登出後轉移）
-                    ["AdminTransferRequestedAt"] = "ALTER TABLE User ADD COLUMN AdminTransferRequestedAt TEXT"
+                    ["AdminTransferRequestedAt"] = "ALTER TABLE User ADD COLUMN AdminTransferRequestedAt TEXT",
+                    // 帳號唯一識別碼與安裝初始 Admin 旗標（使用者 2026-12-29 定案）
+                    ["AccountUid"] = "ALTER TABLE User ADD COLUMN AccountUid TEXT",
+                    ["IsInstallationAdmin"] = "ALTER TABLE User ADD COLUMN IsInstallationAdmin INTEGER NOT NULL DEFAULT 0"
                 };
 
                 foreach (var (col, sql) in requiredColumns)
@@ -548,13 +551,23 @@ public static class DatabaseInitializer
                         alterCmd.CommandText = sql;
                         await alterCmd.ExecuteNonQueryAsync();
                         log?.Info("DbInit", $"[{dbFile}] 已新增 User.{col} 欄位");
+
+                        // 既有 DB 首次加入旗標：種子 Id 1 即為安裝初始階段產生的 Admin
+                        if (col == "IsInstallationAdmin")
+                        {
+                            using var flagCmd = conn.CreateCommand();
+                            flagCmd.CommandText = "UPDATE User SET IsInstallationAdmin = 1 WHERE Id = 1";
+                            await flagCmd.ExecuteNonQueryAsync();
+                        }
                     }
                 }
             }
 
-            // 帳號名稱唯一性忽略大小寫（SRS FR-ROOT-002、FR-SVC-002）
+            // 帳號名稱唯一性忽略大小寫（SRS FR-ROOT-002、FR-SVC-002），且只限制未刪除帳號：
+            // 已刪除帳號的名稱可重新使用（使用者 2026-12-29 定案），新舊同名帳號以 Id／AccountUid 區隔。
             {
-                var duplicates = context.Users.Select(u => u.Username).AsEnumerable()
+                var duplicates = context.Users.Where(u => u.IsDeleted == 0)
+                    .Select(u => u.Username).AsEnumerable()
                     .GroupBy(n => n, TRIO2026.Core.Security.SecurityPolicy.UsernameComparer)
                     .Where(g => g.Count() > 1)
                     .Select(g => string.Join("/", g))
@@ -568,8 +581,18 @@ public static class DatabaseInitializer
                 }
                 else
                 {
-                    await context.Database.ExecuteSqlRawAsync(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS IX_User_Username_NoCase ON User (Username COLLATE NOCASE)");
+                    // 舊版：EF 建立的 IX_User_Username（區分大小寫、含已刪除）＋ IX_User_Username_NoCase（含已刪除）。
+                    // 新版：沿用 EF 的索引名稱，重建為忽略大小寫、WHERE IsDeleted = 0 的部分唯一索引。
+                    var indexSql = await ScalarStringAsync(context,
+                        "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'IX_User_Username'");
+                    if (indexSql == null || !indexSql.Contains("IsDeleted", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await context.Database.ExecuteSqlRawAsync("DROP INDEX IF EXISTS IX_User_Username");
+                        await context.Database.ExecuteSqlRawAsync(
+                            "CREATE UNIQUE INDEX IX_User_Username ON User (Username COLLATE NOCASE) WHERE IsDeleted = 0");
+                        log?.Info("DbInit", $"[{dbFile}] 已重建 IX_User_Username（忽略大小寫、僅限未刪除帳號）");
+                    }
+                    await context.Database.ExecuteSqlRawAsync("DROP INDEX IF EXISTS IX_User_Username_NoCase");
                 }
             }
 
@@ -607,6 +630,20 @@ public static class DatabaseInitializer
                 }
             }
 
+            // 帳號唯一識別碼：補上尚未有 AccountUid 的帳號（含種子帳號與既有帳號）
+            {
+                var missing = await context.Users.Where(u => u.AccountUid == null || u.AccountUid == "").ToListAsync();
+                foreach (var u in missing)
+                    u.AccountUid = Guid.NewGuid().ToString();
+                if (missing.Count > 0)
+                {
+                    await context.SaveChangesAsync();
+                    log?.Info("DbInit", $"[{dbFile}] 已補入 {missing.Count} 筆帳號識別碼（AccountUid）");
+                }
+                await context.Database.ExecuteSqlRawAsync(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS IX_User_AccountUid ON User (AccountUid) WHERE AccountUid IS NOT NULL");
+            }
+
             await SetPragmasAsync(context);
         }
         catch (Exception ex)
@@ -614,5 +651,15 @@ public static class DatabaseInitializer
             log?.Error("DbInit", $"[{dbFile}] 初始化失敗", ex);
             throw;
         }
+    }
+
+    private static async Task<string?> ScalarStringAsync(DbContext context, string sql)
+    {
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        var result = await cmd.ExecuteScalarAsync();
+        return result as string;
     }
 }
