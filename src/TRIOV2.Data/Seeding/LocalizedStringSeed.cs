@@ -1763,6 +1763,175 @@ public static class LocalizedStringSeed
             "自检有项目未通过，无法完成出厂。",
             "不合格の項目があるため、出荷を完了できません。"));
 
+        // ══════════════════════════════════════════
+        // MaintLog 模組 — 系統事件紀錄／Root 歷程／系統設定（Root 第二階段 2B）
+        // ══════════════════════════════════════════
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardEventLog",
+            "System Event Log",
+            "系統事件紀錄",
+            "系统事件记录",
+            "システムイベントログ"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardEventLogSub",
+            "Search system logs by period and account (including archives)",
+            "依期間、帳號查詢系統 Log（含封存）",
+            "依期间、账号查询系统 Log（含封存）",
+            "期間・アカウントでシステムログを検索（アーカイブ含む）"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardRootHistory",
+            "Root History",
+            "Root 歷程",
+            "Root 历程",
+            "Root 履歴"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardRootHistorySub",
+            "Root sign-ins, sign-outs and maintenance operations",
+            "Root 帳號的登入、登出與維護操作",
+            "Root 账号的登录、登出与维护操作",
+            "Root のログイン・ログアウト・保守操作"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardSettings",
+            "System Settings",
+            "系統設定",
+            "系统设置",
+            "システム設定"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "CardSettingsSub",
+            "View system settings (read-only)",
+            "檢視系統設定值（唯讀）",
+            "查看系统设置值（只读）",
+            "システム設定値を表示（読み取り専用）"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Today",
+            "Today",
+            "今天",
+            "今天",
+            "今日"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Last7Days",
+            "Last 7 days",
+            "最近 7 天",
+            "最近 7 天",
+            "過去 7 日"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Last30Days",
+            "Last 30 days",
+            "最近 30 天",
+            "最近 30 天",
+            "過去 30 日"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "AllTime",
+            "All",
+            "全部",
+            "全部",
+            "すべて"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "From",
+            "From",
+            "起",
+            "起",
+            "開始"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "To",
+            "To",
+            "迄",
+            "止",
+            "終了"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Account",
+            "Account",
+            "帳號",
+            "账号",
+            "アカウント"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "AllAccounts",
+            "All accounts",
+            "全部帳號",
+            "全部账号",
+            "すべてのアカウント"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Level",
+            "Level",
+            "等級",
+            "等级",
+            "レベル"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "AllLevels",
+            "All levels",
+            "全部等級",
+            "全部等级",
+            "すべてのレベル"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Category",
+            "Category",
+            "分類",
+            "分类",
+            "分類"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "AllCategories",
+            "All categories",
+            "全部分類",
+            "全部分类",
+            "すべての分類"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Keyword",
+            "Keyword",
+            "關鍵字",
+            "关键字",
+            "キーワード"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Search",
+            "Search",
+            "查詢",
+            "查询",
+            "検索"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Searching",
+            "Searching...",
+            "查詢中…",
+            "查询中…",
+            "検索中…"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColTime",
+            "Time",
+            "時間",
+            "时间",
+            "日時"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColCode",
+            "Code",
+            "代碼",
+            "代码",
+            "コード"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColMessage",
+            "Message",
+            "訊息",
+            "信息",
+            "メッセージ"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ResultSummary",
+            "{0} record(s) found (searched the active log and {1} archive file(s)). Tap a record to see details.",
+            "共 {0} 筆（已搜尋目前的 Log 與 {1} 個封存檔）。點選一筆可查看詳細內容。",
+            "共 {0} 笔（已搜索目前的 Log 与 {1} 个封存文件）。点选一笔可查看详细内容。",
+            "{0} 件（現在のログと {1} 件のアーカイブを検索）。行をタップすると詳細を表示します。"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ResultTruncated",
+            "More than {0} records match. Only the newest {0} are shown; narrow the period or add filters.",
+            "符合的紀錄超過 {0} 筆，只顯示最新的 {0} 筆，請縮小期間或增加篩選條件。",
+            "符合的记录超过 {0} 笔，只显示最新的 {0} 笔，请缩小期间或增加筛选条件。",
+            "該当するログが {0} 件を超えています。最新の {0} 件のみ表示します。期間を絞るか条件を追加してください。"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "Unreadable",
+            "Could not read: {0}",
+            "無法讀取：{0}",
+            "无法读取：{0}",
+            "読み取れませんでした：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "NoResult",
+            "No records match the filters.",
+            "沒有符合條件的紀錄。",
+            "没有符合条件的记录。",
+            "条件に一致するログはありません。"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "DeletedTag",
+            " (deleted)",
+            "（已刪除）",
+            "（已删除）",
+            "（削除済み）"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColKey",
+            "Key",
+            "設定鍵",
+            "设置键",
+            "キー"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColValue",
+            "Value",
+            "設定值",
+            "设置值",
+            "値"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "ColDescription",
+            "Description",
+            "說明",
+            "说明",
+            "説明"));
+        seeds.AddRange(CreateGroup(ref id, "MaintLog", "SettingsNote",
+            "{0} setting(s). This screen is read-only; settings cannot be changed here. 🔒 marks values written automatically by the system.",
+            "共 {0} 項設定。此畫面僅供檢視，無法修改設定；🔒 表示由系統自動寫入的值。",
+            "共 {0} 项设置。此画面仅供查看，无法修改设置；🔒 表示由系统自动写入的值。",
+            "設定 {0} 件。この画面は表示専用で、設定は変更できません。🔒 はシステムが自動で書き込む値です。"));
+
         return seeds;
     }
 

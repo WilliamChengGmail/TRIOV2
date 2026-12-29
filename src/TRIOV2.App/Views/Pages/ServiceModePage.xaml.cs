@@ -13,7 +13,9 @@ namespace TRIO2026.App.Views.Pages;
 /// 並顯示 Root 功能（第二階段 2A，使用者 2026-12-29 定案）：
 ///   - 產生 Service 初始密碼（只顯示一次，同時顯示機台 UUID）
 ///   - 出廠前系統自檢 → 全部通過才可「完成出廠」
-/// 權限一律由 RootMaintenanceService 在服務層再檢查（僅 Root）。
+///   - Root 歷程（第二階段 2B）
+/// Service／Root 共用（第二階段 2B）：系統事件紀錄（含封存）、系統設定唯讀檢視。
+/// 權限一律在服務層再檢查（RootMaintenanceService 僅 Root；MaintenanceLogService 依功能檢查）。
 ///
 /// 導航來源：
 ///   - 免登入模式：UserMenu 的 Service Mode 按鈕 → LoginOverlay 驗證成功
@@ -26,16 +28,21 @@ public partial class ServiceModePage : UserControl
     private readonly SessionService _sessionService;
     private readonly OverlayDialog _dialog;
     private readonly RootMaintenanceService _rootService;
+    private readonly MaintenanceLogService _logService;
 
     public ServiceModePage(SessionService sessionService,
         OverlayDialog dialogOverlay, LoginOverlay loginOverlay,
         AuthService authService, TokenService tokenService,
-        SystemSettingService systemSettings, RootMaintenanceService rootService)
+        SystemSettingService systemSettings, RootMaintenanceService rootService,
+        MaintenanceLogService logService)
     {
         InitializeComponent();
         _sessionService = sessionService;
         _dialog = dialogOverlay;
         _rootService = rootService;
+        _logService = logService;
+        LogViewer.BackRequested += (_, _) => ShowHome();
+        SettingsViewer.BackRequested += (_, _) => ShowHome();
         UserMenu.IsMaintenanceHome = true; // 此頁即 Service／Root 的主畫面，不顯示 HOME
         ApplyRole();
 
@@ -66,14 +73,48 @@ public partial class ServiceModePage : UserControl
             Source = LocalizationService.Instance
         });
 
-        PlaceholderText.Visibility = isRoot ? Visibility.Collapsed : Visibility.Visible;
+        // Service 也有功能卡片（系統事件紀錄、系統設定），不再顯示「開發中」
+        PlaceholderText.Visibility = Visibility.Collapsed;
         RootPanel.Visibility = isRoot ? Visibility.Visible : Visibility.Collapsed;
+        var rootOnly = isRoot ? Visibility.Visible : Visibility.Collapsed;
+        CardGeneratePassword.Visibility = rootOnly;
+        CardSelfCheck.Visibility = rootOnly;
+        CardRootHistory.Visibility = rootOnly;
 
         // 換人登入時回到主畫面
-        SelfCheckPanel.Visibility = Visibility.Collapsed;
-        HomePanel.Visibility = Visibility.Visible;
+        ShowHome();
+    }
 
-        if (isRoot) RefreshMachineInfo();
+    /// <summary>回到主畫面（關閉自檢、事件紀錄、系統設定）</summary>
+    private void ShowHome()
+    {
+        SelfCheckPanel.Visibility = Visibility.Collapsed;
+        LogViewer.Visibility = Visibility.Collapsed;
+        SettingsViewer.Visibility = Visibility.Collapsed;
+        HomePanel.Visibility = Visibility.Visible;
+        if (IsRoot) RefreshMachineInfo();
+    }
+
+    // ═══════════════════════════════════════
+    // 系統事件紀錄／Root 歷程／系統設定（第二階段 2B）
+    // ═══════════════════════════════════════
+
+    private async void OnEventLogClick(object sender, RoutedEventArgs e) => await OpenLogViewerAsync(rootHistory: false);
+
+    private async void OnRootHistoryClick(object sender, RoutedEventArgs e) => await OpenLogViewerAsync(rootHistory: true);
+
+    private async Task OpenLogViewerAsync(bool rootHistory)
+    {
+        HomePanel.Visibility = Visibility.Collapsed;
+        LogViewer.Visibility = Visibility.Visible;
+        await LogViewer.OpenAsync(_logService, rootHistory);
+    }
+
+    private async void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        HomePanel.Visibility = Visibility.Collapsed;
+        SettingsViewer.Visibility = Visibility.Visible;
+        await SettingsViewer.OpenAsync(_logService);
     }
 
     private void RefreshMachineInfo()
@@ -125,12 +166,7 @@ public partial class ServiceModePage : UserControl
 
     private async void OnRecheckClick(object sender, RoutedEventArgs e) => await RunSelfCheckAsync();
 
-    private void OnSelfCheckBackClick(object sender, RoutedEventArgs e)
-    {
-        SelfCheckPanel.Visibility = Visibility.Collapsed;
-        HomePanel.Visibility = Visibility.Visible;
-        RefreshMachineInfo();
-    }
+    private void OnSelfCheckBackClick(object sender, RoutedEventArgs e) => ShowHome();
 
     private async Task RunSelfCheckAsync()
     {

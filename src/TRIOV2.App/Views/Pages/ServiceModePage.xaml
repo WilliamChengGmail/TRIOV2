@@ -81,39 +81,77 @@
                        FontSize="18" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="1000"
                        Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
 
-            <!-- Root 專用：機台資訊與功能（第二階段 2A） -->
+            <!-- Root 專用：機台資訊（第二階段 2A） -->
             <StackPanel x:Name="RootPanel" Visibility="Collapsed" HorizontalAlignment="Center">
                 <TextBlock x:Name="MachineUuidText" FontSize="16" HorizontalAlignment="Center" Margin="0,4,0,0"
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="FactoryStatusText" FontSize="16" HorizontalAlignment="Center" Margin="0,4,0,16"
+                <TextBlock x:Name="FactoryStatusText" FontSize="16" HorizontalAlignment="Center" Margin="0,4,0,8"
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Style="{StaticResource MaintCardButton}" Click="OnGenerateServicePasswordClick">
-                        <StackPanel>
-                            <TextBlock Text="🔑" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="{Binding [RootMaint.GenerateServicePassword], Source={x:Static svc:LocalizationService.Instance}}"
-                                       FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding [RootMaint.GenerateServicePasswordSub], Source={x:Static svc:LocalizationService.Instance}}"
-                                       FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource MaintCardButton}" Click="OnFactorySelfCheckClick">
-                        <StackPanel>
-                            <TextBlock Text="🏭" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="{Binding [RootMaint.FactorySelfCheck], Source={x:Static svc:LocalizationService.Instance}}"
-                                       FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding [RootMaint.FactorySelfCheckSub], Source={x:Static svc:LocalizationService.Instance}}"
-                                       FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
             </StackPanel>
+
+            <!-- 功能卡片：🔑🏭🕵️ 僅 Root；📋⚙️ Service／Root（第二階段 2A、2B） -->
+            <WrapPanel x:Name="CardsPanel" HorizontalAlignment="Center" MaxWidth="1100" Margin="0,8,0,0">
+                <Button x:Name="CardGeneratePassword" Style="{StaticResource MaintCardButton}" Click="OnGenerateServicePasswordClick">
+                    <StackPanel>
+                        <TextBlock Text="🔑" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [RootMaint.GenerateServicePassword], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [RootMaint.GenerateServicePasswordSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CardSelfCheck" Style="{StaticResource MaintCardButton}" Click="OnFactorySelfCheckClick">
+                    <StackPanel>
+                        <TextBlock Text="🏭" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [RootMaint.FactorySelfCheck], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [RootMaint.FactorySelfCheckSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CardEventLog" Style="{StaticResource MaintCardButton}" Click="OnEventLogClick">
+                    <StackPanel>
+                        <TextBlock Text="📋" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [MaintLog.CardEventLog], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [MaintLog.CardEventLogSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CardRootHistory" Style="{StaticResource MaintCardButton}" Click="OnRootHistoryClick">
+                    <StackPanel>
+                        <TextBlock Text="🕵️" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [MaintLog.CardRootHistory], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [MaintLog.CardRootHistorySub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CardSettings" Style="{StaticResource MaintCardButton}" Click="OnSettingsClick">
+                    <StackPanel>
+                        <TextBlock Text="⚙️" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [MaintLog.CardSettings], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [MaintLog.CardSettingsSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
         </StackPanel>
 
         <!-- 出廠前系統自檢結果（Root） -->
@@ -156,6 +194,10 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+
+        <!-- 系統事件紀錄／Root 歷程、系統設定（第二階段 2B） -->
+        <controls:MaintenanceLogViewer x:Name="LogViewer" Visibility="Collapsed"/>
+        <controls:SystemSettingsViewer x:Name="SettingsViewer" Visibility="Collapsed"/>
 
         <!-- 共用使用者選單（覆蓋在最上層） -->
         <controls:UserMenuControl x:Name="UserMenu"/>

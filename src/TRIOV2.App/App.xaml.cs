@@ -213,6 +213,7 @@ public partial class App : Application
             services.AddTransient<PasswordPolicyService>();
             services.AddTransient<AccountManagementService>();
             services.AddTransient<RootMaintenanceService>();
+            services.AddTransient<MaintenanceLogService>();
 
             // UV 相關服務
             services.AddSingleton<UvConfigService>();

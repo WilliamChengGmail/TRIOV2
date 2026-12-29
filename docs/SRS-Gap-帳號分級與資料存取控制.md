@@ -432,3 +432,32 @@
 
 **未處理（2B）**
 - Log 檢視頁（Service／Root，含每月封存）、Root 歷程查詢、系統設定的唯讀檢視。
+
+## 進度更新（2026-12-29）：Root 第二階段 2B（FR-ROOT-005、FR-ROOT-006）
+- 新增 `MaintenanceLogService`：
+  - 系統事件紀錄查詢（Service／Root）：
+    - 篩選條件：期間（今天／最近 7 天／最近 30 天／全部，或自選起迄日，結束日含當天）、帳號、等級、分類、關鍵字。
+    - 帳號清單含已刪除帳號，方便追查。
+    - 同時搜尋 active 的 `system_event.db` 與封存檔 `system_event_{期間}.db`（`Database/`、`Database_Backup/` 兩處）。封存檔唯讀開啟，讀不到的檔案略過並在畫面上列出。
+    - active 與封存重複的事件只顯示一次。
+    - 每次最多 500 筆（新到舊），超過時提示縮小範圍。
+    - 關鍵字以參數查詢，`%`、`_` 視為一般字元。
+  - Root 歷程（僅 Root）：Root 執行的事件（登入、登出、維護操作），以及以 Root 帳號名稱嘗試登入的紀錄。
+  - Service 看不到 Root 歷程，帳號清單也不列 Root。Root 稽核紀錄只給 Root 看。
+  - 系統設定唯讀檢視（Service／Root）：列出 `SystemSetting` 全部設定，不提供修改；鍵名含 password、secret、token、hash、credential 的值遮蔽為 `******`（目前沒有這類設定，屬防禦性處理）。
+  - Admin、一般 User 呼叫時一律拒絕並記錄 WRN-9015。
+- 畫面：
+  - Service／Root 主畫面改為功能卡片。Service：📋 系統事件紀錄、⚙️ 系統設定；Root 另有 🔑 產生 Service 初始密碼、🏭 出廠自檢、🕵️ Root 歷程。Service 主畫面不再顯示「此頁面功能開發中」。
+  - 事件紀錄畫面：上方篩選列（觸控尺寸），中間清單，點選一筆在下方顯示完整內容（Detail、例外、StackTrace、來源檔）。關鍵字以觸控鍵盤輸入。
+  - 新增 `MaintLog.*` 33 個字串（4 語系）。
+- 驗證：DB 副本測試 199 項全數通過，新增 28 項：
+  - 權限：Admin 不可查詢事件紀錄、Root 歷程、系統設定；Service 不可查 Root 歷程。
+  - Service 看不到 Root 的事件與以 root 名稱登入失敗的紀錄，但看得到其他名稱（如 rootx）的登入失敗。
+  - 封存檔：Database/ 與 Database_Backup/ 都會搜尋，損壞的封存檔略過並回報，重複事件只出現一次。
+  - 期間、帳號、等級、分類、關鍵字篩選；SQL 注入字串不影響查詢；超過 500 筆時截斷並標示。
+  - 系統設定可完整檢視、密碼類值遮蔽。
+- 測試中發現並修正：排除 Root 的條件在 UserId／Detail 為 NULL 時，SQL 的 `NOT NULL` 會把一般事件一起排除，改以 `COALESCE` 處理。
+
+**開發機現況**
+- `Database_Backup/` 的 `system_event_202605.db`、`system_event_202606.db` 沒有 SystemEvent 表，`202607`、`202608` 是空的；active 的 `system_event.db` 仍保有 2026-05 起的全部事件。事件紀錄畫面會把前兩個列為「無法讀取」。封存機制本身沒有在這次修改。
+- 開發機的 `main.db`、`system_config.db` 已在實測時完成出廠（一般 User 已假刪除），DB 副本測試改用 git 版本的這兩個檔。

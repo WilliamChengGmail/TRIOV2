@@ -1,0 +1,291 @@
+<UserControl x:Class="TRIO2026.App.Controls.MaintenanceLogViewer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:TRIO2026.App.Controls"
+             xmlns:svc="clr-namespace:TRIO2026.App.Services">
+
+    <UserControl.Resources>
+        <!-- 工具列按鈕（返回、查詢、期間快選） -->
+        <Style x:Key="LogToolButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="MinWidth" Value="110" />
+            <Setter Property="Height" Value="56" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundAltBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="16,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 觸控放大 DatePicker（與 DataListPage 相同外觀） -->
+        <Style x:Key="LogDatePicker" TargetType="DatePicker">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="Width" Value="210" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Foreground" Value="#1A2040" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBlueBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DatePicker">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="56" />
+                                </Grid.ColumnDefinitions>
+                                <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="0" Foreground="#1A2040"
+                                                   Background="Transparent" FontSize="{TemplateBinding FontSize}"
+                                                   VerticalContentAlignment="Center" Padding="10,0" BorderThickness="0" />
+                                <Button x:Name="PART_Button" Grid.Column="1" Background="Transparent" BorderThickness="0"
+                                        Cursor="Hand" Focusable="False">
+                                    <TextBlock Text="&#x1F4C5;" FontSize="28" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Button>
+                                <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" StaysOpen="False" />
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DatePickerTextBox">
+            <Setter Property="Foreground" Value="#1A2040" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="LogCombo" TargetType="ComboBox">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+
+        <Style x:Key="FilterLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="HeaderCell" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Margin" Value="8,0" />
+        </Style>
+        <Style x:Key="RowCell" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource AppBackgroundBrush}">
+        <Grid Margin="24,16,24,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="76"/>   <!-- 標題列（右側留給使用者選單） -->
+                <RowDefinition Height="Auto"/> <!-- 期間 -->
+                <RowDefinition Height="Auto"/> <!-- 其他篩選 -->
+                <RowDefinition Height="Auto"/> <!-- 結果摘要 -->
+                <RowDefinition Height="*"/>    <!-- 清單 -->
+                <RowDefinition Height="Auto"/> <!-- 明細 -->
+            </Grid.RowDefinitions>
+
+            <!-- 標題列 -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,200,0">
+                <Button x:Name="BtnBack" Style="{StaticResource LogToolButton}" Click="OnBackClick"
+                        Content="{Binding [Common.Back], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock x:Name="TitleText" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </StackPanel>
+
+            <!-- 期間 -->
+            <WrapPanel Grid.Row="1" Margin="0,8,0,0">
+                <Button Style="{StaticResource LogToolButton}" Click="OnTodayClick"
+                        Content="{Binding [MaintLog.Today], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Style="{StaticResource LogToolButton}" Click="OnLast7DaysClick"
+                        Content="{Binding [MaintLog.Last7Days], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Style="{StaticResource LogToolButton}" Click="OnLast30DaysClick"
+                        Content="{Binding [MaintLog.Last30Days], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <Button Style="{StaticResource LogToolButton}" Click="OnAllTimeClick" Margin="0,0,24,0"
+                        Content="{Binding [MaintLog.AllTime], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MaintLog.From], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <DatePicker x:Name="DpFrom" Style="{StaticResource LogDatePicker}" Margin="0,0,16,0"/>
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MaintLog.To], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <DatePicker x:Name="DpTo" Style="{StaticResource LogDatePicker}"/>
+            </WrapPanel>
+
+            <!-- 帳號、等級、分類、關鍵字 -->
+            <WrapPanel Grid.Row="2" Margin="0,10,0,0">
+                <StackPanel x:Name="AccountFilter" Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource FilterLabel}"
+                               Text="{Binding [MaintLog.Account], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    <ComboBox x:Name="CmbAccount" Style="{StaticResource LogCombo}" Width="300" DisplayMemberPath="Label"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MaintLog.Level], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <ComboBox x:Name="CmbLevel" Style="{StaticResource LogCombo}" Width="170" DisplayMemberPath="Label"/>
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MaintLog.Category], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <ComboBox x:Name="CmbCategory" Style="{StaticResource LogCombo}" Width="200" DisplayMemberPath="Label"/>
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MaintLog.Keyword], Source={x:Static svc:LocalizationService.Instance}}"/>
+                <TextBox x:Name="TxtKeyword" Width="260" Height="56" FontSize="20" Margin="0,0,10,0"
+                         VerticalContentAlignment="Center" Padding="10,0" IsReadOnly="True" Cursor="Hand"
+                         PreviewMouseLeftButtonUp="OnKeywordClick" PreviewTouchUp="OnKeywordTouch"/>
+                <Button x:Name="BtnSearch" Style="{StaticResource LogToolButton}" Click="OnSearchClick"
+                        Background="{DynamicResource PrimaryBlueBrush}" Foreground="White"
+                        Content="{Binding [MaintLog.Search], Source={x:Static svc:LocalizationService.Instance}}"/>
+            </WrapPanel>
+
+            <!-- 結果摘要 -->
+            <StackPanel Grid.Row="3" Margin="0,12,0,6">
+                <TextBlock x:Name="SummaryText" FontSize="18" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="WarningText" FontSize="18" TextWrapping="Wrap" Visibility="Collapsed"
+                           Foreground="{DynamicResource WarningYellowBrush}"/>
+            </StackPanel>
+
+            <!-- 清單 -->
+            <Border Grid.Row="4" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Padding="0,8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="36"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="8,0,24,0" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="250"/>
+                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.ColTime], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.Level], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Grid.Column="2" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.ColCode], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Grid.Column="3" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.Category], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Grid.Column="4" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.Account], Source={x:Static svc:LocalizationService.Instance}}"/>
+                        <TextBlock Grid.Column="5" Style="{StaticResource HeaderCell}"
+                                   Text="{Binding [MaintLog.ColMessage], Source={x:Static svc:LocalizationService.Instance}}"/>
+                    </Grid>
+                    <ListBox x:Name="LogList" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.PanningMode="VerticalOnly"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             SelectionChanged="OnLogSelectionChanged">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="RowBd" Background="Transparent" Padding="8,0" MinHeight="48"
+                                                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                                <ContentPresenter VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource ControlHoverBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="250"/>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Style="{StaticResource RowCell}" Text="{Binding Time}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Level}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource RowCell}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningYellowBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Fatal">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ErrorRedBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="2" Style="{StaticResource RowCell}" Text="{Binding Code}"/>
+                                    <TextBlock Grid.Column="3" Style="{StaticResource RowCell}" Text="{Binding Category}"/>
+                                    <TextBlock Grid.Column="4" Style="{StaticResource RowCell}" Text="{Binding User}"/>
+                                    <TextBlock Grid.Column="5" Style="{StaticResource RowCell}" Text="{Binding Message}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- 明細（點選一筆後顯示） -->
+            <Border Grid.Row="5" x:Name="DetailPanel" Visibility="Collapsed" Margin="0,12,0,0"
+                    Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12" Padding="16,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                        <TextBox x:Name="DetailText" FontSize="16" FontFamily="Consolas" TextWrapping="Wrap"
+                                 IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </ScrollViewer>
+                    <Button Grid.Column="1" Style="{StaticResource LogToolButton}" VerticalAlignment="Top" Margin="12,0,0,0"
+                            Click="OnCloseDetailClick"
+                            Content="{Binding [Common.Close], Source={x:Static svc:LocalizationService.Instance}}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 關鍵字輸入用觸控鍵盤 -->
+        <controls:TouchKeyboardOverlay x:Name="TouchKeyboard" />
+    </Grid>
+</UserControl>
