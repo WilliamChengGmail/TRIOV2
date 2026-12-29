@@ -418,7 +418,8 @@ public partial class AppShell : Window
     private ServiceModePage CreateServiceModePage()
     {
         return new ServiceModePage(_sessionService, DialogOverlay, LoginOverlayHost,
-            _authService, _tokenService, _systemSettings);
+            _authService, _tokenService, _systemSettings,
+            _serviceProvider.GetRequiredService<RootMaintenanceService>());
     }
 
     private AccountManagementPage CreateAccountMgmtPage()

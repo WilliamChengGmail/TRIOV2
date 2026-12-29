@@ -663,7 +663,7 @@ public partial class AccountManagementService
     /// </summary>
     /// <param name="length">密碼長度</param>
     /// <param name="numericOnly">true=僅數字（動態鍵盤模式），false=英數混合</param>
-    private static string GenerateRandomPassword(int length)
+    internal static string GenerateRandomPassword(int length)
     {
         var rng = RandomNumberGenerator.Create();
         var bytes = new byte[length];

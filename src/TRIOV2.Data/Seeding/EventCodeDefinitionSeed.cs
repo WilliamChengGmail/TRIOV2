@@ -389,6 +389,30 @@ public static class EventCodeDefinitionSeed
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
+            new()
+            {
+                Id = 114, Code = "INF-8015", Category = "Maintenance", Severity = "Info",
+                Title = "Service Initial Password Generated",
+                Description = "Root 產生 Service 出廠初始密碼（只顯示一次，DB 只存雜湊；首次登入須變更）",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 115, Code = "INF-8016", Category = "Maintenance", Severity = "Info",
+                Title = "Factory Self-Check Run",
+                Description = "Root 執行出廠前系統自檢（記錄通過數與未通過項目）",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 116, Code = "INF-8017", Category = "Maintenance", Severity = "Info",
+                Title = "Factory Completed",
+                Description = "Root 完成出廠：一般 User 帳號假刪除（資料保留），記錄出廠時間與機台 UUID",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
 
             // ══════════════════════════════════
             // 9xxx — Guest / Access Control

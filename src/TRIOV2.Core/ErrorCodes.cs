@@ -76,6 +76,9 @@ public static class ErrorCodes
     public const string NoActiveAdmin = "WRN-8012";            // 開機檢查：沒有啟用中的 Admin 帳號
     public const string AdminAssignedByService = "INF-8013";   // Service／Root 立即指定 Admin（原 Admin 改為 User）
     public const string UsernameChanged = "INF-8014";          // Root 變更帳號名稱（username）
+    public const string ServiceInitialPasswordGenerated = "INF-8015"; // Root 產生 Service 出廠初始密碼
+    public const string FactorySelfCheckRun = "INF-8016";      // Root 執行出廠前系統自檢
+    public const string FactoryCompleted = "INF-8017";         // Root 完成出廠（一般 User 假刪除）
 
     // ── 9xxx Guest / Access Control ──
     public const string GuestLoginSuccess = "INF-9001";

@@ -381,3 +381,54 @@
 
 **未處理**
 - Data 列表的操作者篩選以帳號名稱顯示，同名的新舊帳號在 Admin 的畫面上可能無法區分。
+
+## 進度更新（2026-12-29）：Root 第二階段 2A（FR-ROOT-006、FR-PWD-001）
+
+**範圍（使用者 2026-12-29 確認）**
+- Root 是最後的保護手段，不看實驗 Data；第二階段取消「Root 檢視 Admin 的 Data」。
+- Service 初始密碼不由 UUID 推算，改為亂數產生、只顯示一次。
+- 出廠自檢這一批不含硬體連線。
+
+**實作**
+- `RootMaintenanceService`：服務層一律 `TryDemandRoot`，已註冊 DI。
+  - `GenerateServiceInitialPasswordAsync`：
+    - 唯一的 Service 帳號產生 12 碼亂數密碼，DB 只存 BCrypt 雜湊。
+    - `ForcePasswordChange = 1`；不設 5 分鐘期限，因為出廠到安裝之間會經過一段時間。
+    - 解除鎖定並記錄 `factory_service_password_generated_at`。
+    - 事件 INF-8015。
+  - `RunFactorySelfCheckAsync`，唯讀，7 項：
+    - Service 只有一組且已啟用。
+    - 已產生 Service 初始密碼且尚未被變更。
+    - Root 存在且已啟用。
+    - 有一組啟用中的 Admin。回廠維修時原始 admin 可能已被刪除，所以不限定是安裝初始 Admin。
+    - 已產生機台 UUID。
+    - `seed_credentials.json` 已移除。
+    - main／system_config／system_event／data 四個 DB 的 `PRAGMA quick_check` 結果都是 ok。
+    - 事件 INF-8016。
+  - `CompleteFactoryAsync`：
+    - 重新自檢，全部通過才執行。
+    - 未刪除的一般 User 改為假刪除。guest、local_operator、安裝初始 Admin 不刪；Admin、Service、Root 不受影響。
+    - 清除待轉移。
+    - 記錄 `factory_completed_at`、`factory_completed_by`、`factory_completed_uuid`。
+    - 事件 INF-8017。
+    - 可重複執行，例如回廠維修後再出廠。
+  - `GetUsersToClearAsync`：預覽會刪除的帳號。
+- `ServiceModePage`：
+  - Root 登入時顯示機台 UUID、上次完成出廠時間，以及兩張功能卡片：「產生 Service 初始密碼」「出廠自檢」。
+  - 自檢面板逐項顯示 ✅／❌ 與補充資訊，有「返回」「重新檢查」「完成出廠」三個按鈕。「完成出廠」要全部通過才能按，按下後再顯示確認視窗，內容含會刪除的帳號數。
+  - Service 登入時畫面不變。
+- 新增事件代碼 INF-8015～8017（Id 114～116，Category Maintenance）與 27 個 `RootMaint.*` 字串（4 語系）。
+- 驗證：DB 副本測試 171 項全數通過，新增 20 項：
+  - Service、Admin 不可使用 Root 維護功能。
+  - 未產生初始密碼時自檢不通過，此時不可完成出廠。
+  - 初始密碼為 12 碼、只存雜湊、須變更、無期限，Service 可用它登入。
+  - Service 已變更密碼時，或種子密碼檔存在時，自檢不通過。
+  - 損壞的 DB 檔被判定不通過。
+  - 完成出廠後只刪一般 User，guest、local_operator、Admin、Service、Root 保留，出廠記錄寫入。
+  - 可重複完成出廠。
+
+**發現的問題**
+- 開發機的 `Database/system_event.db` 已損壞：SQLite 回報 database disk image is malformed。最後修改時間 2026-12-28 16:02，早於這次的改動，所以自檢的資料庫完整性項目不會通過。git 中的版本（`d5672ff`）完好，但沒有之後的 Log；修復方式待使用者決定。
+
+**未處理（2B）**
+- Log 檢視頁（Service／Root，含每月封存）、Root 歷程查詢、系統設定的唯讀檢視。

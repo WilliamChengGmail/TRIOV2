@@ -1626,6 +1626,143 @@ public static class LocalizedStringSeed
         seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "InstallationAdminTag",
             "Installation Admin", "安裝初始 Admin", "安装初始 Admin", "初期設定の管理者"));
 
+        // Root 維護功能（第二階段 2A，使用者 2026-12-29 定案）
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GenerateServicePassword",
+            "Generate Service Password",
+            "產生 Service 初始密碼",
+            "生成 Service 初始密码",
+            "Service 初期パスワード生成"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GenerateServicePasswordSub",
+            "Shown only once",
+            "密碼只顯示一次",
+            "密码只显示一次",
+            "パスワードは一度だけ表示されます"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "FactorySelfCheck",
+            "Factory Self-Check",
+            "出廠自檢",
+            "出厂自检",
+            "出荷前セルフチェック"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "FactorySelfCheckSub",
+            "Check, then complete factory setup",
+            "檢查通過後完成出廠",
+            "检查通过后完成出厂",
+            "チェック後に出荷を完了"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "MachineUuid",
+            "Machine UUID: {0}",
+            "機台 UUID：{0}",
+            "机台 UUID：{0}",
+            "装置 UUID：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "FactoryCompletedAt",
+            "Last factory completion: {0}",
+            "上次完成出廠：{0}",
+            "上次完成出厂：{0}",
+            "前回の出荷完了：{0}"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "FactoryNever",
+            "Factory setup not completed yet",
+            "尚未完成出廠",
+            "尚未完成出厂",
+            "出荷はまだ完了していません"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GenerateConfirm",
+            "A new initial password will be generated for the Service account and the current password will stop working immediately. The password is shown only once, so be ready to record it. Generate now?",
+            "將為 Service 帳號產生新的初始密碼，目前的密碼立即失效。密碼只會顯示一次，請先準備好記錄。確定要產生嗎？",
+            "将为 Service 账号生成新的初始密码，目前的密码立即失效。密码只会显示一次，请先准备好记录。确定要生成吗？",
+            "Service アカウントの新しい初期パスワードを生成します。現在のパスワードはすぐに無効になります。パスワードは一度だけ表示されるため、記録の準備をしてください。生成しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GeneratedTitle",
+            "Service Initial Password",
+            "Service 初始密碼",
+            "Service 初始密码",
+            "Service 初期パスワード"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GeneratedMessage",
+            "Account: {0}\nMachine UUID: {1}\n\n🔐  {2}\n\nThis password is shown only this once and cannot be viewed again after closing. Service must change it at first sign-in.",
+            "帳號：{0}\n機台 UUID：{1}\n\n🔐  {2}\n\n此密碼只顯示這一次，關閉後無法再查看。Service 首次登入時須變更密碼。",
+            "账号：{0}\n机台 UUID：{1}\n\n🔐  {2}\n\n此密码只显示这一次，关闭后无法再查看。Service 首次登录时须变更密码。",
+            "アカウント：{0}\n装置 UUID：{1}\n\n🔐  {2}\n\nこのパスワードは今回だけ表示され、閉じると再表示できません。Service は初回サインイン時に変更する必要があります。"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "GeneratedClose",
+            "I have recorded it",
+            "我已記錄",
+            "我已记录",
+            "記録しました"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "ErrorNoService",
+            "There is not exactly one Service account, so the initial password cannot be generated.",
+            "找不到唯一的 Service 帳號，無法產生初始密碼。",
+            "找不到唯一的 Service 账号，无法生成初始密码。",
+            "Service アカウントが一つに特定できないため、初期パスワードを生成できません。"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "SelfCheckTitle",
+            "Factory Self-Check",
+            "出廠前系統自檢",
+            "出厂前系统自检",
+            "出荷前システムセルフチェック"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "Recheck",
+            "Check Again",
+            "重新檢查",
+            "重新检查",
+            "再チェック"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteFactory",
+            "Complete Factory Setup",
+            "完成出廠",
+            "完成出厂",
+            "出荷完了"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "AllPassed",
+            "All checks passed. You can complete factory setup.",
+            "全部通過，可以完成出廠。",
+            "全部通过，可以完成出厂。",
+            "すべて合格しました。出荷を完了できます。"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "SomeFailed",
+            "{0} check(s) failed. Fix them and check again.",
+            "有 {0} 項未通過，修正後請重新檢查。",
+            "有 {0} 项未通过，修正后请重新检查。",
+            "{0} 件が不合格です。修正してから再チェックしてください。"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckSingleService",
+            "Exactly one Service account, enabled",
+            "Service 帳號只有一組且已啟用",
+            "Service 账号只有一组且已启用",
+            "Service アカウントが一つだけで有効"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckServiceInitialPassword",
+            "Service initial password generated and not yet changed",
+            "已產生 Service 初始密碼，且尚未被變更",
+            "已生成 Service 初始密码，且尚未被变更",
+            "Service 初期パスワードが生成済みで未変更"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckRootAccount",
+            "Root account exists and is enabled",
+            "Root 帳號存在且已啟用",
+            "Root 账号存在且已启用",
+            "Root アカウントが存在し有効"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckActiveAdmin",
+            "Exactly one enabled Admin",
+            "有一組啟用中的 Admin",
+            "有一组启用中的 Admin",
+            "有効な管理者が一つ"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckInstallationUuid",
+            "Machine UUID generated",
+            "已產生機台 UUID",
+            "已生成机台 UUID",
+            "装置 UUID が生成済み"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckSeedCredentialsRemoved",
+            "Seed password file (seed_credentials.json) removed",
+            "種子密碼檔（seed_credentials.json）已移除",
+            "种子密码文件（seed_credentials.json）已移除",
+            "シードパスワードファイル（seed_credentials.json）が削除済み"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CheckDatabaseIntegrity",
+            "Database integrity check passed",
+            "資料庫完整性檢查通過",
+            "数据库完整性检查通过",
+            "データベース整合性チェックに合格"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteConfirm",
+            "After completion, {0} User account(s) will be deleted (records are kept in the database; Admin, Service and Root are not affected), and the completion time and machine UUID will be recorded.\n\nComplete factory setup now?",
+            "完成出廠後，將刪除 {0} 個一般 User 帳號（帳號資料保留在資料庫；Admin、Service、Root 不受影響），並記錄出廠時間與機台 UUID。\n\n確定要完成出廠嗎？",
+            "完成出厂后，将删除 {0} 个一般 User 账号（账号数据保留在数据库；Admin、Service、Root 不受影响），并记录出厂时间与机台 UUID。\n\n确定要完成出厂吗？",
+            "完了すると、一般ユーザー {0} 件が削除され（データはデータベースに保持。管理者、Service、Root は影響なし）、出荷時刻と装置 UUID が記録されます。\n\n出荷を完了しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteDone",
+            "Factory setup completed. {0} User account(s) were deleted.",
+            "已完成出廠，已刪除 {0} 個一般 User 帳號。",
+            "已完成出厂，已删除 {0} 个一般 User 账号。",
+            "出荷を完了しました。一般ユーザー {0} 件を削除しました。"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "ErrorSelfCheckFailed",
+            "Some checks failed, so factory setup cannot be completed.",
+            "自檢有項目未通過，無法完成出廠。",
+            "自检有项目未通过，无法完成出厂。",
+            "不合格の項目があるため、出荷を完了できません。"));
+
         return seeds;
     }
 
