@@ -48,17 +48,19 @@ public static class DatabaseInitializer
 
         log?.Info("DatabaseInitializer", $"資料庫目錄: {_databaseDir}");
 
-        // 載入或產生種子密碼（從外部檔案，不編譯進 DLL）
-        var credentials = SeedCredentialProvider.LoadOrGenerate(_databaseDir);
+        // 種子密碼延後載入：只有 main.db 需要補入種子帳號時才讀檔或產生（不寫檔、不顯示）
+        Dictionary<string, string>? credentials = null;
+        Dictionary<string, string> GetCredentials() => credentials ??= SeedCredentialProvider.LoadOrGenerate(_databaseDir);
 
         // 初始化資料庫
         await InitializeSystemConfigDbAsync();
-        await InitializeAppMainDbAsync(credentials);
+        await InitializeAppMainDbAsync(GetCredentials);
         await InitializeEventLogDbAsync();
         await InitializeDataDbAsync();
 
-        // 初始化完成後安全銷毀密碼檔
+        // 初始化完成後安全銷毀密碼檔（不論這次是否用到）
         SeedCredentialProvider.DeleteCredentialFile(_databaseDir);
+        credentials?.Clear();
 
         log?.Info("DatabaseInitializer", "全部初始化完成");
     }
@@ -499,7 +501,7 @@ public static class DatabaseInitializer
     }
 
     /// <summary>初始化正式業務核心庫（main.db）— User 表 + 種子資料</summary>
-    private static async Task InitializeAppMainDbAsync(Dictionary<string, string> credentials)
+    private static async Task InitializeAppMainDbAsync(Func<Dictionary<string, string>> getCredentials)
     {
         const string dbFile = "main.db";
         var dbPath = GetDatabasePath(dbFile);
@@ -605,14 +607,24 @@ public static class DatabaseInitializer
 
             // 增量植入 User（按 Id + Username 補入缺少的帳號）
             {
-                var users = UserSeed.GetSeedData(credentials, PasswordHasher);
+                // 先用不含密碼的範本判斷缺哪些帳號；有缺才取得密碼並雜湊（平常啟動不產生密碼、不跑 BCrypt）
+                var template = UserSeed.GetSeedData(new Dictionary<string, string>(), _ => "");
                 var existingIds = context.Users.Select(u => u.Id).ToHashSet();
                 var existingUsernames = context.Users.Select(u => u.Username).AsEnumerable()
                     .ToHashSet(TRIO2026.Core.Security.SecurityPolicy.UsernameComparer);
 
-                var newUsers = users
+                var missingIds = template
                     .Where(u => !existingIds.Contains(u.Id) && !existingUsernames.Contains(u.Username))
-                    .ToList();
+                    .Select(u => u.Id)
+                    .ToHashSet();
+                // guest、local_operator、root 不需要種子密碼；只有補 admin／service／operator 時才取得密碼
+                var needsPasswords = template.Any(u => missingIds.Contains(u.Id) && SeedCredentialProvider.UsesSeedPassword(u.Username));
+                var users = !needsPasswords
+                    ? template
+                    : UserSeed.GetSeedData(getCredentials(),
+                        PasswordHasher ?? throw new InvalidOperationException("DatabaseInitializer.PasswordHasher 未設定，無法建立種子帳號密碼"));
+
+                var newUsers = users.Where(u => missingIds.Contains(u.Id)).ToList();
 
                 // 偵測 Id 衝突：Seed 中的 Id 已被其他帳號佔用
                 var idConflicts = users

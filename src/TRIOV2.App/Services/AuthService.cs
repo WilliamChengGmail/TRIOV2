@@ -95,7 +95,7 @@ public class AuthService
         }
         catch
         {
-            // 如果 PasswordHash 格式不正確（如 PLACEHOLDER），直接比對字串
+            // PasswordHash 不是有效的 BCrypt 格式時視為密碼錯誤
             isValid = false;
         }
 

@@ -6,9 +6,10 @@ namespace TRIO2026.Data.Seeding;
 /// 正式 User 表種子資料（main.db）
 /// 
 /// ⚠️ 資安設計：
-///   密碼不寫在程式碼中，改從外部設定檔 Database/seed_credentials.json 讀取。
+///   密碼不寫在程式碼中：出廠可由外部設定檔 Database/seed_credentials.json 指定，
 ///   DbInitializer 執行後會自動刪除該檔案，避免密碼殘留。
-///   若檔案不存在，則以隨機密碼初始化並輸出至 Console（僅限首次部署）。
+///   若檔案不存在，以隨機密碼建立且不顯示、不保存（見 SeedCredentialProvider）；
+///   取得密碼的流程為 Root 產生 Service 初始密碼 → Service 重設 Admin 密碼。
 /// 
 ///   seed_credentials.json 格式：
 ///   {
@@ -40,13 +41,13 @@ public static class UserSeed
     /// 取得種子資料。密碼由外部提供（不寫在程式碼中）。
     /// </summary>
     /// <param name="credentials">帳號→密碼的對應（從外部檔案讀取）</param>
-    /// <param name="passwordHasher">BCrypt 雜湊函數</param>
+    /// <param name="passwordHasher">BCrypt 雜湊函數（必填：不再有把明碼放進 PasswordHash 的備援）</param>
     public static List<User> GetSeedData(
         Dictionary<string, string> credentials,
-        Func<string, string>? passwordHasher = null)
+        Func<string, string> passwordHasher)
     {
         var now = DateTime.UtcNow.ToString("o");
-        var hash = passwordHasher ?? (pwd => $"$2a$12$PLACEHOLDER_{pwd}");
+        var hash = passwordHasher ?? throw new ArgumentNullException(nameof(passwordHasher));
 
         return new List<User>
         {

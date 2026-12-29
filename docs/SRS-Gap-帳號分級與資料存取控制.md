@@ -500,3 +500,18 @@
   - 不再使用的字串：`Login.GuestHint`、`UsbSecurity.GuestBlocked`、`UserMenu.ServiceMode`／`ServiceModeTitle`／`ServiceModeMessage`／`ServiceModeInsufficientRole`／`CloseApp`（既有 DB 的資料列保留，不影響）。
 - 保留並更新說明：事件代碼 INF-9001～INF-9004、WRN-4019、INF-2004、INF-2005 的定義保留供舊紀錄對照，說明改為「（已停用）…」（啟動時依 Id 同步到既有 DB）；種子與 AccountTool 對 guest、local_operator 的說明改為「沒有密碼，無法登入」。
 - 驗證：DB 副本測試 224 項全數通過，新增 5 項：guest 不輸密碼或輸入任意密碼都無法登入、local_operator 無法登入、兩個帳號仍保留、登入清單不含兩者、事件代碼說明已標為停用。
+
+## 進度更新（2026-12-29）：種子密碼不再印到 Console
+- 原本的問題（`SeedCredentialProvider`）：
+  - **每次啟動**都呼叫：沒有 `seed_credentials.json` 時產生新的隨機密碼、寫入檔案、以框線把明碼印到 Console，初始化完再刪檔。既有 DB 根本用不到這些密碼，卻每次都在 Console 出現明碼、並短暫寫入明碼檔。
+  - 每次啟動都對三組密碼跑 BCrypt（work factor 12），拖慢啟動。
+  - `UserSeed` 在沒有設定雜湊函式時，會把 `PLACEHOLDER_<明碼>` 當成 PasswordHash 存進 DB。
+  - 密碼檔缺少某帳號時，會用空字串的雜湊建立該帳號。
+- 修正：
+  - 延後載入：只有 main.db 需要補入 admin／service／operator 時，才讀密碼檔或產生密碼；平常啟動不產生密碼、不跑 BCrypt。
+  - 沒有密碼檔時，隨機密碼只存在記憶體、雜湊後寫入 DB：不顯示、不寫檔、不寫 log。
+  - 出廠仍可放 `seed_credentials.json` 指定密碼；缺少的帳號以隨機密碼補上；初始化後不論是否用到都覆寫並刪除。
+  - Console 與 StartupLogger 只記錄密碼來源與帳號名稱。
+  - `UserSeed.GetSeedData` 的雜湊函式改為必填，移除 PLACEHOLDER 備援；`DatabaseInitializer.PasswordHasher` 未設定時拒絕建立種子帳號。
+- 全新安裝取得密碼的流程：Root 產生 Service 初始密碼 → Service 登入後在帳號管理重設 Admin 的密碼（operator 由 Admin 重設）。
+- 驗證：DB 副本測試 234 項全數通過，新增 10 項（攔截 Console 輸出）：全新安裝沒有密碼框、不留密碼檔、三組帳號為 BCrypt 且空密碼無法通過、Console 只記錄帳號名稱；既有 DB 再次啟動不產生也不讀取密碼；有密碼檔時使用檔案密碼、Console 不含密碼、缺少的帳號以隨機密碼補上、初始化後刪檔；既有 DB 放了密碼檔時不改既有密碼且照樣刪檔。

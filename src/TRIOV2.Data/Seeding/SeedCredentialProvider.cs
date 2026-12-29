@@ -1,53 +1,89 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using TRIO2026.Data.Extensions;
 
 namespace TRIO2026.Data.Seeding;
 
 /// <summary>
-/// 種子密碼供應器 — 從外部 JSON 檔讀取或自動產生安全密碼
-/// 
-/// ⚠️ 資安設計：
-///   1. 密碼從 Database/seed_credentials.json 讀取（不編譯進 DLL）
-///   2. 若檔案不存在 → 自動產生隨機強密碼 + 建立檔案
-///   3. DbInitializer 完成後可呼叫 DeleteCredentialFile() 銷毀檔案
-///   4. 密碼產生結果輸出至 Console（僅首次部署可見）
-/// 
+/// 種子密碼供應器 — 提供 admin／service／operator 種子帳號的初始密碼（root 另以雜湊寫在 UserSeed）
+///
+/// ⚠️ 資安設計（2026-12-29 修正：密碼不再印到 Console，也不寫入檔案）：
+///   1. 只有 main.db 需要補入種子帳號時才會呼叫（DatabaseInitializer 延後載入），平常啟動不產生密碼。
+///   2. 出廠可放置 Database/seed_credentials.json 指定密碼；讀取後由 DatabaseInitializer 覆寫並刪除。
+///      檔案缺少的帳號以隨機密碼補上（不會用空字串建立密碼）。
+///   3. 沒有檔案時，以隨機強密碼建立，只存在記憶體並雜湊後寫入 DB：
+///      不顯示、不寫檔、不寫 log。取得密碼的正規流程：Root 產生 Service 初始密碼 →
+///      Service 在帳號管理重設 Admin 的密碼。
+///   4. Console 與 StartupLogger 只記錄來源與帳號名稱，永遠不輸出密碼。
+///
 /// seed_credentials.json 格式：
 ///   {
 ///     "admin": "YourPassword",
 ///     "service": "YourPassword",
 ///     "operator": "YourPassword"
 ///   }
-/// 
+///
 /// 製作者: Office of William
 /// </summary>
 public static class SeedCredentialProvider
 {
-    private const string CredentialFileName = "seed_credentials.json";
+    public const string CredentialFileName = "seed_credentials.json";
+
+    /// <summary>需要初始密碼的種子帳號與隨機密碼長度</summary>
+    private static readonly (string Username, int Length)[] SeedAccounts =
+    {
+        ("admin", 16), ("service", 16), ("operator", 12)
+    };
+
+    /// <summary>此帳號是否使用種子密碼（admin、service、operator）</summary>
+    public static bool UsesSeedPassword(string username)
+        => SeedAccounts.Any(a => string.Equals(a.Username, username, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// 讀取或產生種子密碼
+    /// 讀取 seed_credentials.json，沒有檔案（或缺少帳號）時以隨機密碼補上。結果只在記憶體中。
     /// </summary>
     /// <param name="databaseDir">Database 目錄路徑</param>
     /// <returns>帳號→密碼對應</returns>
     public static Dictionary<string, string> LoadOrGenerate(string databaseDir)
     {
         var filePath = Path.Combine(databaseDir, CredentialFileName);
+        var creds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         if (File.Exists(filePath))
         {
-            Console.WriteLine($"[SeedCredential] 從外部檔案讀取密碼: {CredentialFileName}");
-            var json = File.ReadAllText(filePath);
-            var creds = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-            return creds ?? GenerateAndSave(filePath);
+            try
+            {
+                var fromFile = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(filePath));
+                foreach (var (user, pwd) in fromFile ?? new())
+                    if (!string.IsNullOrWhiteSpace(pwd)) creds[user] = pwd;
+            }
+            catch (Exception ex)
+            {
+                Report("Warn", $"{CredentialFileName} 無法解析，改用隨機密碼", ex.GetType().Name);
+            }
         }
 
-        Console.WriteLine($"[SeedCredential] 密碼檔不存在，自動產生安全密碼");
-        return GenerateAndSave(filePath);
+        var fileAccounts = SeedAccounts.Where(a => creds.ContainsKey(a.Username)).Select(a => a.Username).ToList();
+        var randomAccounts = new List<string>();
+        foreach (var (user, length) in SeedAccounts)
+        {
+            if (creds.ContainsKey(user)) continue;
+            creds[user] = GenerateSecurePassword(length);
+            randomAccounts.Add(user);
+        }
+
+        // 只記錄來源與帳號名稱，不輸出密碼
+        if (fileAccounts.Count > 0)
+            Report("Info", $"種子帳號密碼取自 {CredentialFileName}", $"Accounts={string.Join(", ", fileAccounts)}");
+        if (randomAccounts.Count > 0)
+            Report("Info", "種子帳號以隨機密碼建立（不顯示、不保存）；請由 Root 產生 Service 初始密碼，再由 Service 重設 Admin 密碼",
+                $"Accounts={string.Join(", ", randomAccounts)}");
+
+        return creds;
     }
 
     /// <summary>
-    /// 銷毀密碼檔（DbInitializer 完成後呼叫）
+    /// 銷毀密碼檔（DbInitializer 完成後呼叫；不論這次是否用到都刪除，避免明碼殘留）
     /// </summary>
     public static void DeleteCredentialFile(string databaseDir)
     {
@@ -59,40 +95,20 @@ public static class SeedCredentialProvider
             RandomNumberGenerator.Fill(bytes);
             File.WriteAllBytes(filePath, bytes);
             File.Delete(filePath);
-            Console.WriteLine($"[SeedCredential] ⚠️ 密碼檔已安全銷毀: {CredentialFileName}");
+            Report("Info", $"密碼檔已安全銷毀: {CredentialFileName}");
         }
     }
 
-    /// <summary>產生隨機強密碼並寫入檔案</summary>
-    private static Dictionary<string, string> GenerateAndSave(string filePath)
+    private static void Report(string level, string message, string? detail = null)
     {
-        var creds = new Dictionary<string, string>
-        {
-            ["admin"] = GenerateSecurePassword(16),
-            ["service"] = GenerateSecurePassword(16),
-            ["operator"] = GenerateSecurePassword(12),
-        };
-
-        // 寫入檔案供管理員確認
-        var json = JsonSerializer.Serialize(creds, new JsonSerializerOptions
-        {
-            WriteIndented = true
-        });
-        File.WriteAllText(filePath, json);
-
-        // Console 輸出（僅首次部署可見）
-        Console.WriteLine("╔══════════════════════════════════════════════╗");
-        Console.WriteLine("║     ⚠️ 初始密碼（請立即記錄並變更）         ║");
-        Console.WriteLine("╠══════════════════════════════════════════════╣");
-        foreach (var (user, pwd) in creds)
-            Console.WriteLine($"║  {user,-12} : {pwd,-28} ║");
-        Console.WriteLine("╚══════════════════════════════════════════════╝");
-
-        return creds;
+        Console.WriteLine($"[SeedCredential] {message}{(detail == null ? "" : $" ({detail})")}");
+        var log = StartupLogger.Current;
+        if (level == "Warn") log?.Warn("SeedCredential", message, detail);
+        else log?.Info("SeedCredential", message, detail);
     }
 
-    /// <summary>產生密碼學安全的隨機密碼</summary>
-    private static string GenerateSecurePassword(int length)
+    /// <summary>產生密碼學安全的隨機密碼（含大小寫、數字、符號）</summary>
+    internal static string GenerateSecurePassword(int length)
     {
         const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         const string lower = "abcdefghijklmnopqrstuvwxyz";
@@ -101,27 +117,19 @@ public static class SeedCredentialProvider
         const string all = upper + lower + digits + special;
 
         var password = new char[length];
-        var rng = RandomNumberGenerator.Create();
-        var bytes = new byte[length];
-        rng.GetBytes(bytes);
-
-        // 確保至少包含各類字元
-        password[0] = upper[bytes[0] % upper.Length];
-        password[1] = lower[bytes[1] % lower.Length];
-        password[2] = digits[bytes[2] % digits.Length];
-        password[3] = special[bytes[3] % special.Length];
-
-        for (int i = 4; i < length; i++)
-            password[i] = all[bytes[i] % all.Length];
+        password[0] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
+        password[1] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
+        password[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
+        password[3] = special[RandomNumberGenerator.GetInt32(special.Length)];
+        for (var i = 4; i < length; i++)
+            password[i] = all[RandomNumberGenerator.GetInt32(all.Length)];
 
         // Fisher-Yates 洗牌
-        for (int i = length - 1; i > 0; i--)
+        for (var i = length - 1; i > 0; i--)
         {
-            rng.GetBytes(bytes, 0, 1);
-            int j = bytes[0] % (i + 1);
+            var j = RandomNumberGenerator.GetInt32(i + 1);
             (password[i], password[j]) = (password[j], password[i]);
         }
-
         return new string(password);
     }
 }
