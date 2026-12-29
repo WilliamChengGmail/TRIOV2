@@ -486,3 +486,17 @@
 - 帳號管理頁對 Service／Root 在左上角顯示「返回」，與其他卡片畫面一致；Admin 維持原本的選單入口與 HOME。
 
 **驗證**：DB 副本測試 219 項全數通過，新增封存 19 項（補做多個月份、失敗期間保留事件、月份邊界、封存檔含對照表、單一檔案、同名改用 _2、暫存檔清除、只刪已封存事件、重跑不重複、備份搬移不留 -wal／-shm、搬移後 Log 檢視仍查得到、每週／每季期間）與帳號管理卡片字串 1 項。
+
+## 進度更新（2026-12-29）：清理 guest 免密碼登入殘留程式
+- 結論：清理前已沒有任何管道能讓 guest 免密碼登入（`AuthService` 拒絕沒有密碼的帳號、登入清單排除、`guest_login_enabled` 已移除、帳號管理不能替 guest 設密碼），但殘留不少不會執行的程式。
+- 依使用者決定，只刪程式，**guest（Id 99）、local_operator（Id 100）帳號保留在 DB**，仍是不可修改、不可刪除、不列入出廠清除的特殊帳號。
+- 移除：
+  - `AuthService.GetAllUsersWithGuestAsync`、`GetUserByUsernameAsync`（Guest 免密碼登入用，無人呼叫）。
+  - `SessionService.IsGuestLogin`、`IsGuestMode`、`SetGuestSession`（免登入模式，無人呼叫），以及各頁面依此判斷的分支：
+    - 右上角選單的 guest 精簡選單、免登入模式的「Service Mode」按鈕與其登入流程、「關閉」文字。
+    - `AppShell` 的 Guest 導航阻擋、跳過強制改密碼、跳過閒置鎖定（閒置鎖定改為所有帳號一律適用）。
+    - `MenuPage` 的 Guest 功能限制、`UsbSecurityService` 的 Guest USB 封鎖。
+  - `EventLogExtensions` 中 GuestLogin、ServiceModeLogin、ExitServiceMode 的事件代碼對應，以及對應的 `ErrorCodes` 常數。
+  - 不再使用的字串：`Login.GuestHint`、`UsbSecurity.GuestBlocked`、`UserMenu.ServiceMode`／`ServiceModeTitle`／`ServiceModeMessage`／`ServiceModeInsufficientRole`／`CloseApp`（既有 DB 的資料列保留，不影響）。
+- 保留並更新說明：事件代碼 INF-9001～INF-9004、WRN-4019、INF-2004、INF-2005 的定義保留供舊紀錄對照，說明改為「（已停用）…」（啟動時依 Id 同步到既有 DB）；種子與 AccountTool 對 guest、local_operator 的說明改為「沒有密碼，無法登入」。
+- 驗證：DB 副本測試 224 項全數通過，新增 5 項：guest 不輸密碼或輸入任意密碼都無法登入、local_operator 無法登入、兩個帳號仍保留、登入清單不含兩者、事件代碼說明已標為停用。

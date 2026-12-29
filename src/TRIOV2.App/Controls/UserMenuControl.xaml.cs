@@ -182,82 +182,37 @@ public partial class UserMenuControl : UserControl
             var loc = LocalizationService.Instance;
             UserNameText.Text = user.DisplayName ?? user.Username;
 
-            if (_sessionService.IsGuestLogin)
+            // 顯示角色等級
+            UserRoleText.Visibility = Visibility.Visible;
+            var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", 4 => "Root", _ => $"Level {user.RoleLevel}" };
+            UserRoleText.Text = $"{roleName} (Level {user.RoleLevel})";
+
+            // 登出按鈕文字恢復為「登出」
+            BtnLogout.Tag = loc["UserMenu.Logout"];
+
+            // 變更密碼：登入模式顯示；Root 密碼固定在 DB、由另外的維護管道變更，不顯示
+            var canChangePassword = _sessionService.CurrentRole != RoleLevel.Root;
+            BtnChangePassword.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
+            ChangePasswordSeparator.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
+
+            // 帳號管理：選單只給 Admin。Service／Root 的入口在主畫面的卡片
+            // （使用者 2026-12-29 定案；Service 只能設定非 Service 帳號密碼、立即指定 Admin）
+            var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
+            var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin;
+            BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
+            AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
+
+            // Home 按鈕：ShowHomeButton=False 時隱藏；Service／Root 一律不顯示
+            // （功能都從主畫面卡片進入，各頁面以左上角「返回」回主畫面；使用者 2026-12-29 定案）
+            if (!ShowHomeButton || isMaintenanceRole)
             {
-                // ── Guest 免密碼登入模式：精簡選單 ──
-                UserRoleText.Visibility = Visibility.Collapsed;
-                BtnLogout.Tag = loc["UserMenu.Logout"];
-
-                // 隱藏所有管理功能按鈕
-                BtnServiceMode.Visibility = Visibility.Collapsed;
-                ServiceModeSeparator.Visibility = Visibility.Collapsed;
-                BtnChangePassword.Visibility = Visibility.Collapsed;
-                ChangePasswordSeparator.Visibility = Visibility.Collapsed;
-                BtnAccountMgmt.Visibility = Visibility.Collapsed;
-                AccountMgmtSeparator.Visibility = Visibility.Collapsed;
-
-                // Home 按鈕：依頁面位置決定
-                BtnHome.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
-                HomeSeparator.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
-
-                // 語系切換：Guest 不可切換
-                BtnSwitchLanguage.Visibility = Visibility.Collapsed;
-                LangSeparator.Visibility = Visibility.Collapsed;
-            }
-            else if (_sessionService.IsGuestMode)
-            {
-                // 免登入模式：不顯示角色資訊
-                UserRoleText.Visibility = Visibility.Collapsed;
-
-                // 登出按鈕文字改為「關閉」
-                BtnLogout.Tag = loc["UserMenu.CloseApp"];
-
-                // 顯示 Service Mode 切換按鈕
-                BtnServiceMode.Visibility = Visibility.Visible;
-                ServiceModeSeparator.Visibility = Visibility.Visible;
-
-                // Home 按鈕：尊重頁面的 ShowHomeButton 設定
-                BtnHome.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
-                HomeSeparator.Visibility = ShowHomeButton ? Visibility.Visible : Visibility.Collapsed;
+                BtnHome.Visibility = Visibility.Collapsed;
+                HomeSeparator.Visibility = Visibility.Collapsed;
             }
             else
             {
-                // 登入模式：顯示角色等級
-                UserRoleText.Visibility = Visibility.Visible;
-                var roleName = user.RoleLevel switch { 1 => "Operator", 2 => "Service", 3 => "Admin", 4 => "Root", _ => $"Level {user.RoleLevel}" };
-                UserRoleText.Text = $"{roleName} (Level {user.RoleLevel})";
-
-                // 登出按鈕文字恢復為「登出」
-                BtnLogout.Tag = loc["UserMenu.Logout"];
-
-                // 隱藏 Service Mode 按鈕（登入模式不需要）
-                BtnServiceMode.Visibility = Visibility.Collapsed;
-                ServiceModeSeparator.Visibility = Visibility.Collapsed;
-
-                // 變更密碼：登入模式顯示；Root 密碼固定在 DB、由另外的維護管道變更，不顯示
-                var canChangePassword = _sessionService.CurrentRole != RoleLevel.Root;
-                BtnChangePassword.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
-                ChangePasswordSeparator.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
-
-                // 帳號管理：選單只給 Admin。Service／Root 的入口在主畫面的卡片
-                // （使用者 2026-12-29 定案；Service 只能設定非 Service 帳號密碼、立即指定 Admin）
-                var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
-                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin;
-                BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
-                AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
-
-                // Home 按鈕：ShowHomeButton=False 時隱藏；Service／Root 一律不顯示
-                // （功能都從主畫面卡片進入，各頁面以左上角「返回」回主畫面；使用者 2026-12-29 定案）
-                if (!ShowHomeButton || isMaintenanceRole)
-                {
-                    BtnHome.Visibility = Visibility.Collapsed;
-                    HomeSeparator.Visibility = Visibility.Collapsed;
-                }
-                else
-                {
-                    BtnHome.Visibility = Visibility.Visible;
-                    HomeSeparator.Visibility = Visibility.Visible;
-                }
+                BtnHome.Visibility = Visibility.Visible;
+                HomeSeparator.Visibility = Visibility.Visible;
             }
         }
     }
@@ -313,11 +268,6 @@ public partial class UserMenuControl : UserControl
         BtnSwitchLanguage.Visibility = multiLangEnabled ? Visibility.Visible : Visibility.Collapsed;
         LangSeparator.Visibility = multiLangEnabled ? Visibility.Visible : Visibility.Collapsed;
 
-        // 免登入模式才顯示 Service Mode 切換
-        var isGuest = _sessionService?.IsGuestMode ?? false;
-        BtnServiceMode.Visibility = isGuest ? Visibility.Visible : Visibility.Collapsed;
-        ServiceModeSeparator.Visibility = isGuest ? Visibility.Visible : Visibility.Collapsed;
-
         ShowOverlay(UserMenuOverlay);
         EventLogService.Instance.LogMenuAction("Open");
     }
@@ -348,69 +298,8 @@ public partial class UserMenuControl : UserControl
         var shell = Window.GetWindow(this) as AppShell;
         if (shell == null) return;
 
-        if (_sessionService != null && !_sessionService.IsGuestMode
-            && _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root)
-        {
-            // 登入模式的 Service／Root → ServiceModePage 是主畫面
-            shell.NavigateTo("service");
-        }
-        else
-        {
-            // Operator 或免登入模式 → MenuPage
-            shell.NavigateTo("menu");
-        }
-    }
-
-    /// <summary>Service Mode — 免登入模式下切換到 Service 角色</summary>
-    private async void OnServiceModeClick(object sender, RoutedEventArgs e)
-    {
-        CloseAllOverlays();
-        if (_loginOverlay == null || _authService == null || _sessionService == null) return;
-
-        var loc = LocalizationService.Instance;
-
-        while (true)
-        {
-            var loginResult = await _loginOverlay.ShowAsync(
-                loc["UserMenu.ServiceModeTitle"],
-                loc["UserMenu.ServiceModeMessage"]);
-
-            if (loginResult.IsCancelled) return;
-
-            var (authResult, user, _) = await _authService.LoginAsync(
-                loginResult.Username, loginResult.Password);
-
-            if (authResult != Core.Enums.AuthResult.Success)
-            {
-                var errorMsg = authResult switch
-                {
-                    Core.Enums.AuthResult.UserNotFound => loc["Login.UserNotFound"],
-                    Core.Enums.AuthResult.WrongPassword => loc["Login.WrongPassword"],
-                    Core.Enums.AuthResult.AccountDisabled => loc["Login.AccountDisabled"],
-                    Core.Enums.AuthResult.AccountLocked => loc["Login.AccountLocked"],
-                    Core.Enums.AuthResult.TemporaryPasswordExpired => loc["Login.TempPasswordExpired"],
-                    _ => loc["Login.AuthFailed"]
-                };
-                _loginOverlay.ShowError(errorMsg);
-                continue;
-            }
-
-            // 驗證角色：僅 Service 與 Root（沿用 Service Mode）可進入
-            if (user!.RoleLevel is not ((int)RoleLevel.Service or (int)RoleLevel.Root))
-            {
-                _loginOverlay.ShowError(loc["UserMenu.ServiceModeInsufficientRole"]);
-                continue;
-            }
-
-            // 登入成功 → 設定會話 → 導航至 ServiceModePage
-            _sessionService.SetCurrentUser(user);
-            EventLogService.Instance.LogAuth("ServiceModeLogin",
-                user.Username, true, $"RoleLevel={user.RoleLevel}");
-
-            var shell = Window.GetWindow(this) as AppShell;
-            shell?.NavigateTo("service");
-            return;
-        }
+        // Service／Root 的主畫面是 ServiceModePage（實際上這兩個角色的選單不顯示 HOME），其他角色 → MenuPage
+        shell.NavigateTo(_sessionService?.CurrentRole is RoleLevel.Service or RoleLevel.Root ? "service" : "menu");
     }
 
     /// <summary>變更密碼</summary>
@@ -463,8 +352,7 @@ public partial class UserMenuControl : UserControl
         {
             EventLogService.Instance.LogButtonClick("UserMenu", "Language", $"LangCode={langCode}");
             
-            if (_sessionService != null && !_sessionService.IsGuestMode
-                && _sessionService.CurrentUser != null && _authService != null)
+            if (_sessionService?.CurrentUser != null && _authService != null)
             {
                 // 登入模式：將語系偏好寫入帳號設定
                 await _authService.UpdateLanguagePreferenceAsync(_sessionService.CurrentUser.Id, langCode);
@@ -476,7 +364,7 @@ public partial class UserMenuControl : UserControl
             }
             else if (_systemSettings != null)
             {
-                // 免登入模式：寫入系統預設語系
+                // 尚未登入：寫入系統預設語系
                 _systemSettings.DefaultLanguage = langCode;
             }
 

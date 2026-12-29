@@ -239,11 +239,11 @@ void VerifyPassword()
     var level = reader.GetInt32(1);
     var display = reader.IsDBNull(2) ? "" : reader.GetString(2);
 
-    // 免登入帳號無密碼
+    // 沒有密碼的特殊帳號（guest、local_operator），無法登入
     if (string.IsNullOrEmpty(hash))
     {
         Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine($"\n  ⚠ 此帳號無密碼（免登入專用帳號）");
+        Console.WriteLine($"\n  ⚠ 此帳號沒有密碼（無法登入的特殊帳號）");
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.WriteLine($"     帳號: {username} ({display})");
         Console.ResetColor();

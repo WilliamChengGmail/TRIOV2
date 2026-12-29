@@ -33,9 +33,6 @@ public partial class MenuPage : UserControl
 
         // 根據 Device.operation_mode 控制按鈕啟用狀態
         ApplyOperationMode();
-
-        // Guest 登入時限制功能
-        ApplyGuestRestrictions();
     }
 
     /// <summary>
@@ -67,27 +64,10 @@ public partial class MenuPage : UserControl
         }
     }
 
-    /// <summary>
-    /// Guest 登入時限制 Setting / UV 功能
-    /// </summary>
-    private void ApplyGuestRestrictions()
-    {
-        if (_sessionService.IsGuestLogin)
-        {
-            BtnSetting.IsEnabled = false;
-            BtnUV.IsEnabled = false;
-            EventLogService.Instance?.LogInfo("UI", "MenuPage",
-                ErrorCodes.GuestRestrictionApplied,
-                "Guest Feature Restriction",
-                "Disabled=Setting,UV");
-        }
-    }
-
     /// <summary>供外部呼叫刷新使用者顯示</summary>
     public void RefreshUserDisplay()
     {
         UserMenu.RefreshUserDisplay();
-        ApplyGuestRestrictions();
     }
 
     // ── 功能按鈕 ──
@@ -110,7 +90,6 @@ public partial class MenuPage : UserControl
     {
         EventLogService.Instance.LogButtonClick("MenuPage", "Data");
 
-        // Guest / local_operator 不可進入 Data（已在 ApplyGuestRestrictions 中處理按鈕停用）
         var shell = Window.GetWindow(this) as AppShell;
         shell?.NavigateTo("data");
     }

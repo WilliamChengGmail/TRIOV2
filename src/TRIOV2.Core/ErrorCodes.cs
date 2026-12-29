@@ -28,8 +28,7 @@ public static class ErrorCodes
     public const string LoginFailed = "WRN-2001";
     public const string LoginSuccess = "INF-2002";
     public const string UserLogout = "INF-2003";
-    public const string ServiceModeLogin = "INF-2004";
-    public const string ExitServiceMode = "INF-2005";
+    // INF-2004、INF-2005（舊版免登入模式切換 Service Mode）已停用，定義保留供舊紀錄對照
     public const string ForcePasswordChange = "INF-2006";
     public const string PasswordChanged = "INF-2007";
     public const string PasswordChangeFailed = "WRN-2008";
@@ -81,10 +80,7 @@ public static class ErrorCodes
     public const string FactoryCompleted = "INF-8017";         // Root 完成出廠（一般 User 假刪除）
 
     // ── 9xxx Guest / Access Control ──
-    public const string GuestLoginSuccess = "INF-9001";
-    public const string GuestLoginBlocked = "WRN-9002";
-    public const string GuestNavigationBlocked = "WRN-9003";
-    public const string GuestRestrictionApplied = "INF-9004";
+    // INF-9001～INF-9004（Guest 免密碼登入與限制）已停用，定義保留供舊紀錄對照
     public const string SystemAccountGuard = "WRN-9005";
     public const string SessionLocked = "INF-9006";
     public const string SessionUnlocked = "INF-9007";
@@ -107,7 +103,7 @@ public static class ErrorCodes
     public const string UsbScanThreatDetected = "WRN-4016";   // USB 掃描偵測到風險檔案（黑名單命中）
     public const string UsbScanSuspiciousFile = "WRN-4017";   // USB 掃描偵測到可疑檔案（不在白名單）
     public const string UsbDeviceRemoved = "INF-4018";        // USB 儲存裝置拔除
-    public const string UsbGuestBlocked = "WRN-4019";         // Guest 模式下 USB 功能被禁用
+    // WRN-4019（Guest 模式下 USB 功能被禁用）已停用，定義保留供舊紀錄對照
     public const string UsbFormatPromptShown = "INF-4020";     // 格式化確認面板已彈出（等待使用者回應）
     public const string UsbFormatUserConfirmed = "INF-4021";   // 使用者已確認執行格式化（格式化開始前）
     public const string UsbNotAuthenticated = "WRN-4022";      // 未登入狀態下 USB 操作被攔截

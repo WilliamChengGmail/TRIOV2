@@ -312,23 +312,12 @@ public partial class AppShell : Window
         // 操作追蹤：頁面導航
         EventLogService.Instance.LogNavigation(fromPage, page);
 
-        // 資安守衛：Guest 帳號禁止進入受限頁面（data 允許進入但僅限個人資料）
-        if (_sessionService.IsGuestLogin && page is "uv" or "service" or "accountMgmt")
-        {
-            EventLogService.Instance?.LogWarning("Auth", "AppShell",
-                ErrorCodes.GuestNavigationBlocked,
-                "Guest Navigation Blocked",
-                $"From={fromPage ?? "None"}, Blocked={page}");
-            return;
-        }
-
         // 權限守衛：帳號管理僅限 Admin、Service、Root（服務層另有檢查）；
         // Service／Root 不執行 IntelliPlex／Custom program、不看 Data，也不進主選單
         // （使用者 2026-12-28 定案，SRS FR-SVC-005~007、FR-ROOT-006 不作為日常操作帳號）
         var access = _serviceProvider.GetRequiredService<AccessControlService>();
         if ((page == "accountMgmt" && !access.CanOpenAccountManagement)
-            || (access.IsMaintenanceRole && !_sessionService.IsGuestMode
-                && page is "menu" or "runIntelliPlex" or "runCustom" or "data"))
+            || (access.IsMaintenanceRole && page is "menu" or "runIntelliPlex" or "runCustom" or "data"))
         {
             EventLogService.Instance?.LogWarning("Auth", "AppShell",
                 ErrorCodes.AccessDenied, "Navigation denied",
@@ -464,8 +453,8 @@ public partial class AppShell : Window
         if (user != null && !string.IsNullOrEmpty(user.LanguagePreference))
             _systemSettings.LastUserLanguage = user.LanguagePreference;
 
-        // ForcePasswordChange 檢查（Guest 帳號跳過）
-        if (user != null && user.ForcePasswordChange == 1 && !_sessionService.IsGuestLogin)
+        // ForcePasswordChange 檢查
+        if (user != null && user.ForcePasswordChange == 1)
         {
             var loc = LocalizationService.Instance;
 
@@ -565,12 +554,9 @@ public partial class AppShell : Window
 
     // ═══════ Session Lock / Idle Timer ═══════
 
-    /// <summary>根據設定啟動閒置計時器（Guest / GuestMode 不啟動）</summary>
+    /// <summary>啟動閒置計時器（所有帳號一律需要登入，閒置鎖定適用全部角色）</summary>
     private void StartIdleTimerIfNeeded()
     {
-        // Guest 不需要 timeout
-        if (_sessionService.IsGuestLogin || _sessionService.IsGuestMode) return;
-
         const int timeoutMin = SecurityPolicy.IdleLockMinutes;
 
         // 掛載事件

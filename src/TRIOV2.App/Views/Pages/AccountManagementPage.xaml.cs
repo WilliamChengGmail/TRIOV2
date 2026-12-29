@@ -76,8 +76,7 @@ public partial class AccountManagementPage : UserControl
             ? Visibility.Visible : Visibility.Collapsed;
 
         // Service／Root 從主畫面卡片進入，以左上角「返回」回主畫面（右上角選單沒有 HOME）
-        BtnBackHome.Visibility = !_sessionService.IsGuestMode
-            && _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root
+        BtnBackHome.Visibility = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root
             ? Visibility.Visible : Visibility.Collapsed;
 
         _ = LoadUsersAsync();

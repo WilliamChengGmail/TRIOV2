@@ -18,12 +18,6 @@ public class SessionService
     /// <summary>是否已認證</summary>
     public bool IsAuthenticated => CurrentUser != null;
 
-    /// <summary>是否為免登入模式（Guest Session）</summary>
-    public bool IsGuestMode { get; private set; }
-
-    /// <summary>是否為 Guest 免密碼登入（與 IsGuestMode 免登入模式不同）</summary>
-    public bool IsGuestLogin { get; private set; }
-
     /// <summary>當前使用者的角色等級</summary>
     public RoleLevel CurrentRole => IsAuthenticated
         ? (RoleLevel)CurrentUser!.RoleLevel
@@ -36,8 +30,6 @@ public class SessionService
     public void SetCurrentUser(User user)
     {
         CurrentUser = user;
-        IsGuestMode = false;
-        IsGuestLogin = string.Equals(user.Username, "guest", StringComparison.OrdinalIgnoreCase);
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -45,18 +37,6 @@ public class SessionService
     public void ClearSession()
     {
         CurrentUser = null;
-        IsGuestMode = false;
-        IsGuestLogin = false;
-        SessionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>免登入模式 — 載入 DB Guest 帳號並套用系統設定</summary>
-    public void SetGuestSession(User guestUser, string displayName)
-    {
-        guestUser.RoleLevel = (int)RoleLevel.Operator; // 固定 Operator
-        guestUser.DisplayName = displayName;
-        CurrentUser = guestUser;
-        IsGuestMode = true;
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 

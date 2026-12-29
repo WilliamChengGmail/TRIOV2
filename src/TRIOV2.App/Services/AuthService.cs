@@ -81,7 +81,7 @@ public class AuthService
             }
         }
 
-        // 免登入專用帳號（PasswordHash 為空）不允許密碼登入
+        // 沒有密碼的特殊帳號（guest、local_operator，PasswordHash 為空）一律不可登入
         if (string.IsNullOrEmpty(user.PasswordHash))
         {
             return (AuthResult.AccountDisabled, null, "Reason=NoPasswordHash");
@@ -176,7 +176,7 @@ public class AuthService
     }
 
     /// <summary>
-    /// 取得可登入的使用者清單（排除免登入專用帳號和已刪除帳號）
+    /// 取得可登入的使用者清單（排除沒有密碼的特殊帳號 guest、local_operator 和已刪除帳號）
     /// </summary>
     public async Task<List<User>> GetAllUsersAsync()
     {
@@ -185,33 +185,6 @@ public class AuthService
             .Where(u => u.IsActive == 1 && u.PasswordHash != "" && u.IsDeleted == 0)
             .OrderBy(u => u.Username)
             .ToListAsync();
-    }
-
-    /// <summary>
-    /// 取得可登入的使用者清單（含 Guest 免密碼帳號，供下拉選單使用）
-    /// Guest 帳號排在最前面
-    /// </summary>
-    public async Task<List<User>> GetAllUsersWithGuestAsync()
-    {
-        _db.ChangeTracker.Clear();
-        return await _db.Users
-            .Where(u => u.IsActive == 1 && u.IsDeleted == 0
-                && (u.PasswordHash != "" || u.Username == "guest"))
-            .OrderBy(u => u.Username == "guest" ? 0 : 1) // Guest 排最前
-            .ThenBy(u => u.Username)
-            .ToListAsync();
-    }
-
-    /// <summary>
-    /// 依帳號名稱取得使用者（供 Guest 免密碼登入使用）
-    /// </summary>
-    public async Task<User?> GetUserByUsernameAsync(string username)
-    {
-        _db.ChangeTracker.Clear();
-        return await _db.Users
-            .Where(u => u.IsDeleted == 0)
-            .WhereUsername(username) // 忽略大小寫
-            .FirstOrDefaultAsync();
     }
 
     /// <summary>

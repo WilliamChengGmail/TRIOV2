@@ -209,7 +209,7 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 51, Code = "INF-2004", Category = "Auth", Severity = "Info",
                 Title = "Service Mode Login",
-                Description = "使用者透過身分驗證進入 Service Mode",
+                Description = "（已停用）舊版免登入模式下，使用者透過身分驗證進入 Service Mode。保留供舊紀錄對照",
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
@@ -217,7 +217,7 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 52, Code = "INF-2005", Category = "Auth", Severity = "Info",
                 Title = "Exit Service Mode",
-                Description = "使用者退出 Service Mode",
+                Description = "（已停用）舊版免登入模式下，使用者退出 Service Mode。保留供舊紀錄對照",
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
@@ -421,7 +421,7 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 77, Code = "INF-9001", Category = "Guest", Severity = "Info",
                 Title = "Guest Login Success",
-                Description = "Guest 帳號免密碼登入成功",
+                Description = "（已停用）舊版 Guest 帳號免密碼登入成功。Guest 已無法登入，保留供舊紀錄對照",
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
@@ -429,23 +429,23 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 78, Code = "WRN-9002", Category = "Guest", Severity = "Warning",
                 Title = "Guest Login Blocked",
-                Description = "Guest 登入被阻擋（功能停用或帳號不存在）",
-                Resolution = "檢查 SystemSetting guest_login_enabled 設定",
+                Description = "（已停用）舊版 Guest 登入被阻擋。Guest 已無法登入，保留供舊紀錄對照",
+                Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
             new()
             {
                 Id = 79, Code = "WRN-9003", Category = "Guest", Severity = "Warning",
                 Title = "Guest Navigation Blocked",
-                Description = "Guest 帳號嘗試存取受限頁面（UV/Setting/AccountMgmt）",
-                Resolution = "正常安全行為，無需處理",
+                Description = "（已停用）舊版 Guest 帳號嘗試存取受限頁面。Guest 已無法登入，保留供舊紀錄對照",
+                Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
             new()
             {
                 Id = 80, Code = "INF-9004", Category = "Guest", Severity = "Info",
                 Title = "Guest Restriction Applied",
-                Description = "Guest 功能限制已套用（密碼框停用/功能按鈕停用）",
+                Description = "（已停用）舊版 Guest 功能限制已套用。Guest 已無法登入，保留供舊紀錄對照",
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },
@@ -609,10 +609,10 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 101, Code = "WRN-4019", Category = "UsbSecurity", Severity = "Warning",
                 Title = "USB Guest Mode Blocked",
-                Description = "Guest 模式下所有 USB 儲存功能被禁用",
-                Resolution = "請以具權限的帳號登入後操作",
-                UserMessageKey = "UsbSecurity.GuestBlocked",
-                UserMessageFallback = "USB functions are disabled in Guest mode."
+                Description = "（已停用）舊版 Guest 模式下 USB 儲存功能被禁用。Guest 已無法登入，保留供舊紀錄對照",
+                Resolution = null,
+                UserMessageKey = null,
+                UserMessageFallback = null
             },
             new()
             {

@@ -71,31 +71,6 @@
                     </Button>
                     <!-- HOME 分隔線 -->
                     <Border x:Name="HomeSeparator" Height="1" Background="{DynamicResource CardBackgroundAltBrush}" Margin="8,4"/>
-                    <!-- Service Mode 切換（僅免登入模式可見） -->
-                    <Button x:Name="BtnServiceMode" Click="OnServiceModeClick" Cursor="Hand"
-                            Visibility="Collapsed">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="Transparent"
-                                        CornerRadius="8" Padding="20,10" MinHeight="64">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="🔧" FontSize="22" VerticalAlignment="Center"
-                                                   Margin="0,0,12,0"/>
-                                        <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding [UserMenu.ServiceMode], Source={x:Static svc:LocalizationService.Instance}}"
-                                                   FontSize="20"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#3A5A8A"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                    <Border x:Name="ServiceModeSeparator" Height="1" Background="{DynamicResource CardBackgroundAltBrush}" Margin="8,4"
-                            Visibility="Collapsed"/>
                     <!-- 變更密碼（僅登入模式可見） -->
                     <Button x:Name="BtnChangePassword" Click="OnChangePasswordClick" Cursor="Hand"
                             Visibility="Collapsed">

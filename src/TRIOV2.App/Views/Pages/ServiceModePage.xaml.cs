@@ -18,9 +18,7 @@ namespace TRIO2026.App.Views.Pages;
 /// 系統事件紀錄（含封存）、系統設定唯讀檢視（第二階段 2B）。
 /// 權限一律在服務層再檢查（RootMaintenanceService 僅 Root；MaintenanceLogService 依功能檢查）。
 ///
-/// 導航來源：
-///   - 免登入模式：UserMenu 的 Service Mode 按鈕 → LoginOverlay 驗證成功
-///   - 登入模式：Service/Root 角色登入後直接導向
+/// 導航來源：Service／Root 角色登入後直接導向。
 ///
 /// 製作者: Office of William
 /// </summary>
@@ -59,7 +57,7 @@ public partial class ServiceModePage : UserControl
         UserMenu.RefreshUserDisplay();
     }
 
-    private bool IsRoot => !_sessionService.IsGuestMode && _sessionService.CurrentRole == RoleLevel.Root;
+    private bool IsRoot => _sessionService.CurrentRole == RoleLevel.Root;
 
     /// <summary>
     /// 依登入角色設定標題與功能：Root 顯示「Root 維護模式」與 Root 功能卡片，

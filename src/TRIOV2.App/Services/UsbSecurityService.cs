@@ -183,15 +183,6 @@ public class UsbSecurityService : IUsbSecurityService, IDisposable
                     continue;
                 }
 
-                if (_sessionService.IsGuestLogin)
-                {
-                    EventLogService.Instance?.LogWarning("UsbSecurity", "UsbSecurityService",
-                        ErrorCodes.UsbGuestBlocked, "USB Guest Mode Blocked",
-                        $"{info.ToLogString()} | Status=Blocked, CybersecurityEnabled={cyberEnabled}, User=guest");
-                    _currentProcessingDrive = null;
-                    continue;
-                }
-
                 // ── Auto Format ──
                 bool formatExecuted = false;
                 if (_settings.UsbAutoFormatOnInsert)

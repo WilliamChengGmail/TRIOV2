@@ -103,34 +103,34 @@ public static class UserSeed
                 Notes = "Root 特殊帳號。出廠前後最高級別維護用；登入後沿用 Service Mode。",
             },
 
-            // ── 免登入模式專用帳號（不需密碼） ──
+            // ── 舊版免登入模式的特殊帳號（沒有密碼，無法登入；保留在 DB，使用者 2026-12-29 定案） ──
             new()
             {
                 Id = 100,
                 Username = "local_operator",
-                PasswordHash = "",              // 免登入，不需密碼
+                PasswordHash = "",              // 沒有密碼：AuthService 一律拒絕登入
                 RoleLevel = 1,                  // Operator（固定）
                 IsActive = 1,
                 CreatedAt = now,
                 CreatedBy = "SYSTEM",
                 DisplayName = "Local Operator",
                 ForcePasswordChange = 0,
-                Notes = "免登入模式專用帳號。固定 Operator 權限。",
+                Notes = "舊版免登入模式的特殊帳號。沒有密碼，無法登入；保留在 DB。",
             },
 
-            // ── Guest 特殊帳號（免密碼登入，由 SystemSetting 控制啟停） ──
+            // ── Guest 特殊帳號（舊版免密碼登入已移除；沒有密碼，無法登入；保留在 DB，使用者 2026-12-29 定案） ──
             new()
             {
                 Id = 99,
                 Username = "guest",
-                PasswordHash = "",              // 免密碼
+                PasswordHash = "",              // 沒有密碼：AuthService 一律拒絕登入
                 RoleLevel = 1,                  // Operator（固定）
                 IsActive = 1,
                 CreatedAt = now,
                 CreatedBy = "SYSTEM",
                 DisplayName = "Anonymous",
                 ForcePasswordChange = 0,
-                Notes = "Guest 特殊帳號。免密碼登入，由 SystemSetting guest_login_enabled 控制啟停。",
+                Notes = "Guest 特殊帳號。舊版免密碼登入已移除，沒有密碼，無法登入；保留在 DB。",
             },
         };
     }

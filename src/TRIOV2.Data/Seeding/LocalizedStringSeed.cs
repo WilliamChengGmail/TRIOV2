@@ -108,8 +108,6 @@ public static class LocalizedStringSeed
             "Switch Language", "切換語系", "切换语言", "言語切替"));
         seeds.AddRange(CreateGroup(ref id, "UserMenu", "Logout",
             "Logout", "登出", "登出", "ログアウト"));
-        seeds.AddRange(CreateGroup(ref id, "UserMenu", "CloseApp",
-            "Close Application", "關閉應用程式", "关闭应用程序", "アプリを閉じる"));
         seeds.AddRange(CreateGroup(ref id, "UserMenu", "LogoutConfirmTitle",
             "Logout Confirmation", "登出確認", "登出确认", "ログアウト確認"));
         seeds.AddRange(CreateGroup(ref id, "UserMenu", "LogoutConfirmMessage",
@@ -222,20 +220,6 @@ public static class LocalizedStringSeed
         // ══════════════════════════════════════════
         // UserMenu 模組 — Service Mode 切換
         // ══════════════════════════════════════════
-        seeds.AddRange(CreateGroup(ref id, "UserMenu", "ServiceMode",
-            "Service Mode", "Service Mode", "Service Mode", "サービスモード"));
-        seeds.AddRange(CreateGroup(ref id, "UserMenu", "ServiceModeTitle",
-            "Service Mode Login", "Service Mode 登入", "Service Mode 登录", "サービスモード ログイン"));
-        seeds.AddRange(CreateGroup(ref id, "UserMenu", "ServiceModeMessage",
-            "Enter Service credentials to proceed.",
-            "請輸入 Service 帳號密碼以進入。",
-            "请输入 Service 账号密码以进入。",
-            "サービスアカウントの認証情報を入力してください。"));
-        seeds.AddRange(CreateGroup(ref id, "UserMenu", "ServiceModeInsufficientRole",
-            "Service role or higher is required.",
-            "需要 Service 以上角色權限。",
-            "需要 Service 以上角色权限。",
-            "Service 以上の権限が必要です。"));
         seeds.AddRange(CreateGroup(ref id, "UserMenu", "ExitServiceModeTitle",
             "Exit Service Mode", "退出 Service Mode", "退出 Service Mode", "サービスモード終了"));
         seeds.AddRange(CreateGroup(ref id, "UserMenu", "ExitServiceModeMessage",
@@ -530,11 +514,6 @@ public static class LocalizedStringSeed
             "系統錯誤",
             "系统错误",
             "システムエラー"));
-        seeds.AddRange(CreateGroup(ref id, "Login", "GuestHint",
-            "Guest account — tap Login to continue.",
-            "訪客帳號 — 請直接點選登入。",
-            "访客账号 — 请直接点击登录。",
-            "ゲストアカウント — ログインをタップしてください。"));
         seeds.AddRange(CreateGroup(ref id, "Login", "Username",
             "Username", "帳號", "账号", "ユーザー名"));
         seeds.AddRange(CreateGroup(ref id, "Login", "Password",
@@ -706,11 +685,6 @@ public static class LocalizedStringSeed
             "另一個 USB 正在處理中，此裝置已排入佇列等待。",
             "另一个 USB 正在处理中，此设备已排入队列等待。",
             "別の USB が処理中です。このデバイスはキューに追加されました。"));
-        seeds.AddRange(CreateGroup(ref id, "UsbSecurity", "GuestBlocked",
-            "USB functions are disabled in Guest mode. Please log in with an authorized account.",
-            "Guest 模式下所有 USB 功能已禁用，請以具權限的帳號登入後操作。",
-            "Guest 模式下所有 USB 功能已禁用，请以具权限的账号登录后操作。",
-            "ゲストモードでは USB 機能が無効です。権限のあるアカウントでログインしてください。"));
 
         // ══════════════════════════════════════════
         // Data 模組 — 數據紀錄頁面
