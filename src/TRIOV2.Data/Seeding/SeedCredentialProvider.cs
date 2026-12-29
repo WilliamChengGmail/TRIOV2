@@ -5,7 +5,7 @@ using TRIO2026.Data.Extensions;
 namespace TRIO2026.Data.Seeding;
 
 /// <summary>
-/// 種子密碼供應器 — 提供 admin／service／operator 種子帳號的初始密碼（root 另以雜湊寫在 UserSeed）
+/// 種子密碼供應器 — 提供 admin／service 種子帳號的初始密碼（root 另以雜湊寫在 UserSeed）
 ///
 /// ⚠️ 資安設計（2026-12-29 修正：密碼不再印到 Console，也不寫入檔案）：
 ///   1. 只有 main.db 需要補入種子帳號時才會呼叫（DatabaseInitializer 延後載入），平常啟動不產生密碼。
@@ -19,9 +19,9 @@ namespace TRIO2026.Data.Seeding;
 /// seed_credentials.json 格式：
 ///   {
 ///     "admin": "YourPassword",
-///     "service": "YourPassword",
-///     "operator": "YourPassword"
+///     "service": "YourPassword"
 ///   }
+///   （operator 已不再自動建立；檔案中若仍有 operator 會被忽略）
 ///
 /// 製作者: Office of William
 /// </summary>
@@ -32,10 +32,10 @@ public static class SeedCredentialProvider
     /// <summary>需要初始密碼的種子帳號與隨機密碼長度</summary>
     private static readonly (string Username, int Length)[] SeedAccounts =
     {
-        ("admin", 16), ("service", 16), ("operator", 12)
+        ("admin", 16), ("service", 16)
     };
 
-    /// <summary>此帳號是否使用種子密碼（admin、service、operator）</summary>
+    /// <summary>此帳號是否使用種子密碼（admin、service）</summary>
     public static bool UsesSeedPassword(string username)
         => SeedAccounts.Any(a => string.Equals(a.Username, username, StringComparison.OrdinalIgnoreCase));
 

@@ -617,7 +617,7 @@ public static class DatabaseInitializer
                     .Where(u => !existingIds.Contains(u.Id) && !existingUsernames.Contains(u.Username))
                     .Select(u => u.Id)
                     .ToHashSet();
-                // guest、local_operator、root 不需要種子密碼；只有補 admin／service／operator 時才取得密碼
+                // root 不需要種子密碼；只有補 admin／service 時才取得密碼
                 var needsPasswords = template.Any(u => missingIds.Contains(u.Id) && SeedCredentialProvider.UsesSeedPassword(u.Username));
                 var users = !needsPasswords
                     ? template

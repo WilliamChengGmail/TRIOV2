@@ -515,3 +515,18 @@
   - `UserSeed.GetSeedData` 的雜湊函式改為必填，移除 PLACEHOLDER 備援；`DatabaseInitializer.PasswordHasher` 未設定時拒絕建立種子帳號。
 - 全新安裝取得密碼的流程：Root 產生 Service 初始密碼 → Service 登入後在帳號管理重設 Admin 的密碼（operator 由 Admin 重設）。
 - 驗證：DB 副本測試 234 項全數通過，新增 10 項（攔截 Console 輸出）：全新安裝沒有密碼框、不留密碼檔、三組帳號為 BCrypt 且空密碼無法通過、Console 只記錄帳號名稱；既有 DB 再次啟動不產生也不讀取密碼；有密碼檔時使用檔案密碼、Console 不含密碼、缺少的帳號以隨機密碼補上、初始化後刪檔；既有 DB 放了密碼檔時不改既有密碼且照樣刪檔。
+
+## 進度更新（2026-12-29）：種子不再建立 guest、local_operator
+- 使用者定案：種子與系統架構不再自動建立 guest（Id 99）、local_operator（Id 100）。`UserSeed` 已移除這兩筆。
+- 全新安裝的種子帳號只剩 admin（1）、service（2）、operator（3）、root（98）。
+- 既有 DB 中的這兩筆資料保留不動（先前定案：帳號保留在 DB）；App 端對它們的保護（保留名稱、不可修改／刪除、不列入出廠清除、不計入帳號上限、帳號列表不列 local_operator）繼續有效，新安裝沒有這兩個帳號時不受影響。guest、local_operator 仍是保留名稱，新安裝也不能建立同名帳號。
+- Id 99、100 不再分配給其他種子帳號（避免與既有 DB 的舊資料衝突）。
+- 驗證：DB 副本測試 236 項全數通過，新增 2 項：全新 DB 沒有 guest、local_operator（也沒有 Id 99、100）；既有 DB 的兩筆保留。
+
+## 進度更新（2026-12-29）：種子也不再建立 operator
+- 使用者定案：operator（Id 3）也不再自動建立。原因：它在出廠前自動建立、完成出廠時一定被假刪除，實際用不到；出廠自檢 7 項與完成出廠都不依賴它（沒有一般 User 時完成出廠照常執行，刪除 0 個）。
+- 全新安裝的種子帳號只剩 **admin（1）、service（2）、root（98）**。
+- `SeedCredentialProvider` 的種子密碼只剩 admin、service；`seed_credentials.json` 中若仍有 operator 會被忽略。
+- 既有 DB 中的 operator 保留不動；Id 3、99、100 不再分配給其他種子帳號。
+- 全新安裝取得密碼：Root 產生 Service 初始密碼 → Service 重設 Admin 密碼；一般 User 由 Admin 建立。
+- 驗證：DB 副本測試 238 項全數通過（全新 DB 只有 admin、service、root 3 筆；既有 DB 的 operator、guest、local_operator 保留；全新安裝不建立 operator；密碼檔裡的 operator 被忽略）。

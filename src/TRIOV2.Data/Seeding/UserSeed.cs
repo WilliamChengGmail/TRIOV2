@@ -14,15 +14,21 @@ namespace TRIO2026.Data.Seeding;
 ///   seed_credentials.json 格式：
 ///   {
 ///     "admin": "YourAdminPassword",
-///     "service": "YourServicePassword",
-///     "operator": "YourOperatorPassword"
+///     "service": "YourServicePassword"
 ///   }
+///
+///   種子帳號：admin（1）、service（2）、root（98）。
+///   不再自動建立 operator（3）、guest（99）、local_operator（100）（使用者 2026-12-29 定案）；
+///   既有 DB 中的這些資料保留，這些 Id 不要再分配給其他種子帳號。
 /// 
 /// 製作者: Office of William
 /// </summary>
 public static class UserSeed
 {
-    /// <summary>Root 帳號 Id（保留區段，與 guest 99、local_operator 100 相鄰）</summary>
+    /// <summary>
+    /// Root 帳號 Id。3、99、100 是舊版 operator、guest、local_operator 使用過的 Id：種子已不再建立
+    /// 這三個帳號（使用者 2026-12-29 定案），既有 DB 中的資料保留；這些 Id 不要再分配給其他種子帳號。
+    /// </summary>
     public const int RootUserId = 98;
 
     /// <summary>Root 帳號名稱</summary>
@@ -76,18 +82,6 @@ public static class UserSeed
                 DisplayName = "Service Engineer",
                 ForcePasswordChange = 1,
             },
-            new()
-            {
-                Id = 3,
-                Username = "operator",
-                PasswordHash = hash(credentials.GetValueOrDefault("operator", "")),
-                RoleLevel = 1,
-                IsActive = 1,
-                CreatedAt = now,
-                CreatedBy = "SYSTEM",
-                DisplayName = "Operator",
-                ForcePasswordChange = 1,
-            },
 
             // ── Root：出廠前後最高級別維護用的獨立特殊帳號（不等於 Admin Role，不出現在帳號列表） ──
             new()
@@ -102,36 +96,6 @@ public static class UserSeed
                 DisplayName = "plexbio_root",
                 ForcePasswordChange = 0,        // 密碼由維護管道管理，不強制變更
                 Notes = "Root 特殊帳號。出廠前後最高級別維護用；登入後沿用 Service Mode。",
-            },
-
-            // ── 舊版免登入模式的特殊帳號（沒有密碼，無法登入；保留在 DB，使用者 2026-12-29 定案） ──
-            new()
-            {
-                Id = 100,
-                Username = "local_operator",
-                PasswordHash = "",              // 沒有密碼：AuthService 一律拒絕登入
-                RoleLevel = 1,                  // Operator（固定）
-                IsActive = 1,
-                CreatedAt = now,
-                CreatedBy = "SYSTEM",
-                DisplayName = "Local Operator",
-                ForcePasswordChange = 0,
-                Notes = "舊版免登入模式的特殊帳號。沒有密碼，無法登入；保留在 DB。",
-            },
-
-            // ── Guest 特殊帳號（舊版免密碼登入已移除；沒有密碼，無法登入；保留在 DB，使用者 2026-12-29 定案） ──
-            new()
-            {
-                Id = 99,
-                Username = "guest",
-                PasswordHash = "",              // 沒有密碼：AuthService 一律拒絕登入
-                RoleLevel = 1,                  // Operator（固定）
-                IsActive = 1,
-                CreatedAt = now,
-                CreatedBy = "SYSTEM",
-                DisplayName = "Anonymous",
-                ForcePasswordChange = 0,
-                Notes = "Guest 特殊帳號。舊版免密碼登入已移除，沒有密碼，無法登入；保留在 DB。",
             },
         };
     }
