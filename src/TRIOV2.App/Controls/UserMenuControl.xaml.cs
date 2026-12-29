@@ -239,15 +239,16 @@ public partial class UserMenuControl : UserControl
                 BtnChangePassword.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
                 ChangePasswordSeparator.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
 
-                // 帳號管理：Admin、Service、Root 可見（Service 只能設定非 Service 帳號密碼、立即指定 Admin）
-                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin or RoleLevel.Service or RoleLevel.Root;
+                // 帳號管理：選單只給 Admin。Service／Root 的入口在主畫面的卡片
+                // （使用者 2026-12-29 定案；Service 只能設定非 Service 帳號密碼、立即指定 Admin）
+                var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
+                var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin;
                 BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
                 AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
 
-                // Home 按鈕：ShowHomeButton=False，或 Service／Root 已在主畫面（Service Mode）時隱藏；
-                // Service／Root 在其他頁面（例如帳號管理）按 HOME 回 Service Mode
-                var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
-                if (!ShowHomeButton || (isMaintenanceRole && IsMaintenanceHome))
+                // Home 按鈕：ShowHomeButton=False 時隱藏；Service／Root 一律不顯示
+                // （功能都從主畫面卡片進入，各頁面以左上角「返回」回主畫面；使用者 2026-12-29 定案）
+                if (!ShowHomeButton || isMaintenanceRole)
                 {
                     BtnHome.Visibility = Visibility.Collapsed;
                     HomeSeparator.Visibility = Visibility.Collapsed;

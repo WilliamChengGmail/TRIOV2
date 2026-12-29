@@ -14,7 +14,8 @@ namespace TRIO2026.App.Views.Pages;
 ///   - 產生 Service 初始密碼（只顯示一次，同時顯示機台 UUID）
 ///   - 出廠前系統自檢 → 全部通過才可「完成出廠」
 ///   - Root 歷程（第二階段 2B）
-/// Service／Root 共用（第二階段 2B）：系統事件紀錄（含封存）、系統設定唯讀檢視。
+/// Service／Root 共用：帳號管理入口（由右上角選單移到卡片）、
+/// 系統事件紀錄（含封存）、系統設定唯讀檢視（第二階段 2B）。
 /// 權限一律在服務層再檢查（RootMaintenanceService 僅 Root；MaintenanceLogService 依功能檢查）。
 ///
 /// 導航來源：
@@ -108,6 +109,13 @@ public partial class ServiceModePage : UserControl
         HomePanel.Visibility = Visibility.Collapsed;
         LogViewer.Visibility = Visibility.Visible;
         await LogViewer.OpenAsync(_logService, rootHistory);
+    }
+
+    /// <summary>帳號管理（Service／Root 的入口在卡片，右上角選單不再提供）</summary>
+    private void OnAccountMgmtClick(object sender, RoutedEventArgs e)
+    {
+        EventLogService.Instance.LogButtonClick("ServiceMode", "AccountMgmt");
+        (Window.GetWindow(this) as AppShell)?.NavigateTo("accountMgmt");
     }
 
     private async void OnSettingsClick(object sender, RoutedEventArgs e)

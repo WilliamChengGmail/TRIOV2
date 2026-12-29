@@ -397,6 +397,27 @@ public static class DatabaseInitializer
         StartupLogger.Current?.Info("DbInit", "PRAGMA 設定完成");
     }
 
+    /// <summary>
+    /// 建立或更新事件 DB 的資料表：執行 Migration，並把舊表名 ErrorDefinition 改為 EventCodeDefinition
+    /// （Migration 仍建立舊表名）。active 的 system_event.db 與封存檔 system_event_{期間}.db 共用，
+    /// 避免封存檔缺少 EventCodeDefinition 表。回傳是否做了改名。
+    /// </summary>
+    public static async Task<bool> EnsureEventLogSchemaAsync(EventLogDbContext context)
+    {
+        await context.Database.MigrateAsync();
+
+        var conn = context.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='ErrorDefinition'";
+        if (await cmd.ExecuteScalarAsync() == null) return false;
+
+        using var renameCmd = conn.CreateCommand();
+        renameCmd.CommandText = "ALTER TABLE ErrorDefinition RENAME TO EventCodeDefinition";
+        await renameCmd.ExecuteNonQueryAsync();
+        return true;
+    }
+
     /// <summary>初始化 EventLog DB（system_event.db）— Migration + EventCodeDefinition 種子</summary>
     private static async Task InitializeEventLogDbAsync()
     {
@@ -414,26 +435,12 @@ public static class DatabaseInitializer
                 .Options;
 
             using var context = new EventLogDbContext(options);
-            await context.Database.MigrateAsync();
+            var renamed = await EnsureEventLogSchemaAsync(context);
             log?.Info("DbInit", isNew
                 ? $"[{dbFile}] 資料庫已建立"
                 : $"[{dbFile}] Migration 完成");
-
-            // Schema 遷移：將舊表名 ErrorDefinition 重命名為 EventCodeDefinition
-            var conn = context.Database.GetDbConnection();
-            await conn.OpenAsync();
-            using (var cmd = conn.CreateCommand())
-            {
-                cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='ErrorDefinition'";
-                var oldExists = await cmd.ExecuteScalarAsync();
-                if (oldExists != null)
-                {
-                    using var renameCmd = conn.CreateCommand();
-                    renameCmd.CommandText = "ALTER TABLE ErrorDefinition RENAME TO EventCodeDefinition";
-                    await renameCmd.ExecuteNonQueryAsync();
-                    log?.Info("DbInit", $"[{dbFile}] 已將 ErrorDefinition 表重命名為 EventCodeDefinition");
-                }
-            }
+            if (renamed)
+                log?.Info("DbInit", $"[{dbFile}] 已將 ErrorDefinition 表重命名為 EventCodeDefinition");
 
             // 增量植入 + 同步更新 EventCodeDefinition（by Id + Code）
             var seedErrors = EventCodeDefinitionSeed.GetSeedData();

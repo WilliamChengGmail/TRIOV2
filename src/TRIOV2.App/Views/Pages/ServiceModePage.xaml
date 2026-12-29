@@ -89,7 +89,7 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
 
-            <!-- 功能卡片：🔑🏭🕵️ 僅 Root；📋⚙️ Service／Root（第二階段 2A、2B） -->
+            <!-- 功能卡片：🔑🏭🕵️ 僅 Root；👥📋⚙️ Service／Root（第二階段 2A、2B；帳號管理入口自右上角選單移到卡片） -->
             <WrapPanel x:Name="CardsPanel" HorizontalAlignment="Center" MaxWidth="1100" Margin="0,8,0,0">
                 <Button x:Name="CardGeneratePassword" Style="{StaticResource MaintCardButton}" Click="OnGenerateServicePasswordClick">
                     <StackPanel>
@@ -111,6 +111,18 @@
                                    FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
                                    Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding [RootMaint.FactorySelfCheckSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CardAccountMgmt" Style="{StaticResource MaintCardButton}" Click="OnAccountMgmtClick">
+                    <StackPanel>
+                        <TextBlock Text="👥" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [ServiceMode.CardAccountMgmt], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [ServiceMode.CardAccountMgmtSub], Source={x:Static svc:LocalizationService.Instance}}"
                                    FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
                                    Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
                     </StackPanel>

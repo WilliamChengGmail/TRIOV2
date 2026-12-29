@@ -15,6 +15,24 @@
         <Border Grid.Row="0" Background="#162233" Padding="24,14">
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Service／Root：返回主畫面（與其他維護卡片的返回方式一致；Admin 沿用右上角 HOME） -->
+                    <Button x:Name="BtnBackHome" Visibility="Collapsed" Click="OnBackHomeClick" Cursor="Hand"
+                            Margin="0,0,16,0" Height="56" MinWidth="110" FontSize="20"
+                            Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource CardBackgroundAltBrush}"
+                            Content="{Binding [Common.Back], Source={x:Static svc:LocalizationService.Instance}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="16,0">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                     <TextBlock Text="👥" FontSize="28" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <TextBlock x:Name="PageTitle" Text="Account Management"
                                FontSize="26" FontWeight="SemiBold"

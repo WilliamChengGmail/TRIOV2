@@ -1763,6 +1763,18 @@ public static class LocalizedStringSeed
             "自检有项目未通过，无法完成出厂。",
             "不合格の項目があるため、出荷を完了できません。"));
 
+        // ServiceMode：帳號管理卡片（Service／Root 的入口由右上角選單移到主畫面卡片）
+        seeds.AddRange(CreateGroup(ref id, "ServiceMode", "CardAccountMgmt",
+            "Account Management",
+            "帳號管理",
+            "账号管理",
+            "アカウント管理"));
+        seeds.AddRange(CreateGroup(ref id, "ServiceMode", "CardAccountMgmtSub",
+            "Create and delete accounts, reset passwords, assign Admin",
+            "建立／刪除帳號、重設密碼、指定 Admin",
+            "创建／删除账号、重设密码、指定 Admin",
+            "アカウントの作成・削除、パスワード再設定、Admin 指定"));
+
         // ══════════════════════════════════════════
         // MaintLog 模組 — 系統事件紀錄／Root 歷程／系統設定（Root 第二階段 2B）
         // ══════════════════════════════════════════

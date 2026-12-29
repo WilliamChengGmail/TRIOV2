@@ -461,3 +461,28 @@
 **開發機現況**
 - `Database_Backup/` 的 `system_event_202605.db`、`system_event_202606.db` 沒有 SystemEvent 表，`202607`、`202608` 是空的；active 的 `system_event.db` 仍保有 2026-05 起的全部事件。事件紀錄畫面會把前兩個列為「無法讀取」。封存機制本身沒有在這次修改。
 - 開發機的 `main.db`、`system_config.db` 已在實測時完成出廠（一般 User 已假刪除），DB 副本測試改用 git 版本的這兩個檔。
+
+## 進度更新（2026-12-29）：事件封存修正、Service／Root 帳號管理入口改為卡片
+**事件封存（`EventLogArchiveService`）**
+- 追查結果：從 2026-06 起每月封存都失敗，但事件沒有遺失（都還在 active 的 `system_event.db`）。
+  - 封存檔由 EF Migration 建立，表名仍是舊的 `ErrorDefinition`；active DB 啟動時會改名，封存流程沒有改名，寫入 `EventCodeDefinition` 時失敗，留下空殼檔。
+  - 下次啟動看到檔案已存在就跳過並記為完成，空殼檔再被搬到 `Database_Backup/`。
+  - 搬移時只搬 `.db`，`-wal`／`-shm` 留在 `Database/`，所以 202605、202606 的主檔連資料表都沒有。
+  - 只封存「上一期」，App 一段時間沒開就會漏掉月份。
+- 修正：
+  - 建表改用與 active 共用的 `DatabaseInitializer.EnsureEventLogSchemaAsync`（Migration＋改名）。
+  - 先寫暫存檔 `system_event_{期間}.tmp`，驗證筆數與來源相同、切回單一檔案模式後才改名為 `.db`；中斷留下的暫存檔下次啟動清除後重做。
+  - 驗證通過才從 active 刪除，且只刪已封存的 Id；全部完成後才 VACUUM。
+  - 每次啟動補做所有早於目前期間、尚未封存的期間；期間邊界依本機時間。
+  - 同名封存檔已存在時改用 `_2`、`_3`，不覆蓋既有封存。
+  - 某期失敗只記錄該期，其他期照常處理，且不更新 `last_archive_date`。
+  - 備份搬移前先合併 WAL，若仍有 `-wal`／`-shm` 一併搬移。
+- 已刪除開發機的空殼封存檔（`Database_Backup/system_event_202605～202608.db`）與孤立的 `-wal`／`-shm`，刪除前確認都沒有事件。
+- 開發機下次啟動時，會把 2026-05～11 的事件從 active 移到月封存檔，再依備份排程搬到 `Database_Backup/`；系統事件紀錄畫面照樣查得到。
+
+**帳號管理入口（使用者 2026-12-29 定案）**
+- Service／Root 的帳號管理入口由右上角選單移到主畫面卡片（👥）。Service：👥📋⚙️；Root：🔑🏭👥／📋🕵️⚙️。
+- Service／Root 的右上角選單不再有「帳號管理」與 HOME。
+- 帳號管理頁對 Service／Root 在左上角顯示「返回」，與其他卡片畫面一致；Admin 維持原本的選單入口與 HOME。
+
+**驗證**：DB 副本測試 219 項全數通過，新增封存 19 項（補做多個月份、失敗期間保留事件、月份邊界、封存檔含對照表、單一檔案、同名改用 _2、暫存檔清除、只刪已封存事件、重跑不重複、備份搬移不留 -wal／-shm、搬移後 Log 檢視仍查得到、每週／每季期間）與帳號管理卡片字串 1 項。
