@@ -221,10 +221,6 @@ public class SystemSettingService
     // 登入、密碼、鎖定規則依 SRS 已改為程式常數，見 TRIO2026.Core.Security.SecurityPolicy
     // ═══════════════════════════════════════
 
-    /// <summary>Init 畫面等待秒數（預設 2）</summary>
-    public int InitWaitSeconds
-        => GetLiveInt("Auth", "init_wait_seconds", 2);
-
     // ═══════════════════════════════════════
     // Device 設定
     // ═══════════════════════════════════════

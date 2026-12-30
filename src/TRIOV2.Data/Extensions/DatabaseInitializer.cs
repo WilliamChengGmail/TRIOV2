@@ -214,7 +214,8 @@ public static class DatabaseInitializer
                     log?.Info("DbInit", $"[{dbFile}] 已完成 {migratedCount} 筆硬體/OS 偵測資料的 Id 遷移（54~65 → 901~912）");
             }
 
-            // 移除已依 SRS 改為程式常數的設定（TRIO2026.Core.Security.SecurityPolicy）
+            // 移除已依 SRS 改為程式常數的設定（TRIO2026.Core.Security.SecurityPolicy），
+            // 以及已無程式使用的設定（init_wait_seconds：InitPage 已移除，2026-12-29）
             // 決策紀錄：docs/SRS-設定落實程式碼-執行計劃.md
             {
                 var retired = new (string Category, string Key)[]
@@ -225,6 +226,7 @@ public static class DatabaseInitializer
                     ("Auth", "guest_account_username"),
                     ("Auth", "guest_login_enabled"),
                     ("Auth", "guest_multilanguage_enabled"),
+                    ("Auth", "init_wait_seconds"),
                     ("Auth", "login_required"),
                     ("LoginUI", "lock_screen_admin_action"),
                     ("LoginUI", "lock_screen_switch_user_enabled"),

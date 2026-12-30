@@ -69,18 +69,7 @@ public static class SystemSettingSeed
                 Remark = "✅ 已實作 — AppShell.cs Closing 事件攔截"
             },
 
-            // ══════════════════════════════════════
-            // Auth — 認證設定
-            // ══════════════════════════════════════
-            new()
-            {
-                Id = 7,
-                Category = "Auth",
-                Key = "init_wait_seconds",
-                Value = "2",
-                Description = "Init 畫面等待秒數",
-                Remark = "✅ 已實作 — InitPage.cs 讀取控制倒數秒數"
-            },
+            // Auth — init_wait_seconds（Id 7）已移除：InitPage 已刪除（2026-12-29），既有 DB 由 DatabaseInitializer 清除
 
             // ══════════════════════════════════════
             // Device — 裝置運作模式

@@ -530,3 +530,10 @@
 - 既有 DB 中的 operator 保留不動；Id 3、99、100 不再分配給其他種子帳號。
 - 全新安裝取得密碼：Root 產生 Service 初始密碼 → Service 重設 Admin 密碼；一般 User 由 Admin 建立。
 - 驗證：DB 副本測試 238 項全數通過（全新 DB 只有 admin、service、root 3 筆；既有 DB 的 operator、guest、local_operator 保留；全新安裝不建立 operator；密碼檔裡的 operator 被忽略）。
+
+## 進度：移除 InitPage 與 init_wait_seconds（2026-12-29）
+
+- 刪除 `Views/Pages/InitPage.xaml`／`.xaml.cs`：舊版免登入模式的倒數頁，AppShell 已無導向（`797fb5e` 起），且寫死 "TRIO"／"2026"／"v2026.1.0"。
+- 移除 `SystemSettingService.InitWaitSeconds`；`SystemSettingSeed` 不再建立 `Auth.init_wait_seconds`（Id 7）。
+- `DatabaseInitializer` 退役清單加入 `("Auth", "init_wait_seconds")`，既有 DB 的該列於啟動時刪除。Auth 分類至此已無任何設定。
+- `src/Tools/DbMigrate` 為一次性舊版遷移工具，不修改。

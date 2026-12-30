@@ -70,7 +70,7 @@
 - `DatabaseInitializer` 啟動時刪除上表 29 筆設定；`SystemSettingSeed` 同步移除。
 - 密碼政策統一（`PasswordPolicyService`）；暫時密碼改 8 碼英數。
 - 登入頁移除帳號下拉、記住密碼、Guest 免密碼登入、純數字鍵盤；每次啟動清除舊版記憶的帳密。
-- 一律需要登入：移除免登入（local_operator／InitPage 導向）分支。`InitPage`、`IsGuestLogin` 等程式碼仍在，列入後續 Guest 清理。
+- 一律需要登入：移除免登入（local_operator／InitPage 導向）分支。`InitPage`、`IsGuestLogin` 等程式碼仍在，列入後續 Guest 清理。（2026-12-29 更新：Guest 殘留已清理；InitPage 與 `init_wait_seconds` 已移除。）
 - 鎖定畫面：按鈕改為「強制登出」，任何帳號驗證後可登出；實驗進行中（`IRunExecutionService` 狀態非 Idle／Completed／Stopped）不顯示。
 - 帳號管理：移除手動鎖定；**解鎖按鈕改為帳號被鎖定時一律顯示**（原本受 account_lock_enabled=0 影響，連解鎖也隱藏）。
 
