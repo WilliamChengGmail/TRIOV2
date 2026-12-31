@@ -552,3 +552,17 @@
   - Service 主畫面新增「UV 消毒」卡片（`CardUv`），Root 隱藏。
   - UV 頁左上角新增「返回」（僅 Service，UV 執行中停用），回 Service 主畫面；從 Service 主畫面進入時與從主選單進入一樣重設為預設值。
   - 新字串 `ServiceMode.CardUvSub`（4 語系），字串種子共 561 組、無重複。
+
+## 進度：實驗 Data 90 天自動刪除（2026-12-31，FR-DATA-001／002／004／005）
+
+- 新增 `Services/DataRetentionService.cs`（使用者 2026-12-31 定案）：
+  - 起算日：`TestRecord.StartTime` 的本地日期；產生日期 + 91 天當天起刪除（1/1 → 保留到 4/1，4/2 起刪除）。保存天數沿用 `SecurityPolicy.DataRetentionDays = 90`。
+  - 永久保存：`main.db` 中 `IsInstallationAdmin = 1` 的帳號所執行的實驗不刪，依帳號判斷，不論日後轉移、降級或刪除。讀不到 main.db 時整批中止、不刪任何資料。
+  - StartTime 無法解析的紀錄不刪，寫入 `WRN-1008`（含 RunId）。沒有操作者（OperatorUserId 為 null）的過期資料照常刪除。
+  - 實體刪除：每批 500 筆，交易內依序刪除 SampleResult、ReportSnapshot、TestRecord；報告檔只刪 App 資料夾內的檔案（USB 等外部位置不動）；完成後 VACUUM。
+  - 刪除紀錄：每批寫入 `INF-1007`（刪除筆數、RunId 清單、基準日）；失敗寫入 `WRN-1009`，下次檢查重試。
+  - 時機：App 啟動時（事件封存之後）執行一次；之後每小時檢查，當天已完成就不再執行；實驗進行中跳過。
+- 事件代碼：`INF-1007`、`WRN-1008`、`WRN-1009`（Category `Data`，Id 117–119）。
+- 開發機影響（使用者同意）：`data.db` 的 2026 年 1 月測試資料在 App 下次啟動時刪除，admin（Id 1）的 14 筆與壞日期 1 筆保留；需要時從 git 還原 `Database/data.db`。
+- 驗證：harness 新增 19 項（日期解析與邊界、實驗中跳過、main.db 異常中止、開發機副本刪除 23 筆、保護帳號降級／刪除後仍保留、子表與報告檔、VACUUM、重複執行、事件代碼植入），共 274 項通過。
+- 未處理：事件 Log 的保存期限仍是封存（不刪除），與 SRS 的期限規則對齊另議。

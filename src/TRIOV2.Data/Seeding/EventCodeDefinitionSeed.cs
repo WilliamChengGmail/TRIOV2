@@ -79,6 +79,30 @@ public static class EventCodeDefinitionSeed
                 Resolution = "檢查 Logs/crash-logs/ 是否有 fallback 日誌；確認系統穩定性",
                 UserMessageKey = null, UserMessageFallback = null
             },
+            new()
+            {
+                Id = 117, Code = "INF-1007", Category = "Data", Severity = "Info",
+                Title = "Data Retention Deleted",
+                Description = "實驗 Data 超過保存期限（產生日期 + 91 天）自動刪除；Detail 含 RunId 清單。安裝初始 Admin 的資料永久保存",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 118, Code = "WRN-1008", Category = "Data", Severity = "Warning",
+                Title = "Data Retention Date Unparseable",
+                Description = "保存期限檢查時，部分紀錄的 StartTime 無法解析，這些紀錄未刪除；Detail 含 RunId 清單",
+                Resolution = "檢查 data.db 中該 RunId 的 StartTime 格式",
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 119, Code = "WRN-1009", Category = "Data", Severity = "Warning",
+                Title = "Data Retention Failed",
+                Description = "保存期限自動刪除失敗（資料庫讀寫錯誤等）；未完成的批次不會刪除，下次檢查重試",
+                Resolution = "確認 data.db、main.db 可正常讀寫",
+                UserMessageKey = null, UserMessageFallback = null
+            },
 
             // ══════════════════════════════════
             // 2xxx — Auth 認證相關

@@ -23,6 +23,9 @@ public static class ErrorCodes
     public const string AppStartup = "INF-1004";
     public const string AppShutdown = "INF-1005";
     public const string AbnormalShutdownDetected = "WRN-1006";  // 偵測到上次非正常關閉
+    public const string DataRetentionDeleted = "INF-1007";      // 實驗 Data 超過保存期限自動刪除（SRS FR-DATA-004）
+    public const string DataRetentionUnparseable = "WRN-1008";  // 保存期限檢查：StartTime 無法解析，未刪除
+    public const string DataRetentionFailed = "WRN-1009";       // 保存期限自動刪除失敗
 
     // ── 2xxx Auth ──
     public const string LoginFailed = "WRN-2001";

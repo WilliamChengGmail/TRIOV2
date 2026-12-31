@@ -231,6 +231,7 @@ public partial class App : Application
             services.AddSingleton<LocalizationService>();
             services.AddSingleton<EventLogService>();
             services.AddSingleton<EventLogArchiveService>();
+            services.AddSingleton<DataRetentionService>();
             services.AddSingleton<IUsbSecurityService, UsbSecurityService>();
 
             _serviceProvider = services.BuildServiceProvider();
@@ -254,6 +255,12 @@ public partial class App : Application
             // 啟動歸檔檢查
             var archiveService = _serviceProvider.GetRequiredService<EventLogArchiveService>();
             archiveService.CheckAndArchiveAsync().GetAwaiter().GetResult();
+
+            // 實驗 Data 保存期限：啟動時刪除過期資料，之後每小時檢查、日期變更才再執行（SRS FR-DATA-001）
+            splashWindow.UpdateStatus("Checking data retention...");
+            var retention = _serviceProvider.GetRequiredService<DataRetentionService>();
+            Task.Run(() => retention.RunAsync()).GetAwaiter().GetResult();
+            retention.StartSchedule();
 
 
             splashWindow.UpdateStatus("Loading settings...");
