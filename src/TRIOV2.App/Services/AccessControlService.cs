@@ -58,6 +58,21 @@ public class AccessControlService
     /// </summary>
     public bool CanCreateOrDeleteAccounts => IsAdmin || IsService || IsRoot;
 
+    /// <summary>
+    /// 可執行 IntelliPlex／Custom program（開始實驗、儲存程式）的角色：Admin、User。
+    /// Service、Root 不執行程式（SRS FR-SVC-006；使用者 2026-12-28 定案）。UV 除污不在此限（使用者 2026-12-31 定案：Service 可執行）。
+    /// </summary>
+    public bool CanRunPrograms => _session.IsAuthenticated
+        && _session.CurrentRole is RoleLevel.Admin or RoleLevel.Operator;
+
+    /// <summary>要求可執行程式（Admin 或 User），否則寫入稽核 Log 並拋出例外</summary>
+    public User DemandRunProgram(string action)
+    {
+        var user = DemandAuthenticated(action);
+        if (!CanRunPrograms) throw Deny(action, $"role={user.RoleLevel}");
+        return user;
+    }
+
     /// <summary>要求可進入帳號管理（Admin 或 Service），否則拋出例外</summary>
     public User DemandAccountManagementView(string action)
     {

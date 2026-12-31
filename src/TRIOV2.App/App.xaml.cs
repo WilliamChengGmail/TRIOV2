@@ -221,8 +221,13 @@ public partial class App : Application
             services.AddSingleton<IEnvironmentControlService, MockEnvironmentControlService>();
             services.AddSingleton<IBarcodeScannerService, MockBarcodeScannerService>();
             services.AddSingleton<IDeckInspectionService, MockDeckInspectionService>();
-            services.AddSingleton<IRunExecutionService, MockRunExecutionService>();
-            services.AddSingleton<ISavedProgramStore, SavedProgramStore>();
+            // 執行程式與儲存程式：外層包權限檢查（限 Admin、User），內層換成硬體實作時檢查仍保留
+            services.AddSingleton<MockRunExecutionService>();
+            services.AddSingleton<IRunExecutionService>(sp => new AccessControlledRunExecutionService(
+                sp.GetRequiredService<MockRunExecutionService>(), sp.GetRequiredService<AccessControlService>()));
+            services.AddSingleton<SavedProgramStore>();
+            services.AddSingleton<ISavedProgramStore>(sp => new AccessControlledSavedProgramStore(
+                sp.GetRequiredService<SavedProgramStore>(), sp.GetRequiredService<AccessControlService>()));
             services.AddSingleton<LocalizationService>();
             services.AddSingleton<EventLogService>();
             services.AddSingleton<EventLogArchiveService>();
