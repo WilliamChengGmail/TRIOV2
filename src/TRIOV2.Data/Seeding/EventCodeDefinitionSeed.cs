@@ -433,7 +433,15 @@ public static class EventCodeDefinitionSeed
             {
                 Id = 116, Code = "INF-8017", Category = "Maintenance", Severity = "Info",
                 Title = "Factory Completed",
-                Description = "Root 完成出廠：一般 User 帳號假刪除（資料保留），記錄出廠時間與機台 UUID",
+                Description = "Root 完成出廠：永久刪除使用中的一般 User 與已刪除帳號（連同其實驗資料），記錄出廠時間與機台 UUID",
+                Resolution = null,
+                UserMessageKey = null, UserMessageFallback = null
+            },
+            new()
+            {
+                Id = 120, Code = "INF-8018", Category = "AccountMgmt", Severity = "Info",
+                Title = "Display Name Changed",
+                Description = "使用者從右上角選單變更自己的顯示名稱（Root 不提供）；Detail 含新舊名稱",
                 Resolution = null,
                 UserMessageKey = null, UserMessageFallback = null
             },

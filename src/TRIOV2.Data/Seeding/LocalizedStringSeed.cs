@@ -1779,6 +1779,32 @@ public static class LocalizedStringSeed
             "安装初始 Admin：数据永久保存",
             "初期インストール Admin：データは永久保存"));
 
+        // 變更顯示名稱（右上角選單；User、Admin、Service，Root 不提供。使用者 2026-12-31 定案）
+        seeds.AddRange(CreateGroup(ref id, "UserMenu", "ChangeDisplayName",
+            "Change Display Name", "變更顯示名稱", "变更显示名称", "表示名の変更"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "Current",
+            "Current display name", "目前的顯示名稱", "目前的显示名称", "現在の表示名"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "New",
+            "New display name", "新的顯示名稱", "新的显示名称", "新しい表示名"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "Notice",
+            "The display name is only shown on screen. You still sign in with your username.",
+            "顯示名稱只用於畫面顯示，登入仍使用帳號名稱。",
+            "显示名称只用于画面显示，登录仍使用账号名称。",
+            "表示名は画面表示のみに使われます。サインインには引き続きユーザー名を使用します。"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "Save",
+            "Save", "儲存", "保存", "保存"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "ErrorEmpty",
+            "Enter a display name.", "請輸入顯示名稱。", "请输入显示名称。", "表示名を入力してください。"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "ErrorInvalid",
+            "The display name can be at most {0} characters and cannot contain control characters.",
+            "顯示名稱最多 {0} 個字，且不可包含控制字元。",
+            "显示名称最多 {0} 个字，且不可包含控制字符。",
+            "表示名は {0} 文字以内で、制御文字は使用できません。"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "ErrorSame",
+            "This is already your display name.", "與目前的顯示名稱相同。", "与目前的显示名称相同。", "現在の表示名と同じです。"));
+        seeds.AddRange(CreateGroup(ref id, "DisplayName", "Success",
+            "Your display name is now \"{0}\".", "顯示名稱已變更為「{0}」。", "显示名称已变更为“{0}”。", "表示名を「{0}」に変更しました。"));
+
         // RootMaint：完成出廠改為永久刪除（使用者 2026-12-31 定案；舊的 CompleteConfirm／CompleteDone 不再使用）
         seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteConfirmPurge",
             "After completion, {0} active User account(s) and {1} deleted account(s) will be permanently removed, together with their {2} experiment record(s). This cannot be undone. The installation Admin, Admin, Service and Root are not affected. The completion time and machine UUID will be recorded.\n\nComplete factory setup now?",

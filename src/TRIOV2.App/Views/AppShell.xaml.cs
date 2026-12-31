@@ -526,6 +526,17 @@ public partial class AppShell : Window
     }
 
     /// <summary>
+    /// 變更自己的顯示名稱（右上角選單；User、Admin、Service，Root 不提供）。
+    /// 成功後重新整理目前頁面的使用者顯示。回傳新名稱，取消時為 null。
+    /// </summary>
+    public async Task<string?> ShowChangeDisplayNameAsync()
+    {
+        var result = await ChangeDisplayNameOverlayHost.ShowAsync(_sessionService.CurrentUser?.DisplayName,
+            () => _serviceProvider.GetRequiredService<AccountManagementService>());
+        return result.IsChanged ? result.NewDisplayName : null;
+    }
+
+    /// <summary>
     /// 根據 login_screen_language_mode 設定切換登入頁語系
     /// 
     /// 必須在 ClearSession() 之前呼叫，以取得當前使用者的語系偏好。

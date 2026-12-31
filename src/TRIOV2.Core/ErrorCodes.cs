@@ -80,7 +80,8 @@ public static class ErrorCodes
     public const string UsernameChanged = "INF-8014";          // Root 變更帳號名稱（username）
     public const string ServiceInitialPasswordGenerated = "INF-8015"; // Root 產生 Service 出廠初始密碼
     public const string FactorySelfCheckRun = "INF-8016";      // Root 執行出廠前系統自檢
-    public const string FactoryCompleted = "INF-8017";         // Root 完成出廠（一般 User 假刪除）
+    public const string FactoryCompleted = "INF-8017";         // Root 完成出廠（永久刪除一般 User 與已刪除帳號）
+    public const string DisplayNameChanged = "INF-8018";       // 使用者變更自己的顯示名稱
 
     // ── 9xxx Guest / Access Control ──
     // INF-9001～INF-9004（Guest 免密碼登入與限制）已停用，定義保留供舊紀錄對照

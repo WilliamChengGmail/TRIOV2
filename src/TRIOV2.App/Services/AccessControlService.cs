@@ -73,6 +73,16 @@ public class AccessControlService
         return user;
     }
 
+    /// <summary>
+    /// 可變更自己的顯示名稱：已登入的 User、Admin、Service；Root 不提供（直接從 DB 更改。使用者 2026-12-31 定案）
+    /// </summary>
+    public bool CanChangeOwnDisplayName => _session.IsAuthenticated
+        && _session.CurrentRole is RoleLevel.Operator or RoleLevel.Admin or RoleLevel.Service;
+
+    /// <summary>檢查是否可變更自己的顯示名稱；不足時寫入稽核 Log 並回傳 false</summary>
+    public bool TryDemandChangeOwnDisplayName(string action, out User operatorUser)
+        => TryDemand(CanChangeOwnDisplayName, action, out operatorUser);
+
     /// <summary>要求可進入帳號管理（Admin 或 Service），否則拋出例外</summary>
     public User DemandAccountManagementView(string action)
     {

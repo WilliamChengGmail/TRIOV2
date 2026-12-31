@@ -636,6 +636,60 @@ public partial class AccountManagementService
             .CountAsync(u => u.RoleLevel == 3 && u.IsActive == 1 && u.IsDeleted == 0);
     }
 
+    /// <summary>顯示名稱上限（與建立帳號的輸入框一致）</summary>
+    public const int DisplayNameMaxLength = 50;
+
+    /// <summary>顯示名稱為空白</summary>
+    public const string ErrorDisplayNameEmpty = "ERROR_DISPLAY_NAME_EMPTY";
+
+    /// <summary>顯示名稱超過長度或含控制字元</summary>
+    public const string ErrorDisplayNameInvalid = "ERROR_DISPLAY_NAME_INVALID";
+
+    /// <summary>與目前的顯示名稱相同</summary>
+    public const string ErrorDisplayNameSame = "ERROR_DISPLAY_NAME_SAME";
+
+    /// <summary>檢查新的顯示名稱；通過回傳 null（只檢查格式，不檢查重複：顯示名稱可與他人相同）</summary>
+    public static string? ValidateDisplayName(string? newDisplayName, string? currentDisplayName)
+    {
+        var name = newDisplayName?.Trim() ?? "";
+        if (name.Length == 0) return ErrorDisplayNameEmpty;
+        if (name.Length > DisplayNameMaxLength || name.Any(char.IsControl)) return ErrorDisplayNameInvalid;
+        if (string.Equals(name, currentDisplayName, StringComparison.Ordinal)) return ErrorDisplayNameSame;
+        return null;
+    }
+
+    /// <summary>
+    /// 變更自己的顯示名稱（DisplayName 屬於個人使用，只能改自己的；使用者 2026-12-31 定案）。
+    /// User、Admin、Service 可用；Root 不提供（直接從 DB 更改）。登入仍使用帳號名稱（Username），不受影響。
+    /// 成功後同步更新 Session 中的使用者，畫面右上角立即顯示新名稱。
+    /// </summary>
+    public async Task<(bool Success, string? Error, string? OldDisplayName)> ChangeOwnDisplayNameAsync(string? newDisplayName)
+    {
+        if (!_access.TryDemandChangeOwnDisplayName(nameof(ChangeOwnDisplayNameAsync), out var op))
+            return (false, ErrorPermission, null);
+
+        _db.ChangeTracker.Clear();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == op.Id && u.IsDeleted == 0);
+        if (user == null) return (false, ErrorPermission, null);
+
+        var error = ValidateDisplayName(newDisplayName, user.DisplayName);
+        if (error != null) return (false, error, null);
+
+        var old = user.DisplayName;
+        var name = newDisplayName!.Trim();
+        var now = DateTime.UtcNow.ToString("O");
+        user.DisplayName = name;
+        user.UpdatedAt = now;
+        user.UpdatedBy = op.Username;
+        await _db.SaveChangesAsync();
+
+        op.DisplayName = name; // Session 中的使用者物件
+        EventLogService.Instance?.LogInfo("AccountMgmt", nameof(AccountManagementService),
+            TRIO2026.Core.ErrorCodes.DisplayNameChanged, "Display Name Changed",
+            $"UserId={user.Id}, Username={user.Username}, Old={old}, New={name}");
+        return (true, null, old);
+    }
+
     /// <summary>預留：更新使用者基本資料（未來版本實作）</summary>
     public Task<(bool Success, string? Error)> UpdateUserProfileAsync(
         int userId, string? displayName, string? department, string? email, string? notes)

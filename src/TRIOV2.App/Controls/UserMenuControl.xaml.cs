@@ -195,6 +195,11 @@ public partial class UserMenuControl : UserControl
             BtnChangePassword.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
             ChangePasswordSeparator.Visibility = canChangePassword ? Visibility.Visible : Visibility.Collapsed;
 
+            // 變更顯示名稱：User、Admin、Service；Root 不提供（直接從 DB 更改。使用者 2026-12-31 定案）
+            var canChangeDisplayName = _sessionService.CurrentRole is RoleLevel.Operator or RoleLevel.Admin or RoleLevel.Service;
+            BtnChangeDisplayName.Visibility = canChangeDisplayName ? Visibility.Visible : Visibility.Collapsed;
+            ChangeDisplayNameSeparator.Visibility = canChangeDisplayName ? Visibility.Visible : Visibility.Collapsed;
+
             // 帳號管理：選單只給 Admin。Service／Root 的入口在主畫面的卡片
             // （使用者 2026-12-29 定案；Service 只能設定非 Service 帳號密碼、立即指定 Admin）
             var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
@@ -324,6 +329,28 @@ public partial class UserMenuControl : UserControl
                 loc["PasswordUI.SuccessMessage"],
                 loc["Common.OK"],
                 OverlayDialogIcon.Success);
+        }
+    }
+
+    /// <summary>變更自己的顯示名稱</summary>
+    private async void OnChangeDisplayNameClick(object sender, RoutedEventArgs e)
+    {
+        CloseAllOverlays();
+        EventLogService.Instance.LogButtonClick("UserMenu", "ChangeDisplayName");
+
+        if (_sessionService?.CurrentUser == null) return;
+        if (Window.GetWindow(this) is not AppShell shell) return;
+
+        var newName = await shell.ShowChangeDisplayNameAsync();
+        if (newName == null) return;
+
+        RefreshUserDisplay();
+        if (_dialogOverlay != null)
+        {
+            var loc = LocalizationService.Instance;
+            await _dialogOverlay.ShowAsync(loc["UserMenu.ChangeDisplayName"],
+                string.Format(loc["DisplayName.Success"], newName),
+                loc["Common.OK"], OverlayDialogIcon.Success);
         }
     }
 

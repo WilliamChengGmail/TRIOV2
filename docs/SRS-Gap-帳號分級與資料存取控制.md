@@ -596,3 +596,14 @@
    - `DataRetentionService.DeleteTestRecordsAsync`、`TryDeleteOwnedFile` 改為共用的靜態方法。
 - 新字串 11 組 × 4 語系。
 - 驗證：harness 共 292 項通過（移除 4 項停用測試，新增已刪除帳號清單 10 項、完成出廠永久刪除與資料清除 6 項）。harness 改用 git 版本的 data.db（開發機 data.db 已於 12/31 14:11 App 啟動時依 90 天規則刪除 23 筆）。
+
+## 進度：右上角選單變更顯示名稱（2026-12-31，使用者定案）
+
+- 釐清：帳號管理的「變更帳號名稱」改的是 Username（僅 Root，`ChangeUsernameAsync`）；DisplayName 原本只在建立帳號時設定，之後無法變更。
+- DisplayName 屬於個人使用：右上角選單新增「變更顯示名稱」，User、Admin、Service 可改**自己的**；Root 不提供（直接從 DB 更改）。
+  - `AccountManagementService.ChangeOwnDisplayNameAsync`：只改登入者自己，成功後同步更新 Session 中的使用者（右上角立即顯示）；記錄 `INF-8018`（Id 120，含新舊名稱）。
+  - `AccessControlService.CanChangeOwnDisplayName`／`TryDemandChangeOwnDisplayName`：Root、未登入拒絕並記 WRN-9015。
+  - 規則：去除前後空白後 1–50 字（與建立帳號輸入框一致）、不可含控制字元、不可與目前相同；**可與他人相同**（登入用的是帳號名稱）。
+  - 新 Overlay `ChangeDisplayNameOverlay`（掛在 AppShell，含觸控鍵盤），預先填入目前名稱。
+- 順帶更新 `INF-8017` 說明為「永久刪除」（種子依 Id 同步）。新字串 10 組，共 581 組、無重複。
+- 驗證：harness 新增 10 項，共 302 項通過。
