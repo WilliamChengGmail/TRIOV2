@@ -537,3 +537,18 @@
 - 移除 `SystemSettingService.InitWaitSeconds`；`SystemSettingSeed` 不再建立 `Auth.init_wait_seconds`（Id 7）。
 - `DatabaseInitializer` 退役清單加入 `("Auth", "init_wait_seconds")`，既有 DB 的該列於啟動時刪除。Auth 分類至此已無任何設定。
 - `src/Tools/DbMigrate` 為一次性舊版遷移工具，不修改。
+
+## 進度：執行程式服務層角色檢查（2026-12-31）
+
+- 新增 `Services/AccessControlledRunServices.cs`：
+  - `AccessControlledRunExecutionService` 包住實際的 `IRunExecutionService`，`StartAsync` 前要求 Admin 或 User；Service、Root、未登入一律拒絕（WRN-9015 稽核 Log、拋出 `UnauthorizedAccessException`），內層不被呼叫。
+  - 暫停／繼續／停止不檢查：停止屬安全動作，且實驗進行中鎖定畫面不允許換人登入。
+  - `AccessControlledSavedProgramStore`：儲存程式限 Admin、User；讀取清單不檢查。
+- `AccessControlService` 新增 `CanRunPrograms`、`DemandRunProgram`。
+- DI 改為外層包檢查、內層為模擬實作；之後換成硬體實作只換內層，檢查保留。
+- 使用者定案（2026-12-31）：Service 可執行 UV 除污，UV 不在本次限制範圍。
+- 驗證：harness 新增 11 項（各角色開始實驗與儲存程式、內層未被呼叫、暫停／停止不受限、讀取不受限），共 253 項通過。
+- UV 入口（使用者 2026-12-31 定案：Service 加 UV 卡片，Root 不提供）：
+  - Service 主畫面新增「UV 消毒」卡片（`CardUv`），Root 隱藏。
+  - UV 頁左上角新增「返回」（僅 Service，UV 執行中停用），回 Service 主畫面；從 Service 主畫面進入時與從主選單進入一樣重設為預設值。
+  - 新字串 `ServiceMode.CardUvSub`（4 語系），字串種子共 561 組、無重複。

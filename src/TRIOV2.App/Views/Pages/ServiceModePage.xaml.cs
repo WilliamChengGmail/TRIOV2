@@ -79,6 +79,8 @@ public partial class ServiceModePage : UserControl
         CardGeneratePassword.Visibility = rootOnly;
         CardSelfCheck.Visibility = rootOnly;
         CardRootHistory.Visibility = rootOnly;
+        // UV 消毒僅 Service（使用者 2026-12-31 定案：Service 可執行 UV 除污，Root 不提供）
+        CardUv.Visibility = isRoot ? Visibility.Collapsed : Visibility.Visible;
 
         // 換人登入時回到主畫面
         ShowHome();
@@ -110,6 +112,12 @@ public partial class ServiceModePage : UserControl
     }
 
     /// <summary>帳號管理（Service／Root 的入口在卡片，右上角選單不再提供）</summary>
+    private void OnUvClick(object sender, RoutedEventArgs e)
+    {
+        EventLogService.Instance.LogButtonClick("ServiceMode", "UvDecontamination");
+        (Window.GetWindow(this) as AppShell)?.NavigateTo("uv");
+    }
+
     private void OnAccountMgmtClick(object sender, RoutedEventArgs e)
     {
         EventLogService.Instance.LogButtonClick("ServiceMode", "AccountMgmt");

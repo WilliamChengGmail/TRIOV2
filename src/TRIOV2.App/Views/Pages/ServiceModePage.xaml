@@ -163,6 +163,19 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <!-- UV 消毒（僅 Service；使用者 2026-12-31 定案，Root 不提供） -->
+                <Button x:Name="CardUv" Style="{StaticResource MaintCardButton}" Click="OnUvClick">
+                    <StackPanel>
+                        <TextBlock Text="💡" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding [UV.Title], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding [ServiceMode.CardUvSub], Source={x:Static svc:LocalizationService.Instance}}"
+                                   FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </WrapPanel>
         </StackPanel>
 

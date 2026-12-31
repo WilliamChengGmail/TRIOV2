@@ -52,10 +52,32 @@
         <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderDarkBrush}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
-                <TextBlock Text="TRIO V2"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="18" VerticalAlignment="Center"
-                           HorizontalAlignment="Left"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <!-- Service：返回 Service 主畫面（與帳號管理等維護卡片的返回方式一致；其他角色沿用右上角 HOME） -->
+                    <Button x:Name="BtnBackHome" Visibility="Collapsed" Click="OnBackHomeClick" Cursor="Hand"
+                            Margin="0,0,16,0" Height="56" MinWidth="110" FontSize="20"
+                            Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource CardBackgroundAltBrush}"
+                            Content="{Binding [Common.Back], Source={x:Static svc:LocalizationService.Instance}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="16,0">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <TextBlock Text="TRIO V2"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="18" VerticalAlignment="Center"/>
+                </StackPanel>
 
                 <TextBlock Text="{Binding [UV.Title], Source={x:Static svc:LocalizationService.Instance}}"
                            Foreground="{DynamicResource TextPrimaryBrush}"

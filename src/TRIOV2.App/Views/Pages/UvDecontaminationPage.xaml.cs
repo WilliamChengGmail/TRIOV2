@@ -4,6 +4,7 @@ using TRIO2026.App.Controls;
 using TRIO2026.App.Services;
 using TRIO2026.App.ViewModels;
 using TRIO2026.Core;
+using TRIO2026.Core.Enums;
 
 namespace TRIO2026.App.Views.Pages;
 
@@ -52,6 +53,7 @@ public partial class UvDecontaminationPage : UserControl
             if (e.PropertyName == nameof(UvDecontaminationViewModel.IsRunning))
             {
                 UserMenu.IsHomeEnabled = !_viewModel.IsRunning;
+                BtnBackHome.IsEnabled = !_viewModel.IsRunning;
                 UserMenu.IsUserIconEnabled = !_viewModel.IsRunning;
 
                 // 註：UV 執行中不暫停閒置計時器
@@ -70,12 +72,17 @@ public partial class UvDecontaminationPage : UserControl
             EventLogService.Instance.LogUvAction("PageEnter",
                 $"FromPage={fromPage ?? "null"}", ErrorCodes.UvPageEnter);
 
+            // Service 從主畫面卡片進入，以左上角「返回」回主畫面（右上角選單沒有 HOME）
+            BtnBackHome.Visibility = _sessionService.CurrentRole == RoleLevel.Service
+                ? Visibility.Visible : Visibility.Collapsed;
+            BtnBackHome.IsEnabled = !_viewModel.IsRunning;
+
             if (!_initialized)
             {
                 await _viewModel.InitializeAsync();
                 _initialized = true;
             }
-            else if (fromPage == "menu")
+            else if (fromPage is "menu" or "service")
             {
                 await _viewModel.ResetToDefaultAsync();
             }
@@ -84,6 +91,14 @@ public partial class UvDecontaminationPage : UserControl
         {
             Console.WriteLine($"[UvPage] OnNavigatedTo 失敗: {ex.Message}");
         }
+    }
+
+    /// <summary>返回 Service 主畫面（UV 執行中按鈕停用）</summary>
+    private void OnBackHomeClick(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.IsRunning) return;
+        EventLogService.Instance.LogButtonClick("UvPage", "BackHome");
+        (Window.GetWindow(this) as AppShell)?.NavigateTo("service");
     }
 
     /// <summary>離開頁面時記錄日誌</summary>

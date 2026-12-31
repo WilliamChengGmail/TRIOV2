@@ -1749,6 +1749,13 @@ public static class LocalizedStringSeed
             "创建／删除账号、重设密码、指定 Admin",
             "アカウントの作成・削除、パスワード再設定、Admin 指定"));
 
+        // ServiceMode：UV 消毒卡片（僅 Service；使用者 2026-12-31 定案）
+        seeds.AddRange(CreateGroup(ref id, "ServiceMode", "CardUvSub",
+            "Run UV decontamination of the chamber",
+            "執行艙內 UV 除污",
+            "执行舱内 UV 除污",
+            "チャンバー内の UV 除染を実行"));
+
         // ══════════════════════════════════════════
         // MaintLog 模組 — 系統事件紀錄／Root 歷程／系統設定（Root 第二階段 2B）
         // ══════════════════════════════════════════
