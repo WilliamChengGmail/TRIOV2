@@ -629,13 +629,15 @@ public partial class AccountManagementService
     // ═══════════════════════════════════════
 
     /// <summary>
-    /// 計入上限的 User 帳號數：未刪除的 User（含停用中）。
-    /// 不計系統內建的 guest／local_operator；Admin、Service 另有各自的數量規則。
+    /// 計入上限的 User 帳號數：未刪除的 User 與 Admin（含停用中）。
+    /// Admin 視為 User 的一部分；Service、Root 獨立在外不計入；也不計系統內建的 guest／local_operator
+    /// （使用者 2026-12-31 定案）。
+    /// 因此 User↔Admin 升降級（登出後轉移、Service 立即指定）不會改變總數，不會超過上限。
     /// </summary>
     public async Task<int> CountUsersAsync()
     {
         return await _db.Users
-            .CountAsync(u => u.RoleLevel == 1 && u.IsDeleted == 0
+            .CountAsync(u => (u.RoleLevel == 1 || u.RoleLevel == 3) && u.IsDeleted == 0
                 && u.Username != "guest" && u.Username != "local_operator");
     }
 

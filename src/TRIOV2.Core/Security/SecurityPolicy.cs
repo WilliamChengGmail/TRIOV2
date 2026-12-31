@@ -47,7 +47,9 @@ public static class SecurityPolicy
 
     // ── 帳號（FR-USR-001、FR-ADM-001、FR-ROOT-002、FR-SVC-002） ──
 
-    /// <summary>Active User 帳號上限（不含已刪除帳號）</summary>
+    /// <summary>
+    /// User 帳號上限（不含已刪除帳號，含停用中）。Admin 計入 User；Service、Root 不計入（使用者 2026-12-31 定案）。
+    /// </summary>
     public const int MaxActiveUsers = 100;
 
     /// <summary>同一時間 Active Admin 帳號上限</summary>

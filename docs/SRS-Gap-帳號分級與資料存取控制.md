@@ -566,3 +566,11 @@
 - 開發機影響（使用者同意）：`data.db` 的 2026 年 1 月測試資料在 App 下次啟動時刪除，admin（Id 1）的 14 筆與壞日期 1 筆保留；需要時從 git 還原 `Database/data.db`。
 - 驗證：harness 新增 19 項（日期解析與邊界、實驗中跳過、main.db 異常中止、開發機副本刪除 23 筆、保護帳號降級／刪除後仍保留、子表與報告檔、VACUUM、重複執行、事件代碼植入），共 274 項通過。
 - 未處理：事件 Log 的保存期限仍是封存（不刪除），與 SRS 的期限規則對齊另議。
+
+## 進度：User 上限改為 Admin 計入（2026-12-31，FR-USR-001）
+
+- 使用者定案：Admin 視為 User 的一部分，計入 100 組上限；Service、Root 獨立在外不計入（guest、local_operator 也不計）。
+- `AccountManagementService.CountUsersAsync` 改為計算未刪除的 RoleLevel 1 與 3（含停用中）。
+- 所有升降級都只在 User 與 Admin 之間互換（登出後轉移、Service 立即指定，接任者限一般 User），總數不變，因此 Admin 降級不會超過上限，不需另外檢查。
+- 既有 DB 若已有 100 個 User 加 1 個 Admin（共 101），建立帳號會被拒，直到刪除到 100 以下。
+- 驗證：harness 新增 6 項（計數範圍、達 100 拒絕建立、Service 指定 Admin 後仍為 100、降級後仍不可超過、刪除一個後可建立），共 280 項通過。
