@@ -223,7 +223,7 @@ void VerifyPassword()
     conn.Open();
 
     var cmd = conn.CreateCommand();
-    cmd.CommandText = "SELECT PasswordHash, RoleLevel, DisplayName FROM [User] WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
+    cmd.CommandText = "SELECT PasswordHash, RoleLevel, DisplayName FROM [User] WHERE Id = " + FindUserIdSql(conn);
     cmd.Parameters.AddWithValue("@u", username);
 
     var reader = cmd.ExecuteReader();
@@ -310,10 +310,13 @@ void ResetPassword()
     conn.Open();
 
     var cmd = conn.CreateCommand();
-    cmd.CommandText = @"UPDATE [User] 
-        SET PasswordHash = @hash, ForcePasswordChange = 0, FailedLoginCount = 0, LockedUntil = NULL,
+    // 一併清除暫時密碼期限：否則帳號曾被設過暫時密碼（且已過期）時，
+    // 重設後登入仍會被判定為「暫時密碼已過期」而擋下。舊版 DB 沒有此欄位時略過。
+    var clearTempExpiry = HasUserColumn(conn, "TempPasswordExpiresAt") ? ", TempPasswordExpiresAt = NULL" : "";
+    cmd.CommandText = $@"UPDATE [User] 
+        SET PasswordHash = @hash, ForcePasswordChange = 0, FailedLoginCount = 0, LockedUntil = NULL{clearTempExpiry},
             PasswordChangedAt = @now, UpdatedAt = @now, UpdatedBy = 'AccountTool'
-        WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
+        WHERE Id = {FindUserIdSql(conn)}";
     cmd.Parameters.AddWithValue("@hash", newHash);
     cmd.Parameters.AddWithValue("@u", username);
     cmd.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
@@ -324,7 +327,9 @@ void ResetPassword()
         Console.ForegroundColor = ConsoleColor.Green;
         Console.WriteLine($"\n  ✅ 密碼已重設！帳號: {username}");
         Console.ForegroundColor = ConsoleColor.DarkYellow;
-        Console.WriteLine($"     (鎖定已清除, ForcePasswordChange 已關閉)");
+        Console.WriteLine(clearTempExpiry.Length > 0
+            ? "     (鎖定已清除, ForcePasswordChange 已關閉, 暫時密碼期限已清除)"
+            : "     (鎖定已清除, ForcePasswordChange 已關閉)");
     }
     else
     {
@@ -369,10 +374,10 @@ void ClearLock()
     else
     {
         // 指定帳號解鎖
-        cmd.CommandText = @"UPDATE [User] 
+        cmd.CommandText = $@"UPDATE [User] 
             SET FailedLoginCount = 0, LockedUntil = NULL,
                 UpdatedAt = @now, UpdatedBy = 'AccountTool'
-            WHERE Id = (SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY Username = @u DESC, Id LIMIT 1)";
+            WHERE Id = {FindUserIdSql(conn)}";
         cmd.Parameters.AddWithValue("@u", username);
         cmd.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
 
@@ -484,4 +489,24 @@ string FormatToLocal(string isoUtc)
         return $"{local:yyyy-MM-dd HH:mm:ss} ({sign}{Math.Abs(offset.Hours):D2}:{Math.Abs(offset.Minutes):D2})";
     }
     return isoUtc;
+}
+
+// ── User 表是否有指定欄位（相容舊版 DB）──
+bool HasUserColumn(SqliteConnection conn, string column)
+{
+    using var pragma = conn.CreateCommand();
+    pragma.CommandText = "PRAGMA table_info([User])";
+    using var r = pragma.ExecuteReader();
+    while (r.Read())
+        if (string.Equals(r.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+    return false;
+}
+
+// ── 依帳號名稱找出唯一一筆 User 的子查詢（參數 @u）──
+// 帳號名稱不分大小寫；同名時優先選未刪除的帳號、其次大小寫完全相符、最後取 Id 最小。
+// 舊版 DB 沒有 IsDeleted 欄位時略過該排序條件。
+string FindUserIdSql(SqliteConnection conn)
+{
+    var notDeletedFirst = HasUserColumn(conn, "IsDeleted") ? "IsDeleted ASC, " : "";
+    return $"(SELECT Id FROM [User] WHERE Username = @u COLLATE NOCASE ORDER BY {notDeletedFirst}Username = @u DESC, Id LIMIT 1)";
 }
