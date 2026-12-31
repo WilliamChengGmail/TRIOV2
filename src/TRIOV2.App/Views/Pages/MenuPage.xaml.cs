@@ -4,11 +4,12 @@ using TRIO2026.App.Controls;
 using TRIO2026.App.Services;
 using TRIO2026.App.Views;
 using TRIO2026.Core;
+using TRIO2026.Core.Enums;
 
 namespace TRIO2026.App.Views.Pages;
 
 /// <summary>
-/// MenuPage — 02 主選單頁面，5 個功能按鈕
+/// MenuPage — 02 主選單頁面，5 個功能按鈕（Admin 另有「帳號管理」卡片）
 /// 使用者選單由共用 UserMenuControl 處理
 /// </summary>
 public partial class MenuPage : UserControl
@@ -68,6 +69,18 @@ public partial class MenuPage : UserControl
     public void RefreshUserDisplay()
     {
         UserMenu.RefreshUserDisplay();
+        ApplyRoleLayout();
+    }
+
+    /// <summary>
+    /// 依角色調整第二列卡片：Admin 顯示「帳號管理」卡片（UV 縮為一欄），
+    /// User 不顯示（UV 橫跨兩欄）。服務層與 AppShell 導航另有權限檢查。
+    /// </summary>
+    private void ApplyRoleLayout()
+    {
+        var isAdmin = _sessionService.CurrentRole is RoleLevel.Admin;
+        BtnAccountMgmt.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumnSpan(BtnUV, isAdmin ? 1 : 2);
     }
 
     // ── 功能按鈕 ──
@@ -105,5 +118,12 @@ public partial class MenuPage : UserControl
         EventLogService.Instance.LogButtonClick("MenuPage", "UV");
         var shell = Window.GetWindow(this) as AppShell;
         shell?.NavigateTo("uv");
+    }
+
+    private void OnAccountMgmtClick(object sender, RoutedEventArgs e)
+    {
+        EventLogService.Instance.LogButtonClick("MenuPage", "AccountMgmt");
+        var shell = Window.GetWindow(this) as AppShell;
+        shell?.NavigateTo("accountMgmt");
     }
 }

@@ -216,6 +216,14 @@ public static class LocalizedStringSeed
             "Decontamination", "消毒", "消毒", "除染"));
         seeds.AddRange(CreateGroup(ref id, "Menu", "StatusReady",
             "● Ready", "● 就緒", "● 就绪", "● 準備完了"));
+        // Menu：Admin 的帳號管理卡片（入口由右上角選單移到主選單；使用者 2026-12-31 定案）
+        seeds.AddRange(CreateGroup(ref id, "Menu", "AccountMgmt",
+            "Account Management", "帳號管理", "账号管理", "アカウント管理"));
+        seeds.AddRange(CreateGroup(ref id, "Menu", "AccountMgmtSub",
+            "Create and delete accounts, reset passwords, transfer Admin",
+            "建立／刪除帳號、重設密碼、轉移 Admin",
+            "创建／删除账号、重设密码、转移 Admin",
+            "アカウントの作成・削除、パスワード再設定、Admin 移管"));
 
         // ══════════════════════════════════════════
         // UserMenu 模組 — Service Mode 切換

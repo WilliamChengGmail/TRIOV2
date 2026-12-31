@@ -137,7 +137,7 @@
                 </StackPanel>
             </Button>
 
-            <!-- 5. UV Decontamination -->
+            <!-- 5. UV Decontamination（User 橫跨兩欄；Admin 只佔一欄，右邊放帳號管理） -->
             <Button x:Name="BtnUV" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                     Style="{StaticResource MenuButton}" Click="OnUVClick">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -146,6 +146,20 @@
                                FontSize="24" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
                                Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding [Menu.UVSub], Source={x:Static svc:LocalizationService.Instance}}"
+                               FontSize="18" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <!-- 6. 帳號管理（僅 Admin；入口由右上角選單移到主畫面卡片，使用者 2026-12-31 定案） -->
+            <Button x:Name="BtnAccountMgmt" Grid.Row="1" Grid.Column="2" Visibility="Collapsed"
+                    Style="{StaticResource MenuButton}" Click="OnAccountMgmtClick">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="👥" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding [Menu.AccountMgmt], Source={x:Static svc:LocalizationService.Instance}}"
+                               FontSize="24" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding [Menu.AccountMgmtSub], Source={x:Static svc:LocalizationService.Instance}}"
                                FontSize="18" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
                 </StackPanel>

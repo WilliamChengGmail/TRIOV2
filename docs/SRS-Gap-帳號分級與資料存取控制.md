@@ -607,3 +607,13 @@
   - 新 Overlay `ChangeDisplayNameOverlay`（掛在 AppShell，含觸控鍵盤），預先填入目前名稱。
 - 順帶更新 `INF-8017` 說明為「永久刪除」（種子依 Id 同步）。新字串 10 組，共 581 組、無重複。
 - 驗證：harness 新增 10 項，共 302 項通過。
+
+## 進度：Admin 帳號管理入口改為主選單卡片（2026-12-31，使用者定案）
+
+- Admin 的帳號管理入口由右上角頭像選單移到主選單中央區域的卡片，呈現方式比照 Service／Root 維護主畫面。
+  - 主選單第二列：Admin 為 Setting｜UV 消毒｜帳號管理（三欄等寬）；User 維持 Setting｜UV 消毒（UV 橫跨兩欄），不顯示帳號管理卡片。
+  - `MenuPage.ApplyRoleLayout()` 依角色切換，於 `RefreshUserDisplay` 呼叫（MenuPage 於登出時清除快取，換帳號會重建）。
+  - 右上角選單移除「帳號管理」按鈕與分隔線（`UserMenuControl`）；Service／Root 原本就從維護主畫面卡片進入，不受影響。
+  - 權限檢查不變：AppShell 導航守衛與 `AccessControlService` 服務層檢查照舊。
+- 新字串 `Menu.AccountMgmt`、`Menu.AccountMgmtSub` 2 組 × 4 語系，共 583 組；舊 `UserMenu.AccountMgmt` 不再使用（保留於種子）。
+- 驗證：建置 0 錯誤、4 個既有警告；harness 新增 2 項（fresh／upgrade 字串植入），共 304 項通過。

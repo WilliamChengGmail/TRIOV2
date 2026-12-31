@@ -200,12 +200,9 @@ public partial class UserMenuControl : UserControl
             BtnChangeDisplayName.Visibility = canChangeDisplayName ? Visibility.Visible : Visibility.Collapsed;
             ChangeDisplayNameSeparator.Visibility = canChangeDisplayName ? Visibility.Visible : Visibility.Collapsed;
 
-            // 帳號管理：選單只給 Admin。Service／Root 的入口在主畫面的卡片
-            // （使用者 2026-12-29 定案；Service 只能設定非 Service 帳號密碼、立即指定 Admin）
+            // 帳號管理不在選單中：Admin 的入口是主選單卡片（使用者 2026-12-31 定案），
+            // Service／Root 的入口是維護主畫面卡片（使用者 2026-12-29 定案）
             var isMaintenanceRole = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
-            var canOpenAccountMgmt = _sessionService.CurrentRole is RoleLevel.Admin;
-            BtnAccountMgmt.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
-            AccountMgmtSeparator.Visibility = canOpenAccountMgmt ? Visibility.Visible : Visibility.Collapsed;
 
             // Home 按鈕：ShowHomeButton=False 時隱藏；Service／Root 一律不顯示
             // （功能都從主畫面卡片進入，各頁面以左上角「返回」回主畫面；使用者 2026-12-29 定案）
@@ -352,16 +349,6 @@ public partial class UserMenuControl : UserControl
                 string.Format(loc["DisplayName.Success"], newName),
                 loc["Common.OK"], OverlayDialogIcon.Success);
         }
-    }
-
-    /// <summary>帳號管理 — 導向 AccountManagementPage</summary>
-    private void OnAccountMgmtClick(object sender, RoutedEventArgs e)
-    {
-        CloseAllOverlays();
-        EventLogService.Instance.LogButtonClick("UserMenu", "AccountMgmt");
-
-        var shell = Window.GetWindow(this) as AppShell;
-        shell?.NavigateTo("accountMgmt");
     }
 
     /// <summary>切換語系按鈕</summary>
