@@ -1756,6 +1756,41 @@ public static class LocalizedStringSeed
             "执行舱内 UV 除污",
             "チャンバー内の UV 除染を実行"));
 
+        // AccountMgmt：已刪除帳號（僅 Service／Root 可見，唯讀；使用者 2026-12-31 定案）
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DeletedSection",
+            "Deleted accounts", "已刪除帳號", "已删除账号", "削除済みアカウント"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DeletedAtShort",
+            "Deleted {0}", "刪除於 {0}", "删除于 {0}", "{0} に削除"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DetailAccountUid",
+            "Account unique ID", "帳號唯一識別碼", "账号唯一识别码", "アカウント固有 ID"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DetailDeletedAt",
+            "Deleted at", "刪除時間", "删除时间", "削除日時"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DetailDeletedBy",
+            "Deleted by", "刪除者", "删除者", "削除者"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DetailDataRecords",
+            "Experiment records still retained", "保存中的實驗紀錄", "保存中的实验记录", "保存中の実験記録"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DataRecordsValue",
+            "{0} record(s), latest {1}", "{0} 筆，最近一筆 {1}", "{0} 笔，最近一笔 {1}", "{0} 件、最新 {1}"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DataRecordsNone",
+            "None", "無", "无", "なし"));
+        seeds.AddRange(CreateGroup(ref id, "AccountMgmt", "DataPermanentNote",
+            "Installation Admin: records are kept permanently",
+            "安裝初始 Admin：資料永久保存",
+            "安装初始 Admin：数据永久保存",
+            "初期インストール Admin：データは永久保存"));
+
+        // RootMaint：完成出廠改為永久刪除（使用者 2026-12-31 定案；舊的 CompleteConfirm／CompleteDone 不再使用）
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteConfirmPurge",
+            "After completion, {0} active User account(s) and {1} deleted account(s) will be permanently removed, together with their {2} experiment record(s). This cannot be undone. The installation Admin, Admin, Service and Root are not affected. The completion time and machine UUID will be recorded.\n\nComplete factory setup now?",
+            "完成出廠後，將永久刪除 {0} 個使用中的一般 User 帳號、{1} 個已刪除帳號，以及這些帳號的 {2} 筆實驗資料，無法復原（安裝初始 Admin、Admin、Service、Root 不受影響），並記錄出廠時間與機台 UUID。\n\n確定要完成出廠嗎？",
+            "完成出厂后，将永久删除 {0} 个使用中的一般 User 账号、{1} 个已删除账号，以及这些账号的 {2} 笔实验数据，无法恢复（安装初始 Admin、Admin、Service、Root 不受影响），并记录出厂时间与机台 UUID。\n\n确定要完成出厂吗？",
+            "完了すると、使用中の一般ユーザー {0} 件と削除済みアカウント {1} 件、およびその実験データ {2} 件が完全に削除されます（元に戻せません。初期インストール Admin、管理者、Service、Root は影響なし）。出荷時刻と装置 UUID が記録されます。\n\n出荷を完了しますか？"));
+        seeds.AddRange(CreateGroup(ref id, "RootMaint", "CompleteDonePurge",
+            "Factory setup completed. {0} account(s) and {1} experiment record(s) were permanently removed.",
+            "已完成出廠，已永久刪除 {0} 個帳號、{1} 筆實驗資料。",
+            "已完成出厂，已永久删除 {0} 个账号、{1} 笔实验数据。",
+            "出荷を完了しました。アカウント {0} 件と実験データ {1} 件を完全に削除しました。"));
+
         // ══════════════════════════════════════════
         // MaintLog 模組 — 系統事件紀錄／Root 歷程／系統設定（Root 第二階段 2B）
         // ══════════════════════════════════════════

@@ -33,6 +33,7 @@ public partial class AccountManagementPage : UserControl
 
     private User? _selectedUser;
     private List<User> _userList = new();
+    private List<DeletedAccountInfo> _deletedList = new();
 
     public AccountManagementPage(
         SessionService sessionService,
@@ -130,6 +131,75 @@ public partial class AccountManagementPage : UserControl
         }).ToList();
 
         UserListPanel.ItemsSource = displayList;
+
+        await LoadDeletedAccountsAsync();
+    }
+
+    /// <summary>
+    /// 已刪除帳號：僅 Service、Root 顯示（Admin 看不到。使用者 2026-12-31 定案），唯讀、依刪除時間新到舊
+    /// </summary>
+    private async Task LoadDeletedAccountsAsync()
+    {
+        var canSee = _sessionService.CurrentRole is RoleLevel.Service or RoleLevel.Root;
+        _deletedList = canSee ? await _accountService.GetDeletedAccountsAsync() : new();
+
+        var loc = LocalizationService.Instance;
+        DeletedListPanel.ItemsSource = _deletedList.Select(d => new UserListItem
+        {
+            Id = d.User.Id,
+            DisplayLabel = d.User.DisplayName ?? d.User.Username,
+            SubLabel = $"@{d.User.Username} · {GetRoleName(d.User.RoleLevel, loc)} · "
+                + string.Format(loc["AccountMgmt.DeletedAtShort"],
+                    string.IsNullOrEmpty(d.User.DeletedAt) ? "-" : FormatIso8601(d.User.DeletedAt)),
+        }).ToList();
+
+        var visibility = _deletedList.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DeletedHeader.Visibility = visibility;
+        DeletedListPanel.Visibility = visibility;
+    }
+
+    /// <summary>已刪除帳號：只顯示唯讀明細（沒有任何操作）</summary>
+    private void OnDeletedItemClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not int userId) return;
+        var info = _deletedList.FirstOrDefault(d => d.User.Id == userId);
+        if (info == null) return;
+
+        _selectedUser = null;
+        var loc = LocalizationService.Instance;
+        var u = info.User;
+        string Time(string? iso) => string.IsNullOrEmpty(iso) ? "-" : FormatIso8601(iso);
+
+        string data;
+        if (info.DataRecordCount == 0)
+            data = loc["AccountMgmt.DataRecordsNone"];
+        else
+        {
+            var latest = DataRetentionService.ParseStartTime(info.LatestStartTime);
+            data = string.Format(loc["AccountMgmt.DataRecordsValue"], info.DataRecordCount,
+                latest?.ToString("yyyy/MM/dd") ?? info.LatestStartTime ?? "-");
+        }
+        if (info.IsPermanent) data += "\n" + loc["AccountMgmt.DataPermanentNote"];
+
+        DetailsItemsPanel.ItemsSource = new List<DetailItem>
+        {
+            new(loc["AccountMgmt.DetailStatus"], loc["AccountMgmt.StatusDeleted"]),
+            new(loc["AccountMgmt.DetailUsername"], u.Username),
+            new(loc["AccountMgmt.DetailDisplayName"], u.DisplayName ?? "-"),
+            new(loc["AccountMgmt.DetailRole"], GetRoleName(u.RoleLevel, loc)),
+            new(loc["AccountMgmt.DetailAccountUid"], u.AccountUid ?? "-"),
+            new(loc["AccountMgmt.DetailCreated"], Time(u.CreatedAt)),
+            new(loc["AccountMgmt.DetailCreatedBy"], u.CreatedBy ?? "-"),
+            new(loc["AccountMgmt.DetailDeletedAt"], Time(u.DeletedAt)),
+            new(loc["AccountMgmt.DetailDeletedBy"], u.DeletedBy ?? "-"),
+            new(loc["AccountMgmt.DetailDataRecords"], data),
+        };
+
+        EventLogService.Instance?.LogButtonClick("AccountMgmt", $"ViewDeletedAccount:{u.Username}#{u.Id}");
+        BtnBackToOps.Visibility = Visibility.Collapsed;
+        OperationsPanel.Visibility = Visibility.Collapsed;
+        EmptyPrompt.Visibility = Visibility.Collapsed;
+        DetailsPanel.Visibility = Visibility.Visible;
     }
 
     private static string GetRoleName(int roleLevel, LocalizationService loc) => roleLevel switch
@@ -223,17 +293,11 @@ public partial class AccountManagementPage : UserControl
         }
 
         // Root（使用者 2026-12-28 定案）：管理系統中所有帳號（Root 本身不在清單中）。
-        // 與 Admin 相同的停用／啟用、解鎖、重設密碼、刪除（Service 帳號仍不可停用／刪除），
+        // 與 Admin 相同的解鎖、重設密碼、刪除（Service 帳號不可刪除），
         // 另可設定 Service 密碼、變更帳號名稱、立即指定 Admin；不使用登出後轉移。
+        // 不提供停用／啟用（使用者 2026-12-31 定案：只能刪除）。
         if (currentUser?.RoleLevel == (int)RoleLevel.Root)
         {
-            if (!isService)
-            {
-                if (_selectedUser.IsActive == 1)
-                    AddActionButton("⛔", loc["AccountMgmt.Disable"], OnDisableClick, "#EF5350");
-                else
-                    AddActionButton("✅", loc["AccountMgmt.Enable"], OnEnableClick, "#4CAF50");
-            }
             if (!string.IsNullOrEmpty(_selectedUser.LockedUntil))
                 AddActionButton("🔓", loc["AccountMgmt.Unlock"], OnUnlockClick, "#4FC3F7");
             AddActionButton("🔑", loc["AccountMgmt.ResetPassword"], OnResetPasswordClick);
@@ -246,14 +310,7 @@ public partial class AccountManagementPage : UserControl
             return;
         }
 
-        // 停用/啟用
-        if (!isSelf && !isService)
-        {
-            if (_selectedUser.IsActive == 1)
-                AddActionButton("⛔", loc["AccountMgmt.Disable"], OnDisableClick, "#EF5350");
-            else
-                AddActionButton("✅", loc["AccountMgmt.Enable"], OnEnableClick, "#4CAF50");
-        }
+        // 不提供停用／啟用（使用者 2026-12-31 定案：只能刪除；既有停用帳號維持停用、可刪除）
 
         // 解鎖：帳號因登入失敗被鎖定時，Admin 可立即解鎖（SRS TBD-011）；不提供手動鎖定
         if (!isSelf && !string.IsNullOrEmpty(_selectedUser.LockedUntil))
@@ -479,73 +536,6 @@ public partial class AccountManagementPage : UserControl
         }
     }
 
-    private async void OnDisableClick(object sender, RoutedEventArgs e)
-    {
-        if (_selectedUser == null) return;
-        var loc = LocalizationService.Instance;
-
-        var confirmed = await DialogOverlay.ShowConfirmAsync(
-            loc["AccountMgmt.Disable"],
-            loc["AccountMgmt.ConfirmDisable"],
-            loc["Common.Confirm"], loc["Common.Cancel"],
-            OverlayDialogIcon.Warning);
-        if (!confirmed) return;
-
-        var operatorName = _sessionService.CurrentUser?.Username ?? "SYSTEM";
-        var (success, error) = await _accountService.SetActiveAsync(_selectedUser.Id, false, operatorName);
-
-        if (success)
-        {
-            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AccountDisabled,
-                "Account Disabled",
-                $"Username={_selectedUser.Username}, By={operatorName}");
-
-            await DialogOverlay.ShowAsync(loc["AccountMgmt.Disable"],
-                loc["AccountMgmt.SuccessDisabled"], loc["Common.OK"], OverlayDialogIcon.Success);
-
-            await LoadUsersAsync();
-            ShowSelectPrompt();
-        }
-        else
-        {
-            await ShowOperationError(error);
-        }
-    }
-
-    private async void OnEnableClick(object sender, RoutedEventArgs e)
-    {
-        if (_selectedUser == null) return;
-        var loc = LocalizationService.Instance;
-
-        var confirmed = await DialogOverlay.ShowConfirmAsync(
-            loc["AccountMgmt.Enable"],
-            loc["AccountMgmt.ConfirmEnable"],
-            loc["Common.Confirm"], loc["Common.Cancel"],
-            OverlayDialogIcon.Warning);
-        if (!confirmed) return;
-
-        var operatorName = _sessionService.CurrentUser?.Username ?? "SYSTEM";
-        var (success, error) = await _accountService.SetActiveAsync(_selectedUser.Id, true, operatorName);
-
-        if (success)
-        {
-            EventLogService.Instance?.LogAccountMgmt(ErrorCodes.AccountEnabled,
-                "Account Enabled",
-                $"Username={_selectedUser.Username}, By={operatorName}");
-
-            await DialogOverlay.ShowAsync(loc["AccountMgmt.Enable"],
-                loc["AccountMgmt.SuccessEnabled"], loc["Common.OK"], OverlayDialogIcon.Success);
-
-            await LoadUsersAsync();
-            ShowSelectPrompt();
-        }
-        else
-        {
-            await ShowOperationError(error);
-        }
-    }
-
-
     private async void OnUnlockClick(object sender, RoutedEventArgs e)
     {
         if (_selectedUser == null) return;
@@ -749,6 +739,7 @@ public partial class AccountManagementPage : UserControl
 
         DetailsItemsPanel.ItemsSource = details;
 
+        BtnBackToOps.Visibility = Visibility.Visible;
         OperationsPanel.Visibility = Visibility.Collapsed;
         EmptyPrompt.Visibility = Visibility.Collapsed;
         DetailsPanel.Visibility = Visibility.Visible;
@@ -789,7 +780,6 @@ public partial class AccountManagementPage : UserControl
         {
             "ERROR_SELF" => loc["AccountMgmt.ErrorSelf"],
             "ERROR_LAST_ADMIN" => loc["AccountMgmt.ErrorLastAdmin"],
-            AccountManagementService.ErrorMaxAdmins => loc["AccountMgmt.ErrorMaxAdmins"],
             AccountManagementService.ErrorTransferTarget => loc["AccountMgmt.ErrorTransferTarget"],
             AccountManagementService.ErrorNeverLoggedIn => loc["AccountMgmt.ErrorNeverLoggedIn"],
             "ERROR_SERVICE_DELETE" => loc["AccountMgmt.ErrorServiceDelete"],

@@ -215,10 +215,10 @@ public partial class ServiceModePage : UserControl
     private async void OnCompleteFactoryClick(object sender, RoutedEventArgs e)
     {
         var loc = LocalizationService.Instance;
-        var toClear = await _rootService.GetUsersToClearAsync();
+        var preview = await _rootService.GetFactoryPurgePreviewAsync();
         var confirmed = await _dialog.ShowConfirmAsync(
             loc["RootMaint.CompleteFactory"],
-            string.Format(loc["RootMaint.CompleteConfirm"], toClear.Count),
+            string.Format(loc["RootMaint.CompleteConfirmPurge"], preview.ActiveUsers, preview.DeletedAccounts, preview.DataRecords),
             loc["Common.Confirm"], loc["Common.Cancel"], OverlayDialogIcon.Warning);
         if (!confirmed) return;
 
@@ -231,7 +231,7 @@ public partial class ServiceModePage : UserControl
         }
 
         await _dialog.ShowAsync(loc["RootMaint.CompleteFactory"],
-            string.Format(loc["RootMaint.CompleteDone"], cleared.Count),
+            string.Format(loc["RootMaint.CompleteDonePurge"], cleared.Count, preview.DataRecords),
             loc["Common.OK"], OverlayDialogIcon.Success);
         OnSelfCheckBackClick(this, new RoutedEventArgs());
     }

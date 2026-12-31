@@ -574,3 +574,25 @@
 - 所有升降級都只在 User 與 Admin 之間互換（登出後轉移、Service 立即指定，接任者限一般 User），總數不變，因此 Admin 降級不會超過上限，不需另外檢查。
 - 既有 DB 若已有 100 個 User 加 1 個 Admin（共 101），建立帳號會被拒，直到刪除到 100 以下。
 - 驗證：harness 新增 6 項（計數範圍、達 100 拒絕建立、Service 指定 Admin 後仍為 100、降級後仍不可超過、刪除一個後可建立），共 280 項通過。
+
+## 進度：使用者帳號規則重新整理（2026-12-31，使用者定案，與 SRS 衝突時以此為準）
+
+1. **上限 100 組（99 User + 1 Admin）**：沿用 `6cc65b5` 的合計方式（User 與 Admin 合計 ≤ 100，Service、Root 不計入）；沒有 Admin 時可有 100 個 User，指定 Admin 後為 99 + 1（使用者選擇建議 (a)）。
+2. **不能停用帳號，只能刪除**：
+   - 移除 `AccountManagementService.SetActiveAsync`、`ErrorMaxAdmins` 與帳號管理頁的停用／啟用按鈕（Admin、Root 原本有）。
+   - 登入失敗的鎖定與解鎖不受影響。
+   - 既有已停用、未刪除的帳號維持停用（不能登入），清單標示停用，只能刪除（建議 (a)）。
+3. **已刪除帳號**：
+   - Admin 的帳號清單不出現、不計入上限（原本即如此）。
+   - Service、Root 的帳號管理頁新增「已刪除帳號」區塊（灰色、刪除線、依刪除時間新到舊），點選後只顯示唯讀明細：帳號、顯示名稱、角色、帳號唯一識別碼、建立時間／建立者、刪除時間、刪除者、保存中的實驗紀錄。
+   - 「90 天內資料」＝該帳號連動的實驗數據：只顯示統計（筆數、最近一筆日期），不顯示實驗內容，維持「Service、Root 不看實驗 Data」（建議 (a)）；安裝初始 Admin 另標示資料永久保存。
+   - 新方法 `AccountManagementService.GetDeletedAccountsAsync`（僅維護角色，其他角色記 WRN-9015 並回傳空清單）。
+   - 帳號紀錄在 main.db，不受 90 天自動刪除（data.db）與事件封存影響。被刪帳號的實驗資料仍依 90 天規則刪除。
+4. **完成出廠時真正刪除**（自檢只檢查，實際刪除在完成出廠）：
+   - 永久刪除使用中的一般 User（原本是假刪除）與先前已假刪除的帳號，連同這些帳號在 data.db 的實驗資料（Q5），完成後兩個 DB 都 VACUUM。
+   - 不刪：安裝初始 Admin（含已被假刪除者，保留帳號列以維持資料永久保存）、Admin、Service、Root、舊版 guest／local_operator。
+   - 帳號 Id 為 AUTOINCREMENT，被刪除的 Id 不會被新帳號重用。
+   - 確認視窗改用新字串 `RootMaint.CompleteConfirmPurge`（使用中 User 數、已刪除帳號數、實驗資料筆數），完成訊息 `CompleteDonePurge`；舊 `CompleteConfirm`／`CompleteDone` 不再使用。
+   - `DataRetentionService.DeleteTestRecordsAsync`、`TryDeleteOwnedFile` 改為共用的靜態方法。
+- 新字串 11 組 × 4 語系。
+- 驗證：harness 共 292 項通過（移除 4 項停用測試，新增已刪除帳號清單 10 項、完成出廠永久刪除與資料清除 6 項）。harness 改用 git 版本的 data.db（開發機 data.db 已於 12/31 14:11 App 啟動時依 90 天規則刪除 23 筆）。

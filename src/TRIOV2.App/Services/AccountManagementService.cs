@@ -17,8 +17,8 @@ namespace TRIO2026.App.Services;
 /// 功能：
 ///   - 查詢帳號列表（排除 local_operator 和已刪除帳號）
 ///   - 新增帳號（一律為 User，產生臨時密碼）
-///   - 假刪除帳號（Soft Delete）
-///   - 停用 / 啟用帳號
+///   - 假刪除帳號（Soft Delete）；已刪除帳號清單僅 Service、Root 可查（GetDeletedAccountsAsync）
+///   - 不提供停用／啟用（使用者 2026-12-31 定案：Admin、Service、Root 只能刪除帳號）
 ///   - 解鎖帳號
 ///   - 重設帳號密碼（產生臨時密碼）
 /// 
@@ -34,9 +34,6 @@ public partial class AccountManagementService
 
     /// <summary>User 帳號數已達上限（SRS FR-USR-001）</summary>
     public const string ErrorMaxUsers = "ERROR_MAX_USERS";
-
-    /// <summary>已有其他 Active Admin（SRS FR-ADM-001）</summary>
-    public const string ErrorMaxAdmins = "ERROR_MAX_ADMINS";
 
     /// <summary>不可指定為 Admin 接任者（非啟用中的一般 User，或為自己）</summary>
     public const string ErrorTransferTarget = "ERROR_TRANSFER_TARGET";
@@ -70,10 +67,52 @@ public partial class AccountManagementService
     /// <summary>Root 帳號：不出現在帳號列表，任何人都不可從帳號管理變更（密碼由另外的維護管道變更）</summary>
     public static bool IsRootAccount(User u) => u.RoleLevel == 4;
 
-    public AccountManagementService(AppMainDbContext db, AccessControlService access)
+    private readonly DataDbContext? _data;
+
+    /// <param name="data">實驗 Data（data.db）；僅用於已刪除帳號的資料統計，未提供時統計為 0</param>
+    public AccountManagementService(AppMainDbContext db, AccessControlService access, DataDbContext? data = null)
     {
         _db = db;
         _access = access;
+        _data = data;
+    }
+
+    /// <summary>
+    /// 已刪除帳號清單（僅 Service、Root；Admin 看不到已刪除帳號。使用者 2026-12-31 定案）。
+    /// 含刪除時間、刪除者，以及該帳號在 data.db 仍保存中的實驗紀錄統計
+    /// （只回傳筆數與最近一筆時間，不含實驗內容：維護角色不看實驗 Data）。
+    /// 依刪除時間新到舊排序。不含 guest／local_operator。
+    /// </summary>
+    public async Task<List<DeletedAccountInfo>> GetDeletedAccountsAsync()
+    {
+        if (!_access.TryDemandMaintenanceRole(nameof(GetDeletedAccountsAsync), out _))
+            return new();
+
+        _db.ChangeTracker.Clear();
+        var users = await _db.Users.AsNoTracking()
+            .Where(u => u.IsDeleted == 1 && u.Username != "guest" && u.Username != "local_operator")
+            .OrderByDescending(u => u.DeletedAt)
+            .ThenByDescending(u => u.Id)
+            .ToListAsync();
+        if (users.Count == 0) return new();
+
+        var stats = new Dictionary<int, (int Count, string? Latest)>();
+        if (_data != null)
+        {
+            var ids = users.Select(u => u.Id).ToList();
+            var rows = await _data.TestRecords.AsNoTracking()
+                .Where(r => r.OperatorUserId != null && ids.Contains(r.OperatorUserId.Value))
+                .GroupBy(r => r.OperatorUserId!.Value)
+                .Select(g => new { UserId = g.Key, Count = g.Count(), Latest = g.Max(r => r.StartTime) })
+                .ToListAsync();
+            foreach (var r in rows) stats[r.UserId] = (r.Count, r.Latest);
+        }
+
+        return users.Select(u =>
+        {
+            stats.TryGetValue(u.Id, out var st);
+            return new DeletedAccountInfo(u, st.Count, st.Latest, u.IsInstallationAdmin == 1);
+        }).ToList();
     }
 
     // ═══════════════════════════════════════
@@ -232,57 +271,6 @@ public partial class AccountManagementService
     // ═══════════════════════════════════════
     // 狀態變更
     // ═══════════════════════════════════════
-
-    /// <summary>停用 / 啟用帳號</summary>
-    public async Task<(bool Success, string? Error)>
-        SetActiveAsync(int userId, bool active, string operatorUsername)
-    {
-        if (!_access.TryDemandAccountManagement(nameof(SetActiveAsync), out var op))
-            return (false, ErrorPermission);
-        operatorUsername = op.Username;
-
-        _db.ChangeTracker.Clear();
-
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsDeleted == 0);
-        if (user == null)
-            return (false, "User not found.");
-
-        // 安全守衛：Root 不可從帳號管理變更
-        if (IsRootAccount(user))
-            return (false, ErrorPermission);
-
-        // 安全守衛：不可停用自己
-        if (!active && SecurityPolicy.UsernameComparer.Equals(user.Username, operatorUsername))
-            return (false, "ERROR_SELF");
-
-        // 安全守衛：不可停用系統特殊帳號
-        if (!active && user.Username is "guest" or "local_operator")
-            return (false, "ERROR_SYSTEM_ACCOUNT");
-
-        // 安全守衛：不可停用唯一啟用的 Admin
-        if (!active && user.RoleLevel == 3)
-        {
-            var activeAdmins = await CountActiveAdminsAsync();
-            if (activeAdmins <= 1)
-                return (false, "ERROR_LAST_ADMIN");
-        }
-
-        // 啟用 Admin 不可使 Active Admin 超過上限（SRS FR-ADM-001）。
-        // User 不需檢查：停用中的 User 本來就計入上限，啟用不會增加數量。
-        if (active && user.RoleLevel == 3 && user.IsActive == 0
-            && await CountActiveAdminsAsync() >= SecurityPolicy.MaxActiveAdmins)
-            return (false, ErrorMaxAdmins);
-
-        user.IsActive = active ? 1 : 0;
-        if (!active)
-            user.AdminTransferRequestedAt = null; // 停用的帳號不可接任 Admin
-        user.UpdatedAt = DateTime.UtcNow.ToString("O");
-        user.UpdatedBy = operatorUsername;
-        await _db.SaveChangesAsync();
-
-        return (true, null);
-    }
-
 
     /// <summary>解鎖帳號（LockedUntil = null, FailedLoginCount = 0）</summary>
     public async Task<(bool Success, string? Error)>
@@ -716,3 +704,10 @@ public enum AdminTransferStatus
 
 /// <summary>登出時 Admin 轉移結果與相關帳號</summary>
 public sealed record AdminTransferOutcome(AdminTransferStatus Status, string? AdminUsername, string? TargetUsername);
+
+/// <summary>已刪除帳號與其保存中的實驗紀錄統計</summary>
+/// <param name="User">帳號（IsDeleted = 1）</param>
+/// <param name="DataRecordCount">data.db 中此帳號仍保存的實驗紀錄筆數</param>
+/// <param name="LatestStartTime">最近一筆實驗的 StartTime（原始字串），無紀錄為 null</param>
+/// <param name="IsPermanent">安裝初始 Admin：資料永久保存</param>
+public sealed record DeletedAccountInfo(User User, int DataRecordCount, string? LatestStartTime, bool IsPermanent);

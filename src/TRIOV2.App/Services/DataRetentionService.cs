@@ -51,8 +51,7 @@ public class DataRetentionService : IDisposable
     private DateTime? _lastCompletedDate;
 
     public DataRetentionService(IServiceScopeFactory scopeFactory, IRunExecutionService runExecution)
-        : this(scopeFactory, runExecution,
-            Path.GetDirectoryName(Path.GetDirectoryName(DatabaseInitializer.GetDatabasePath("data.db"))!)!)
+        : this(scopeFactory, runExecution, DefaultAppRoot)
     {
     }
 
@@ -177,24 +176,11 @@ public class DataRetentionService : IDisposable
             var cutoff = today.AddDays(-(SecurityPolicy.DataRetentionDays + 1));
             foreach (var chunk in expired.Chunk(BatchSize))
             {
-                var ids = chunk.Select(c => c.Id).ToList();
-                var files = await dataDb.ReportSnapshots.AsNoTracking()
-                    .Where(s => ids.Contains(s.TestRecordId))
-                    .Select(s => new { s.ExcelFilePath, s.PdfFilePath })
-                    .ToListAsync();
-
-                await using (var tx = await dataDb.Database.BeginTransactionAsync())
+                var files = await DeleteTestRecordsAsync(dataDb, chunk.Select(c => c.Id).ToList());
+                foreach (var path in files)
                 {
-                    await dataDb.SampleResults.Where(s => ids.Contains(s.TestRecordId)).ExecuteDeleteAsync();
-                    await dataDb.ReportSnapshots.Where(s => ids.Contains(s.TestRecordId)).ExecuteDeleteAsync();
-                    await dataDb.TestRecords.Where(r => ids.Contains(r.Id)).ExecuteDeleteAsync();
-                    await tx.CommitAsync();
-                }
-
-                foreach (var path in files.SelectMany(f => new[] { f.ExcelFilePath, f.PdfFilePath }))
-                {
-                    if (TryDeleteOwnedFile(path)) result.FilesDeleted++;
-                    else if (!string.IsNullOrWhiteSpace(path)) result.FilesKept++;
+                    if (TryDeleteOwnedFile(_appRoot, path)) result.FilesDeleted++;
+                    else result.FilesKept++;
                 }
 
                 result.DeletedRunIds.AddRange(chunk.Select(c => c.RunId));
@@ -231,18 +217,50 @@ public class DataRetentionService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 實體刪除指定的 TestRecord 與其 SampleResult、ReportSnapshot（單一交易，不依賴 FK 連動）。
+    /// 回傳被刪除報告所記錄的檔案路徑（非空白），由呼叫端決定是否刪除檔案。
+    /// 共用於保存期限刪除與完成出廠。呼叫端負責分批（建議每批不超過 <see cref="BatchSize"/>）。
+    /// </summary>
+    public static async Task<List<string>> DeleteTestRecordsAsync(DataDbContext dataDb, IReadOnlyCollection<int> ids)
+    {
+        if (ids.Count == 0) return new();
+        var files = await dataDb.ReportSnapshots.AsNoTracking()
+            .Where(s => ids.Contains(s.TestRecordId))
+            .Select(s => new { s.ExcelFilePath, s.PdfFilePath })
+            .ToListAsync();
+
+        await using (var tx = await dataDb.Database.BeginTransactionAsync())
+        {
+            await dataDb.SampleResults.Where(s => ids.Contains(s.TestRecordId)).ExecuteDeleteAsync();
+            await dataDb.ReportSnapshots.Where(s => ids.Contains(s.TestRecordId)).ExecuteDeleteAsync();
+            await dataDb.TestRecords.Where(r => ids.Contains(r.Id)).ExecuteDeleteAsync();
+            await tx.CommitAsync();
+        }
+
+        return files.SelectMany(f => new[] { f.ExcelFilePath, f.PdfFilePath })
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f!)
+            .ToList();
+    }
+
+    /// <summary>App 資料夾（data.db 所在 Database 資料夾的上一層）；報告檔只有位於此資料夾內才會刪除</summary>
+    public static string DefaultAppRoot
+        => Path.GetDirectoryName(Path.GetDirectoryName(DatabaseInitializer.GetDatabasePath("data.db"))!)!;
+
     private bool IsRunInProgress()
         => _runExecution.Current.State is not (RunExecutionState.Idle
             or RunExecutionState.Completed or RunExecutionState.Stopped);
 
     /// <summary>刪除位於 App 資料夾內的報告檔；外部位置或不存在回傳 false</summary>
-    private bool TryDeleteOwnedFile(string? path)
+    public static bool TryDeleteOwnedFile(string appRoot, string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
         try
         {
-            var full = Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(_appRoot, path));
-            var root = _appRoot.EndsWith(Path.DirectorySeparatorChar) ? _appRoot : _appRoot + Path.DirectorySeparatorChar;
+            appRoot = Path.GetFullPath(appRoot);
+            var full = Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(appRoot, path));
+            var root = appRoot.EndsWith(Path.DirectorySeparatorChar) ? appRoot : appRoot + Path.DirectorySeparatorChar;
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) return false;
             File.Delete(full);
             return true;

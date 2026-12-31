@@ -56,11 +56,19 @@ public class RootMaintenanceService
     /// <summary>自檢會檢查的資料庫檔案</summary>
     private static readonly string[] DatabaseFiles = { "main.db", "system_config.db", "system_event.db", "data.db" };
 
-    public RootMaintenanceService(AppMainDbContext db, AccessControlService access, SystemSettingService settings)
+    private readonly DataDbContext? _data;
+    private readonly string _appRoot;
+
+    /// <param name="data">實驗 Data（data.db）；完成出廠時刪除被永久刪除帳號的實驗資料，未提供時不刪</param>
+    /// <param name="appRoot">App 資料夾（報告檔只刪此資料夾內的檔案）；預設為 Database 資料夾的上一層</param>
+    public RootMaintenanceService(AppMainDbContext db, AccessControlService access, SystemSettingService settings,
+        DataDbContext? data = null, string? appRoot = null)
     {
         _db = db;
         _access = access;
         _settings = settings;
+        _data = data;
+        _appRoot = appRoot ?? DataRetentionService.DefaultAppRoot;
     }
 
     /// <summary>機台安裝 UUID（InstallationUuidService 首次啟動產生）；尚未產生時為空字串</summary>
@@ -201,12 +209,20 @@ public class RootMaintenanceService
     // 完成出廠
     // ═══════════════════════════════════════
 
-    /// <summary>完成出廠時會假刪除的帳號：未刪除的一般 User，不含 guest、local_operator、安裝初始 Admin</summary>
+    /// <summary>完成出廠時要清除的使用中帳號：未刪除的一般 User，不含 guest、local_operator、安裝初始 Admin</summary>
     private IQueryable<User> UsersToClear() => _db.Users
         .Where(u => u.IsDeleted == 0 && u.RoleLevel == 1 && u.IsInstallationAdmin == 0
                     && u.Username != "guest" && u.Username != "local_operator");
 
-    /// <summary>預覽完成出廠時會假刪除的帳號名稱（供確認視窗顯示數量）；非 Root 回傳空清單</summary>
+    /// <summary>
+    /// 完成出廠時要永久刪除的已刪除帳號：IsDeleted = 1，不含 guest、local_operator、
+    /// 安裝初始 Admin（保留帳號列，資料才能依「安裝初始 Admin 永久保存」受保護）
+    /// </summary>
+    private IQueryable<User> DeletedToPurge() => _db.Users
+        .Where(u => u.IsDeleted == 1 && u.IsInstallationAdmin == 0 && u.RoleLevel != 2 && u.RoleLevel != 4
+                    && u.Username != "guest" && u.Username != "local_operator");
+
+    /// <summary>預覽完成出廠時會清除的使用中一般 User 名稱；非 Root 回傳空清單</summary>
     public async Task<List<string>> GetUsersToClearAsync()
     {
         if (!_access.IsRoot) return new();
@@ -214,9 +230,25 @@ public class RootMaintenanceService
         return await UsersToClear().AsNoTracking().Select(u => u.Username).ToListAsync();
     }
 
+    /// <summary>預覽完成出廠會永久刪除的帳號數（使用中一般 User、已刪除帳號）與實驗紀錄筆數；非 Root 回傳全 0</summary>
+    public async Task<FactoryPurgePreview> GetFactoryPurgePreviewAsync()
+    {
+        if (!_access.IsRoot) return new(0, 0, 0);
+        _db.ChangeTracker.Clear();
+        var active = await UsersToClear().AsNoTracking().Select(u => u.Id).ToListAsync();
+        var deleted = await DeletedToPurge().AsNoTracking().Select(u => u.Id).ToListAsync();
+        var ids = active.Concat(deleted).ToList();
+        var records = _data == null || ids.Count == 0 ? 0
+            : await _data.TestRecords.AsNoTracking()
+                .CountAsync(r => r.OperatorUserId != null && ids.Contains(r.OperatorUserId.Value));
+        return new(active.Count, deleted.Count, records);
+    }
+
     /// <summary>
     /// 完成出廠：重新執行自檢，全部通過才繼續。
-    /// 一般 User 帳號（不含 guest、local_operator、安裝初始 Admin；Admin 不受影響）假刪除、資料保留；
+    /// 永久刪除（使用者 2026-12-31 定案）：使用中的一般 User（不含 guest、local_operator、安裝初始 Admin），
+    /// 以及先前已假刪除的帳號（不含安裝初始 Admin、Service、Root），連同這些帳號在 data.db 的實驗資料，
+    /// 完成後 VACUUM。Admin、Service、Root 不受影響。ClearedUsers 為被永久刪除的帳號名稱。
     /// 清除所有待轉移；記錄出廠時間、執行者與機台 UUID。可重複執行（例如回廠維修後再出廠）。
     /// </summary>
     public async Task<(bool Success, string? Error, List<string> ClearedUsers, List<FactoryCheckItem> Checks)>
@@ -232,37 +264,64 @@ public class RootMaintenanceService
         _db.ChangeTracker.Clear();
         var utcNow = DateTime.UtcNow.ToString("O");
 
-        var toClear = await UsersToClear().ToListAsync();
-        foreach (var u in toClear)
+        // 永久刪除（使用者 2026-12-31 定案）：使用中的一般 User 與先前已假刪除的帳號，
+        // 連同這些帳號在 data.db 的實驗資料；帳號 Id 為 AUTOINCREMENT，不會被新帳號重用。
+        var toClear = await UsersToClear().AsNoTracking().ToListAsync();
+        var toPurge = await DeletedToPurge().AsNoTracking().ToListAsync();
+        var purgeIds = toClear.Concat(toPurge).Select(u => u.Id).ToList();
+
+        // 先刪實驗資料：中途失敗時帳號仍在，可重新執行完成出廠
+        var dataDeleted = 0;
+        if (_data != null && purgeIds.Count > 0)
         {
-            u.IsDeleted = 1;
-            u.IsActive = 0;
-            u.AdminTransferRequestedAt = null;
-            u.DeletedAt = utcNow;
-            u.DeletedBy = op.Username;
-            u.UpdatedAt = utcNow;
-            u.UpdatedBy = op.Username;
+            var recordIds = await _data.TestRecords.AsNoTracking()
+                .Where(r => r.OperatorUserId != null && purgeIds.Contains(r.OperatorUserId.Value))
+                .Select(r => r.Id)
+                .ToListAsync();
+            foreach (var chunk in recordIds.Chunk(DataRetentionService.BatchSize))
+            {
+                var files = await DataRetentionService.DeleteTestRecordsAsync(_data, chunk);
+                foreach (var f in files) DataRetentionService.TryDeleteOwnedFile(_appRoot, f);
+            }
+            dataDeleted = recordIds.Count;
+            if (dataDeleted > 0)
+            {
+                _data.Database.CloseConnection();
+                await _data.Database.ExecuteSqlRawAsync("VACUUM");
+            }
         }
 
-        var pending = await _db.Users.Where(u => u.AdminTransferRequestedAt != null).ToListAsync();
-        foreach (var p in pending)
-            p.AdminTransferRequestedAt = null;
+        foreach (var chunk in purgeIds.Chunk(500))
+            await _db.Users.Where(u => chunk.Contains(u.Id)).ExecuteDeleteAsync();
 
-        await _db.SaveChangesAsync();
+        await _db.Users.Where(u => u.AdminTransferRequestedAt != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.AdminTransferRequestedAt, (string?)null));
+
+        if (purgeIds.Count > 0)
+        {
+            // 清除已刪除帳號殘留的資料頁
+            _db.Database.CloseConnection();
+            await _db.Database.ExecuteSqlRawAsync("VACUUM");
+        }
 
         var uuid = GetInstallationUuid();
         _settings.SetLiveString(SettingCategory, KeyFactoryCompletedAt, utcNow);
         _settings.SetLiveString(SettingCategory, KeyFactoryCompletedBy, op.Username);
         _settings.SetLiveString(SettingCategory, KeyFactoryCompletedUuid, uuid);
 
-        var cleared = toClear.Select(u => u.Username).ToList();
+        var cleared = toClear.Concat(toPurge).Select(u => u.Username).ToList();
         EventLogService.Instance?.LogInfo("Maintenance", nameof(RootMaintenanceService),
             ErrorCodes.FactoryCompleted, "Factory Completed",
-            $"Uuid={uuid}, ClearedUsers={cleared.Count} ({string.Join("/", toClear.Select(u => $"{u.Username}#{u.Id}"))}), By={op.Username}");
+            $"Uuid={uuid}, PurgedActiveUsers={toClear.Count} ({string.Join("/", toClear.Select(u => $"{u.Username}#{u.Id}"))}), "
+            + $"PurgedDeletedAccounts={toPurge.Count} ({string.Join("/", toPurge.Select(u => $"{u.Username}#{u.Id}"))}), "
+            + $"DataRecordsDeleted={dataDeleted}, By={op.Username}");
 
         return (true, null, cleared, checks);
     }
 }
+
+/// <summary>完成出廠的刪除預覽：使用中一般 User 數、已刪除帳號數、這些帳號的實驗紀錄筆數</summary>
+public sealed record FactoryPurgePreview(int ActiveUsers, int DeletedAccounts, int DataRecords);
 
 /// <summary>出廠自檢項目結果；Detail 為補充資訊（例如帳號名稱、失敗原因），可為 null</summary>
 public sealed record FactoryCheckItem(string Key, bool Passed, string? Detail);
